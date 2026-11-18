@@ -36,8 +36,8 @@
     sheet: "#1c1a18", jobs: "#f2a27c", people: "#EA5A1E", grid: "#eeeae5", text: "#8a847d"
   };
 
-  var state = { view: "extension", p: "30", from: "", to: "", org: "", user: "", plot: "lookups", feed: "", idle: false, q: "" };
-  var sorts = { org: ["numbers", -1], user: ["activity", -1], src: ["asked", -1] };
+  var state = { view: "extension", p: "today", from: "", to: "", org: "", user: "", plot: "lookups", feed: "", idle: false, q: "" };
+  var sorts = { org: ["numbers_asked", -1], user: ["numbers_asked", -1], src: ["asked", -1], srcm: ["ord", 1] };
   var data = null, charts = {}, loading = false, seq = 0;
 
   // ---------------------------------------------------------------- helpers
@@ -98,8 +98,8 @@
 
   function readUrl() {
     var q = new URLSearchParams(location.search);
-    state.view = q.get("view") === "agent" ? "agent" : "extension";
-    state.p = q.get("p") || "30";
+    state.view = q.get("view") === "agent" || q.get("view") === "api" ? q.get("view") : "extension";
+    state.p = q.get("p") || "today";
     state.from = q.get("from") || "";
     state.to = q.get("to") || "";
     state.org = q.get("org") || "";
@@ -109,8 +109,8 @@
     var q = new URLSearchParams();
     if (fixture) q.set("fixture", fixture);
     if (agentFixture) q.set("agentFixture", agentFixture);
-    if (state.view === "agent") q.set("view", "agent");
-    if (state.p !== "30") q.set("p", state.p);
+    if (state.view !== "extension") q.set("view", state.view);
+    if (state.p !== "today") q.set("p", state.p);
     if (state.p === "custom") { if (state.from) q.set("from", state.from); if (state.to) q.set("to", state.to); }
     if (state.org) q.set("org", state.org);
     if (state.user) q.set("user", state.user);
@@ -140,7 +140,7 @@
     $("from").value = r.from; $("to").value = r.to;
     $("from").max = $("to").max = todayIST();
     $("from").min = $("to").min = FIRST_DAY;
-    $("reset").hidden = state.p === "30" && !state.org && !state.user;
+    $("reset").hidden = state.p === "today" && !state.org && !state.user;
   }
 
   function fillOptions(opts) {
@@ -231,13 +231,21 @@
     }
     if (fixture) {
       if (name === "extension_admin_set_credits") return { ok: true, lookup: Number(p.lookup || 0), apollo: Number(p.apollo || 0), refreshes: 1 };
-      var res = await fetch(fixture, { cache: "no-store" });
+      var res = await fetch(fixture + (fixture.indexOf("?") < 0 ? "?" : "&") + "rpc=" + name + "&p=" + encodeURIComponent(JSON.stringify(p || {})), { cache: "no-store" });
       return res.json();
     }
     var r = await sb.rpc(name, { p: p });
     if (r.error) throw r.error;
     return r.data;
   }
+
+  // Charts drawn while folded away take their size when opened.
+  document.addEventListener("toggle", function (e) {
+    if (e.target.id === "moreCharts" && e.target.open) Object.keys(charts).forEach(function (k) { charts[k].resize(); });
+  }, true);
+
+  // The Extension and API tabs are one layout over separate numbers (45): neither includes the other.
+  function channelOf() { return state.view === "api" ? "api" : "extension"; }
 
   async function load() {
     var mine = ++seq, r = range();
@@ -246,11 +254,12 @@
     $("reload").disabled = true;
     $("updated").innerHTML = '<span class="spin" aria-hidden="true"></span>Loading…';
     try {
-      var q = { from: r.from, to: r.to, org: state.org, user: state.user };
+      var q = { from: r.from, to: r.to, org: state.org, user: state.user, channel: channelOf() };
       // The Sources numbers come from their own call (39); if it fails the rest of the page still draws.
       var both = await Promise.all([
         rpc("extension_admin_dashboard", q),
-        rpc("extension_admin_sources", q).catch(function (e) { console.error("admin sources:", e); return null; })
+        rpc("extension_admin_sources", q).catch(function (e) { console.error("admin sources:", e); return null; }),
+        rpc("extension_admin_asked", q).catch(function (e) { console.error("admin asked:", e); return null; })
       ]);
       var d = both[0];
       if (mine !== seq) return;
@@ -261,6 +270,8 @@
       data = d;
       var st = both[1];
       data.stats = st && st.ok !== false ? (st.flow ? st : st.source_stats || null) : null;
+      var ak = both[2];
+      data.asked = ak && ak.ok !== false ? (ak.total ? ak : ak.asked || null) : null;
       banner("");
       ungate();
       showView();
@@ -294,19 +305,13 @@
       state.org ? (d.options.orgs.find(function (o) { return o.id === state.org; }) || {}).name : "all organisations";
     var who = state.user ? (d.options.users.find(function (u) { return u.id === state.user; }) || {}).name : "";
     $("scope").innerHTML = "Showing <b>" + esc(who || orgName) + "</b>" + (who ? " (" + esc(orgName) + ")" : "") +
-      ", <b>" + esc(longDay(d.range.from)) + (d.range.from === d.range.to ? "" : " – " + esc(longDay(d.range.to))) + "</b>" +
-      (state.p !== "all" ? ' <span class="note">· compared with the ' + d.range.days + " days before</span>" : "");
+      ", <b>" + esc(longDay(d.range.from)) + (d.range.from === d.range.to ? "" : " – " + esc(longDay(d.range.to))) + "</b>";
 
-    alerts(); tiles(); mainChart(); orgChart(); hourChart();
-    orgTable(); userTable(); refreshTable(); feed(); sourceTable(); exportTable(); database();
-  }
-
-  function delta(now, before) {
-    if (state.p === "all") return "";
-    now = Number(now || 0); before = Number(before || 0);
-    if (!before) return now ? "none in the " + data.range.days + " days before" : "";
-    var p = Math.round(((now - before) / before) * 100);
-    return '<span class="' + (p >= 0 ? "up" : "dn") + '">' + (p >= 0 ? "+" : "") + p + "%</span> vs " + num(before) + " before";
+    // Each part draws on its own: one that fails (a chart library a browser blocked) leaves the rest on screen.
+    [alerts, tiles, mainChart, orgChart, hourChart, orgTable, userTable, refreshTable, feed, sourceTable, exportTable, database]
+      .forEach(function (part) {
+        try { part(); } catch (e) { console.error("admin page, " + part.name + ":", e); }
+      });
   }
 
   function alerts() {
@@ -322,7 +327,7 @@
     });
     var t = data.totals;
     if (Number(t.errors) > 0) {
-      out.push({ k: "warn", t: plural(t.errors, "lookup") + " in this period failed or hit a setup problem (no credit was used). Worth a look if this keeps growing." });
+      out.push({ k: "warn", t: plural(t.errors, "lookup") + " in this period stopped on a source error or a setup problem (no credit was used). Worth a look if this keeps growing." });
     }
     $("alerts").innerHTML = out.map(function (a, i) {
       return '<div class="alert ' + a.k + '">' + '<span>' + a.t + '</span><span class="sp"></span>' +
@@ -339,23 +344,26 @@
       '</div><div class="n">' + n + '</div><div class="d">' + (d || "") + "</div></div>";
   }
 
+  // Four numbers that read as one sum: Asked = Found + Failed. Everything else is one quiet line under them.
   function tiles() {
-    var t = data.totals, orgs = data.orgs;
-    var finished = Number(t.numbers) + Number(t.misses);
-    var credits = orgs.filter(function (o) { return !o.personal; }).reduce(function (s, o) { return s + Number(o.credits || 0); }, 0);
-    var out = orgs.filter(function (o) { return !o.personal && Number(o.credits) < 10; }).length;
+    var t = data.totals, a = data.asked && data.asked.total;
+    var split = function (n, e) { return plural(n, "number") + " · " + plural(e, "email"); };
+    if (a) {
+      var nAsked = Number(a.numbers_asked), eAsked = Number(a.emails_asked), asked = nAsked + eAsked;
+      var nFound = Number(a.numbers_found), eFound = Number(a.emails_found), found = nFound + eFound;
+      var waiting = Number(a.numbers_waiting);
+      $("tiles").innerHTML = [
+        tile("Asked", num(asked), split(nAsked, eAsked) + (waiting ? " · " + num(waiting) + " still waiting" : "")),
+        tile("Found", num(found), split(nFound, eFound)),
+        tile("Failed", num(Number(a.numbers_failed) + Number(a.emails_failed)), split(a.numbers_failed, a.emails_failed)),
+        tile("Hit rate", pct(found, asked), "numbers " + pct(nFound, nAsked) + " · emails " + pct(eFound, eAsked))
+      ].join("");
+    } else {
+      $("tiles").innerHTML = [tile("Asked", "—", ""), tile("Found", num(Number(t.numbers) + Number(t.emails)), split(t.numbers, t.emails)), tile("Failed", "—", ""), tile("Hit rate", "—", "")].join("");
+    }
     var people = data.options.users.length;
-    $("tiles").innerHTML = [
-      tile("Numbers found", num(t.numbers), delta(t.numbers, t.numbers_before) || "10 credits each", COLORS.numbers),
-      tile("Emails found", num(t.emails), delta(t.emails, t.emails_before) || "2 credits each", COLORS.emails),
-      tile("Hit rate", pct(t.numbers, finished), plural(t.misses, "search", "searches") + " found no number"),
-      tile("Added to sheet", num(t.sheet_adds), delta(t.sheet_adds, t.sheet_adds_before), COLORS.sheet),
-      tile("Added to jobs", num(t.job_adds), plural(t.jobs_created, "job") + " created", COLORS.jobs),
-      tile("Active people", num(t.active_users) + (state.user ? "" : " <small>of " + num(people) + "</small>"),
-        delta(t.active_users, t.active_users_before)),
-      tile("Team credits left", num(credits), out ? '<span class="dn">' + plural(out, "organisation") + " can't look up a number</span>" : "across organisations"),
-      tile("Employee export profiles", num(t.export_profiles), "from " + plural(t.exports, "company run"))
-    ].join("");
+    $("subStats").innerHTML = "<span><b>" + num(t.active_users) + "</b>" + (state.user ? " active" : " of " + num(people) + " people active") + "</span>" +
+      (state.view === "api" ? "" : "<span><b>" + num(t.sheet_adds) + "</b> added to sheets</span><span><b>" + num(t.job_adds) + "</b> added to jobs</span>");
   }
 
   // Charts: one shared look.
@@ -376,7 +384,14 @@
   }
   function draw(key, canvas, config) {
     if (charts[key]) charts[key].destroy();
-    charts[key] = new Chart($(canvas), config);
+    var c = $(canvas);
+    if (typeof Chart === "undefined") {
+      // The chart library did not load (blocked or offline): say so where the chart would be.
+      if (!(c.nextElementSibling && c.nextElementSibling.classList.contains("chart-off"))) c.insertAdjacentHTML("afterend", '<p class="note chart-off">The chart could not load in this browser. The numbers in the tables are unaffected.</p>');
+      c.hidden = true;
+      return;
+    }
+    charts[key] = new Chart(c, config);
   }
   function bar(label, values, color) { return { label: label, data: values, backgroundColor: color, borderRadius: 3, maxBarThickness: 28 }; }
 
@@ -443,7 +458,10 @@
       }).join("") + "</tr>";
     }).join("") : '<tr><td class="empty" colspan="' + cols.length + '">' + esc(empty) + "</td></tr>";
     var el = $(id);
-    el.innerHTML = head + "<tbody>" + body + "</tbody>";
+    var foot = rows.length && cols.some(function (c) { return c.tot; }) ? "<tfoot><tr>" + cols.map(function (c, i) {
+      return "<td" + (c.num ? ' class="num"' : "") + ">" + (i === 0 ? "<b>Total</b>" : c.tot ? c.tot(rows) : "") + "</td>";
+    }).join("") + "</tr></tfoot>" : "";
+    el.innerHTML = head + "<tbody>" + body + "</tbody>" + foot;
     Array.prototype.forEach.call(el.querySelectorAll("th"), function (th) {
       if (th.dataset.nosort) return;
       th.onclick = function () {
@@ -466,62 +484,83 @@
     return '<span title="' + esc(when(iso)) + '">' + esc(ago(iso)) + "</span>";
   }
 
+  // The same columns for organisations and people: per lookup a person ran (44). Failed = asked, nothing came back.
+  function sumOf(k) {
+    return function (rows) {
+      var any = false, n = 0;
+      rows.forEach(function (r) { if (r[k] != null) { any = true; n += Number(r[k]); } });
+      return any ? "<b>" + num(n) + "</b>" : "—";
+    };
+  }
+  function total(rows, k) { return rows.reduce(function (n, r) { return n + Number(r[k] || 0); }, 0); }
+  function foundOf(r) { return Number(r.numbers || 0) + Number(r.emails || 0); }
+  function askedOf(r) { return Number(r.numbers_asked || 0) + Number(r.emails_asked || 0); }
+  function addedOf(r) { return Number(r.sheet_adds || 0) + Number(r.job_adds || 0); }
+  function askCols() {
+    var cell = function (k) { return function (r) { return r[k] == null ? "—" : num(r[k]); }; };
+    return [
+      { k: "numbers_asked", label: "Numbers asked", num: true, html: cell("numbers_asked"), tot: sumOf("numbers_asked") },
+      { k: "numbers", label: "Numbers found", num: true, html: cell("numbers"), tot: sumOf("numbers") },
+      { k: "emails_asked", label: "Emails asked", num: true, html: cell("emails_asked"), tot: sumOf("emails_asked") },
+      { k: "emails", label: "Emails found", num: true, html: cell("emails"), tot: sumOf("emails") },
+      { k: "failed", label: "Failed", num: true, html: function (r) { return r.failed == null ? "—" : "<b>" + num(r.failed) + "</b>"; }, tot: sumOf("failed") },
+      { k: "hit", label: "Hit rate", num: true, v: function (r) { return askedOf(r) ? foundOf(r) / askedOf(r) : -1; },
+        html: function (r) { return r.numbers_asked == null ? "—" : pct(foundOf(r), askedOf(r)); },
+        tot: function (rs) { return "<b>" + pct(rs.reduce(function (n, r) { return n + foundOf(r); }, 0), rs.reduce(function (n, r) { return n + askedOf(r); }, 0)) + "</b>"; } },
+      { k: "added", label: "Added", num: true, v: addedOf, html: function (r) { return num(addedOf(r)); },
+        tot: function (rs) { return "<b>" + num(rs.reduce(function (n, r) { return n + addedOf(r); }, 0)) + "</b>"; } }
+    ].filter(function (c) { return c.k !== "added" || state.view !== "api"; });
+  }
+  function withAsked(rows, kind, key) {
+    var by = {}, known = !!data.asked;
+    if (known) (data.asked[kind] || []).forEach(function (x) { by[x.id] = x; });
+    return rows.map(function (r) {
+      var c = {}, a = by[key(r)] || {};
+      Object.keys(r).forEach(function (k) { c[k] = r[k]; });
+      ["numbers_asked", "numbers_failed", "emails_asked", "emails_failed"].forEach(function (k) { c[k] = known ? Number(a[k] || 0) : null; });
+      c.failed = known ? c.numbers_failed + c.emails_failed : null;
+      return c;
+    });
+  }
+
   function orgTable() {
     var el = table("orgTable", "org", [
       { k: "name", label: "Organisation", html: function (r) {
-          return "<b>" + esc(r.name) + '</b><span class="sub">' + plural(r.members, "person", "people") + "</span>"; } },
-      { k: "active", label: "Active", num: true, html: function (r) { return num(r.active); } },
-      { k: "credits", label: "Credits left", num: true, html: function (r) { return r.personal ? '<span class="note">per person</span>' : creditPill(r.credits); } },
-      { k: "apollo_credits", label: "Apollo credits", num: true, html: function (r) { return r.personal ? "" : num(r.apollo_credits); } },
-      { k: "numbers", label: "Numbers found", num: true, html: function (r) { return num(r.numbers); } },
-      { k: "emails", label: "Emails found", num: true, html: function (r) { return num(r.emails); } },
-      { k: "misses", label: "No number", num: true, html: function (r) { return num(r.misses); } },
-      { k: "hit", label: "Hit rate", num: true, v: function (r) { return r.numbers / Math.max(1, r.numbers + r.misses); },
-        html: function (r) { return pct(r.numbers, r.numbers + r.misses); } },
-      { k: "sheet_adds", label: "Sheet adds", num: true, html: function (r) { return num(r.sheet_adds); } },
-      { k: "job_adds", label: "Job adds", num: true, html: function (r) { return num(r.job_adds); } },
-      { k: "last_active", label: "Last used", v: function (r) { return r.last_active || ""; }, html: function (r) { return activeCell(r.last_active); } },
-      { k: "refreshes", label: "Credit changes", num: true, html: function (r) {
-          return Number(r.refreshes) ? "<b>" + num(r.refreshes) + '</b><span class="sub">last ' + esc(when(r.last_refresh)) + "</span>" : "0"; } },
-      { k: "act", label: "", nosort: true, html: function (r) {
-          return r.personal ? "" : '<button class="btn sm" data-org="' + esc(r.id) + '">Credits</button>'; } }
-    ], data.orgs, "No organisation matches these filters.");
+          return "<b>" + esc(r.name) + '</b><span class="sub">' + plural(r.members, "person", "people") + (r.last_active ? " · used " + esc(ago(r.last_active)) : "") + "</span>"; } }
+    ].concat(askCols(), [
+      { k: "credits", label: "Credits", num: true, html: function (r) {
+          return r.personal ? "" : creditPill(r.credits) + '<button class="btn sm" data-org="' + esc(r.id) + '">Edit</button>'; } }
+    ]), withAsked(data.orgs, "orgs", function (r) { return r.personal ? "personal" : r.id; }).filter(function (r) { return state.view !== "api" || askedOf(r) > 0; }),
+      state.view === "api" ? "No API lookups in this period." : "No organisation matches these filters.");
     Array.prototype.forEach.call(el.querySelectorAll("[data-org]"), function (b) {
       var o = data.orgs.find(function (x) { return x.id === b.dataset.org; });
       b.onclick = function () { openCredits({ kind: "org", id: o.id, name: o.name, lookup: o.credits, late: o.apollo_credits, refreshes: o.refreshes }); };
     });
   }
 
-  function activity(u) { return Number(u.numbers) + Number(u.emails) + Number(u.misses) + Number(u.sheet_adds) + Number(u.job_adds) + Number(u.exports); }
+  // Lookups run (found or not), sheet and job adds, exports: anyone with one of these is listed.
+  function activity(u) {
+    var lookups = u.numbers_asked != null ? Number(u.numbers_asked) + Number(u.emails_asked) : Number(u.numbers) + Number(u.emails) + Number(u.misses);
+    return lookups + Number(u.sheet_adds) + Number(u.job_adds) + Number(u.exports);
+  }
 
   function userTable() {
     var q = state.q.trim().toLowerCase();
-    var rows = data.users.filter(function (u) {
+    var rows = withAsked(data.users, "users", function (r) { return r.id; }).filter(function (u) {
       if (!state.idle && !activity(u) && !state.user) return false;
       return !q || (u.name + " " + u.email + " " + (u.org_name || "")).toLowerCase().indexOf(q) >= 0;
     });
     var hidden = data.users.length - rows.length;
     var el = table("userTable", "user", [
-      { k: "name", label: "Person", html: function (r) { return "<b>" + esc(r.name) + '</b><span class="sub">' + esc(r.email) + "</span>"; } },
-      { k: "org_name", label: "Organisation", v: function (r) { return r.org_name || "~"; }, html: function (r) {
-          return r.org_name ? esc(r.org_name) + (r.role ? '<span class="sub">' + esc(r.role) + "</span>" : "") : '<span class="note">Personal</span>'; } },
-      { k: "numbers", label: "Numbers found", num: true, html: function (r) { return num(r.numbers); } },
-      { k: "emails", label: "Emails found", num: true, html: function (r) { return num(r.emails); } },
-      { k: "misses", label: "No number", num: true, html: function (r) { return num(r.misses); } },
-      { k: "sheet_adds", label: "Sheet adds", num: true, html: function (r) { return num(r.sheet_adds); } },
-      { k: "job_adds", label: "Job adds", num: true, html: function (r) { return num(r.job_adds); } },
-      { k: "exports", label: "Exports", num: true, html: function (r) { return num(r.exports); } },
-      { k: "activity", label: "Total", num: true, v: activity, html: function (r) { return "<b>" + num(activity(r)) + "</b>"; } },
-      { k: "last_active", label: "Last used", v: function (r) { return r.last_active || ""; }, html: function (r) {
-          return activeCell(r.last_active) + '<span class="sub" title="' + esc(when(r.last_sign_in)) + '">signed in ' + esc(ago(r.last_sign_in)) + "</span>"; } },
-      { k: "credits", label: "Own credits", num: true, html: function (r) {
-          if (r.org) return '<span class="note">team</span>';
-          return creditPill(r.credits) + '<button class="btn sm" data-user="' + esc(r.id) + '">Credits</button>' +
-            (Number(r.refreshes) ? '<span class="sub">' + plural(r.refreshes, "change") + "</span>" : ""); } }
-    ], rows, data.users.length ? "Nobody used the extension in this period. Tick “Show people with no activity” to list everyone." : "No one matches these filters.");
+      { k: "name", label: "Person", html: function (r) { return "<b>" + esc(r.name) + '</b><span class="sub">' + esc(r.org_name || "Personal account") + "</span>"; } }
+    ].concat(askCols(), [
+      { k: "last_active", label: "Last used", v: function (r) { return r.last_active || ""; }, html: function (r) { return activeCell(r.last_active); } },
+      { k: "credits", label: "Credits", num: true, html: function (r) {
+          return r.org ? "" : creditPill(r.credits) + '<button class="btn sm" data-user="' + esc(r.id) + '">Edit</button>'; } }
+    ]), rows, data.users.length ? "Nobody used the extension in this period. Tick “Show people with no activity” to list everyone." : "No one matches these filters.");
     if (hidden > 0 && !q && !state.idle) {
       el.querySelector("tbody").insertAdjacentHTML("beforeend",
-        '<tr><td class="empty" colspan="11">' + plural(hidden, "person", "people") + " with no activity in this period hidden.</td></tr>");
+        '<tr><td class="empty" colspan="' + el.querySelectorAll("thead th").length + '">' + plural(hidden, "person", "people") + " with no activity in this period hidden.</td></tr>");
     }
     Array.prototype.forEach.call(el.querySelectorAll("[data-user]"), function (b) {
       var u = data.users.find(function (x) { return x.id === b.dataset.user; });
@@ -584,111 +623,156 @@
     }).join("") : '<li class="empty">Nothing in this period.</li>';
   }
 
-  // Sources (39): every call is for an email or for a number, and ends found, not found or error, so
-  // Asked = Email calls + Number calls, and each kind of call = its found + not found + errors.
-  function sourceTable() {
-    var st = data.stats;
-    if (!st) {
-      $("sourceTable").innerHTML = '<tbody><tr><td class="empty">Couldn\'t load the source numbers. Press Refresh data.</td></tr></tbody>';
-      $("flow").innerHTML = "";
-      $("srcExtra").textContent = "";
-      return;
-    }
-    var waiting = st.sources.some(function (r) { return Number(r.number_waiting) > 0; });
-    var cols = [
-      { k: "name", label: "Source", html: function (r) { return "<b>" + esc(r.name) + "</b>"; } },
-      { k: "asked", label: "Asked", num: true, html: function (r) { return "<b>" + num(r.asked) + "</b>"; } },
-      { k: "email_calls", label: "Email calls", num: true, html: function (r) { return num(r.email_calls); } },
-      { k: "number_calls", label: "Number calls", num: true, html: function (r) { return num(r.number_calls); } },
-      { k: "email_found", label: "Emails found", num: true, html: function (r) { return num(r.email_found); } },
-      { k: "number_found", label: "Numbers found", num: true, html: function (r) { return num(r.number_found); } },
-      { k: "email_not_found", label: "Emails not found", num: true, html: function (r) { return num(r.email_not_found); } },
-      { k: "number_not_found", label: "Numbers not found", num: true, html: function (r) { return num(r.number_not_found); } },
-      // Hit rate = found ÷ calls of that kind (errors count as calls that found nothing).
-      { k: "email_hit", label: "Email hit rate", num: true, v: function (r) { return r.email_calls ? r.email_found / r.email_calls : -1; },
-        html: function (r) { return "<b>" + pct(r.email_found, Number(r.email_calls)) + "</b>"; } },
-      { k: "number_hit", label: "Number hit rate", num: true, v: function (r) { return r.number_calls ? r.number_found / r.number_calls : -1; },
-        html: function (r) { return "<b>" + pct(r.number_found, Number(r.number_calls)) + "</b>"; } }
-    ];
-    if (waiting) cols.push({ k: "number_waiting", label: "Number on its way", num: true, html: function (r) { return num(r.number_waiting); } });
-    cols.push(
-      { k: "errors", label: "Errors", num: true, html: function (r) {
-          if (!Number(r.errors)) return "0";
-          var why = (r.error_reasons || []).map(function (x) { return num(x.n) + " " + x.reason.toLowerCase(); }).join("<br>");
-          return '<span class="pill bad">' + num(r.errors) + '</span><span class="sub why">' + why + "</span>"; } },
-      { k: "avg_ms", label: "Avg time", num: true, html: function (r) { return r.avg_ms == null ? "—" : (r.avg_ms / 1000).toFixed(1) + "s"; } }
-    );
-    table("sourceTable", "src", cols, st.sources, "No source was asked in this period.");
+  // Sources (39, 41, 44). Three sections of the same shape: the total, phone numbers, emails. Each has one table for
+  // the chosen period; a period on both sides of the day Access email started asking Apollo first also shows each side. The step by step is folded away. Every table is its
+  // chains added up, so they cannot disagree, and the period is checked against the server's own per-source count.
+  var APOLLO_FIRST = "2026-11-12T09:42:19Z", APOLLO_FIRST_DAY = "2026-11-12", APOLLO_FIRST_WORDS = "12 Nov, 3:12 pm";
+  var NAMES = { leadocean: "LeadOcean", salesql: "SalesQL", apollo: "Apollo", contactout: "ContactOut" };
+  var SIDE_TITLE = { all: "Whole period", before: "Before Apollo first", after: "Since Apollo first" };
 
-    // Profile details are not a contact lookup: one line under the table.
-    var en = (data.sources || []).filter(function (s) { return s.purpose === "profile_enrichment" && Number(s.calls) > 0; });
-    var notes = en.map(function (s) {
-      return "Profile details (" + s.name + "): asked " + num(s.calls) + ", filled " + num(s.profiles) + ", errors " + num(s.errors) + ".";
-    });
-    // Before 13 Nov 2026 a call did not record its button (39): it was worked out from the lookup's own records,
-    // except when an email and a number search for one person were filed under 2 seconds apart.
-    if (Number(st.estimated)) {
-      notes.unshift(plural(st.estimated, "call") + " in this period (before 13 Nov 2026) ran side by side with the other button's search for the same person, so which of the two was the email search is estimated. Every other call is exact.");
-    }
-    $("srcExtra").textContent = notes.join(" ");
-
-    var flow = st.flow || {};
-    $("flow").innerHTML = (flow.phone || []).map(function (f) { return flowTable("Access phone number", f, "numbers", true); }).join("") +
-                          (flow.email || []).map(function (f) { return flowTable("Access email", f, "emails", false); }).join("") +
-                          reconcile(st);
+  function istDay(t) { return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(t)); }
+  function dayRange(a, b) { return a === b ? longDay(a) : longDay(a) + " – " + longDay(b); }
+  function periodSide() {
+    if (state.view === "api") return "all"; // The API's order did not change when the extension's did.
+    var cut = Date.parse(APOLLO_FIRST), r = data.range;
+    if (Date.parse(r.to + "T00:00:00+05:30") + 86400000 <= cut) return "before";
+    if (Date.parse(r.from + "T00:00:00+05:30") >= cut) return "after";
+    return "both";
   }
-
-  // The chains hold every call once, so per source and button their steps add up to the table's row. Checked here,
-  // so a mismatch would be seen rather than trusted.
-  function reconcile(st) {
-    var sum = {};
-    ["phone", "email"].forEach(function (m) {
-      ((st.flow || {})[m] || []).forEach(function (f) {
+  // Chains next to each other that ran the same order read as one.
+  function mergeChains(list) {
+    var out = [], keys = ["reached", "asked", "found", "not_found", "errors", "waiting", "not_asked", "asked_before", "not_asked_other", "after_answer", "passed_on"];
+    var order = function (f) { return f.steps.map(function (x) { return x.provider; }).join(); };
+    list.forEach(function (f) {
+      var last = out[out.length - 1];
+      if (last && order(last) === order(f)) {
+        last.since = f.since; last.lookups = Number(last.lookups || 0) + Number(f.lookups || 0);
+        last.steps.forEach(function (x, i) { keys.forEach(function (k) { x[k] = Number(x[k] || 0) + Number(f.steps[i][k] || 0); }); });
+      } else out.push(JSON.parse(JSON.stringify(f)));
+    });
+    return out;
+  }
+  function chainsOn(m, side) {
+    var cut = Date.parse(APOLLO_FIRST);
+    return mergeChains(((data.stats.flow || {})[m] || []).filter(function (f) {
+      if (side === "before") return f.until && Date.parse(f.until) <= cut;
+      if (side === "after") return f.since && Date.parse(f.since) >= cut;
+      return true;
+    }));
+  }
+  function sourceRows(side, mode) {
+    var by = {};
+    (mode ? [mode] : ["phone", "email"]).forEach(function (m) {
+      chainsOn(m, side).forEach(function (f) {
         f.steps.forEach(function (x) {
-          var k = x.provider + ":" + m, t = sum[k] || (sum[k] = { calls: 0, found: 0, not_found: 0, errors: 0, waiting: 0 });
-          t.calls += Number(x.asked) + Number(x.after_answer || 0); t.found += Number(x.found); t.not_found += Number(x.not_found);
-          t.errors += Number(x.errors); t.waiting += Number(x.waiting);
+          var r = by[x.provider] || (by[x.provider] = { provider: x.provider, name: x.name || NAMES[x.provider] || x.provider,
+            asked: 0, found: 0, not_found: 0, errors: 0, waiting: 0, e_asked: 0, n_asked: 0, reached: 0, not_asked: 0 });
+          var asked = Number(x.asked) + Number(x.after_answer || 0);
+          r.asked += asked; r.found += Number(x.found); r.not_found += Number(x.not_found); r.errors += Number(x.errors); r.waiting += Number(x.waiting);
+          r.reached += Number(x.reached || 0); r.not_asked += Number(x.not_asked || 0);
+          if (m === "email") r.e_asked += asked; else r.n_asked += asked;
         });
       });
     });
-    var off = [];
-    st.sources.forEach(function (r) {
-      var e = sum[r.provider + ":email"] || { calls: 0, found: 0, not_found: 0, errors: 0 };
-      var n = sum[r.provider + ":phone"] || { calls: 0, found: 0, not_found: 0, errors: 0, waiting: 0 };
-      if (e.calls !== Number(r.email_calls) || e.found !== Number(r.email_found) || e.errors !== Number(r.email_errors) ||
-          n.calls !== Number(r.number_calls) || n.found !== Number(r.number_found) || n.errors !== Number(r.number_errors)) {
-        off.push(r.name);
-      }
-    });
-    return '<p class="note">' + (off.length
-      ? '<span class="dn">Doesn\'t match the table for ' + esc(off.join(", ")) + ".</span> Tell the extension team."
-      : "✓ Added across the chains, every source's calls, finds, not founds and errors equal its row in the table above.") + "</p>";
+    return Object.keys(by).map(function (k) { by[k].failed = by[k].not_found + by[k].errors; return by[k]; }).filter(function (r) { return r.asked > 0 || (mode && r.reached > 0); });
+  }
+  function drawSourceTable(id, side, compact, mode) {
+    var rows = sourceRows(side, mode), c = function (k, label, bold) {
+      return { k: k, label: label, num: true, html: function (r) { return bold ? "<b>" + num(r[k]) + "</b>" : num(r[k]); }, tot: sumOf(k) };
+    };
+    var hit = { k: "hit", label: "Hit rate", num: true, v: function (r) { return r.asked ? r.found / r.asked : -1; }, html: function (r) { return pct(r.found, r.asked); },
+      tot: function (rs) { return "<b>" + pct(total(rs, "found"), total(rs, "asked")) + "</b>"; } };
+    // Phone and email tables keep the order the sources are asked in, newest order first (email: Apollo on top).
+    var order = mode && chainsOn(mode, side)[0] ? chainsOn(mode, side)[0].steps.map(function (x) { return x.provider; }) : [];
+    rows.forEach(function (r) { var i = order.indexOf(r.provider); r.ord = i < 0 ? 99 : i; });
+    var first = { k: mode ? "ord" : "name", label: "Source", v: mode ? function (r) { return r.ord; } : null, html: function (r) { return "<b>" + esc(r.name) + "</b>"; } };
+    var wait = rows.some(function (r) { return r.waiting > 0; }) ? [c("waiting", "Still waiting")] : [];
+    // Came in = Not called + Asked, and the next source's Came in = this one's Failed + Not called. With nobody passed
+    // over the two columns say nothing, so they go.
+    var flow = mode && rows.some(function (r) { return r.not_asked > 0; }) ? [c("reached", "Came in"), c("not_asked", "Not called")] : [];
+    table(id, mode ? "srcm" : "src", (compact
+      ? [first].concat(flow, [c("asked", "Asked", true), c("found", "Found"), c("failed", "Failed")])
+      : (mode ? [first].concat(flow, [c("asked", "Asked", true)]) : [first, c("n_asked", "Numbers asked"), c("e_asked", "Emails asked"), c("asked", "Total asked", true)])
+          .concat([c("found", "Found"), c("not_found", "Not found"), c("errors", "Error"), c("failed", "Failed", true)])
+    ).concat(wait, [hit]), rows, "No source was asked in this period.");
   }
 
-  // One button's chain, counted per lookup: every step's Reached is the step before's Passed on.
-  function flowTable(title, f, what, phone) {
-    if (!f || !f.steps) return "";
+  function whyFor(mode, side) {
+    return chainsOn(mode, side).length > 1 ? '<p class="note src-why">The order of sources changed in this period, so read one order at a time in Step by step.</p>' : "";
+  }
+
+  function stepTable(f, mode) {
+    var found = 0, waiting = 0, order = f.steps.map(function (x) { return esc(x.name); }).join(" → ");
+    var flow = f.steps.some(function (x) { return Number(x.not_asked) > 0; });
     var rows = f.steps.map(function (x) {
-      var why = [];
-      if (Number(x.asked_before)) why.push(num(x.asked_before) + " already asked about them");
-      if (Number(x.not_asked_other)) why.push(num(x.not_asked_other) + (phone && x.provider === "apollo" ? " no Apollo credits / other" : " other"));
-      return "<tr><td>" + x.pos + '</td><td><b>' + esc(x.name) + '</b></td><td class="num">' + num(x.reached) +
-        '</td><td class="num">' + num(x.found) + (Number(x.waiting) ? '<span class="sub">+' + num(x.waiting) + " on its way</span>" : "") +
-        '</td><td class="num"><b>' + pct(Number(x.found), Number(x.asked)) + '</b><span class="sub">of ' + num(x.asked) + ' asked</span>' +
-        '</td><td class="num">' + num(x.not_found) + '</td><td class="num">' + (Number(x.errors) ? '<span class="pill bad">' + num(x.errors) + "</span>" : "0") +
-        '</td><td class="num">' + num(x.not_asked) + (why.length ? '<span class="sub">' + why.join("<br>") + "</span>" : "") +
-        '</td><td class="num"><b>' + num(x.passed_on) + "</b></td></tr>";
+      found += Number(x.found); waiting += Number(x.waiting);
+      return "<tr><td><b>" + esc(x.name) + "</b></td>" + (flow ? '<td class="num">' + num(x.reached) + '</td><td class="num">' + num(x.not_asked) + "</td>" : "") +
+        '<td class="num">' + num(x.asked) + '</td><td class="num">' + num(x.found) +
+        (Number(x.waiting) ? '<span class="sub">+' + num(x.waiting) + " still waiting</span>" : "") + '</td><td class="num">' + num(x.not_found) +
+        '</td><td class="num">' + num(x.errors) + '</td><td class="num"><b>' + num(Number(x.not_found) + Number(x.errors)) + "</b></td></tr>";
     }).join("");
-    var last = f.steps[f.steps.length - 1];
-    var order = f.steps.map(function (x) { return x.name; }).join(" → ");
-    var span = f.since && f.until ? longDay(String(f.since).slice(0, 10)) + " – " + longDay(String(f.until).slice(0, 10))
-             : f.since ? "since " + longDay(String(f.since).slice(0, 10)) : "until " + longDay(String(f.until).slice(0, 10));
-    return '<div class="flow-one"><p class="chain-t"><b>' + esc(title) + "</b>, " + esc(order) + ": " + num(f.lookups) + " lookups needed a source" +
-      ' <span class="note">(' + esc(span) + ")</span></p>" +
-      '<div class="scroll"><table class="flowt"><thead><tr><th>Step</th><th>Source</th><th class="num">Reached</th><th class="num">Found</th><th class="num">Hit rate</th>' +
-      '<th class="num">Not found</th><th class="num">Error</th><th class="num">Not asked</th><th class="num">Passed on</th></tr></thead><tbody>' +
-      rows + "</tbody></table></div>" +
-      '<p class="note">' + num(last ? last.passed_on : 0) + " ended with no " + what.slice(0, -1) + ".</p></div>";
+    var from = f.since && istDay(f.since) > data.range.from ? istDay(f.since) : data.range.from;
+    var to = f.until && istDay(f.until) < data.range.to ? istDay(f.until) : data.range.to;
+    var ended = f.steps[f.steps.length - 1].passed_on;
+    return '<div class="step"><p class="step-h"><b>' + (mode === "phone" ? "Phone" : "Email") + "</b> " + order + '<span class="note">' + esc(dayRange(from, to)) + " · " +
+      plural(f.lookups, "lookup") + " = " + num(found) + " found + " + num(ended) + " with none" + (waiting ? " + " + num(waiting) + " waiting" : "") + "</span></p>" +
+      '<div class="scroll"><table><thead><tr><th>Source</th>' + (flow ? '<th class="num">Came in</th><th class="num">Not called</th>' : "") +
+      '<th class="num">Asked</th><th class="num">Found</th><th class="num">Not found</th><th class="num">Error</th><th class="num">Failed</th></tr></thead><tbody>' +
+      rows + "</tbody></table></div></div>";
+  }
+  function stepsFor(side) {
+    return chainsOn("phone", side).map(function (f) { return stepTable(f, "phone"); }).join("") +
+           chainsOn("email", side).map(function (f) { return stepTable(f, "email"); }).join("");
+  }
+
+  function sourceTable() {
+    var st = data.stats;
+    if (!st) {
+      $("srcPeriod").textContent = ""; $("srcCheck").textContent = ""; $("srcExtra").textContent = ""; $("srcSteps").innerHTML = "";
+      $("srcBlocks").innerHTML = '<p class="note">Couldn\'t load the source numbers. Press Refresh data.</p>';
+      return;
+    }
+    var side = periodSide();
+    $("srcPeriod").textContent = side === "all" ? "Phone: LeadOcean → SalesQL → Apollo. Email: Apollo → LeadOcean → SalesQL." : (side === "before" ? "All before Apollo first" : side === "after" ? "All since Apollo first" : "Before and since Apollo first") + " (" + APOLLO_FIRST_WORDS + ")";
+    var half = function (k, pre, mode) {
+      var r = data.range, day = k === "before" ? (r.to < APOLLO_FIRST_DAY ? r.to : APOLLO_FIRST_DAY) : (r.from > APOLLO_FIRST_DAY ? r.from : APOLLO_FIRST_DAY);
+      return '<div class="src-half"><h4>' + SIDE_TITLE[k] + '</h4><p class="note">' + esc(k === "before" ? dayRange(r.from, day) : dayRange(day, r.to)) +
+        '</p><div class="scroll"><table id="srcT-' + pre + k + '"></table></div>' + (mode ? whyFor(mode, k) : "") + "</div>";
+    };
+    var sections = [["", "Total", null], ["phone-", "Phone numbers", "phone"], ["email-", "Emails", "email"]];
+    $("srcBlocks").innerHTML = sections.map(function (x) {
+      return '<section class="src-sec"><h3>' + x[1] + '</h3><div class="scroll"><table id="srcT-' + x[0] + 'main"></table></div>' +
+        (x[2] ? whyFor(x[2], "all") : '<p class="note" id="srcErrors"></p>') +
+        (side === "both" ? '<div class="src-two">' + half("before", x[0], x[2]) + half("after", x[0], x[2]) + "</div>" : "") + "</section>";
+    }).join("");
+    sections.forEach(function (x) {
+      drawSourceTable("srcT-" + x[0] + "main", "all", false, x[2]);
+      if (side === "both") { drawSourceTable("srcT-" + x[0] + "before", "before", true, x[2]); drawSourceTable("srcT-" + x[0] + "after", "after", true, x[2]); }
+    });
+    $("srcErrors").textContent = st.sources.filter(function (s) { return (s.error_reasons || []).length; }).map(function (s) {
+      return s.name + " errors: " + s.error_reasons.map(function (x) { return num(x.n) + " " + x.reason.toLowerCase(); }).join(", ");
+    }).join(". ");
+
+    $("srcSteps").innerHTML = side === "both"
+      ? ["before", "after"].map(function (k) { return "<h3>" + SIDE_TITLE[k] + "</h3>" + (stepsFor(k) || '<p class="note">No lookup reached a source.</p>'); }).join("")
+      : stepsFor("all") || '<p class="note">No lookup reached a source in this period.</p>';
+
+    var by = {}; sourceRows("all").forEach(function (r) { by[r.provider] = r; });
+    var off = st.sources.filter(function (s) {
+      var r = by[s.provider] || { asked: 0, found: 0, not_found: 0, errors: 0 };
+      return r.asked !== Number(s.asked) || r.found !== Number(s.email_found) + Number(s.number_found) ||
+             r.not_found !== Number(s.email_not_found) + Number(s.number_not_found) || r.errors !== Number(s.errors);
+    }).map(function (s) { return s.name; });
+    $("srcCheck").innerHTML = off.length ? '<span class="dn">Doesn\'t match the server for ' + esc(off.join(", ")) + "</span>" : "✓ Matches the server's count";
+
+    $("srcEstimate").textContent = Number(st.channel_estimated)
+      ? plural(st.channel_estimated, "call") + " in this period could not be placed for certain and are in this tab by best estimate." : "";
+    var notes = [];
+    if (Number(st.estimated)) notes.push(plural(st.estimated, "call") + " before 13 Nov ran side by side with the other button's search for the same person, so whether it was the email or the number search is estimated.");
+    (data.sources || []).filter(function (s) { return s.purpose === "profile_enrichment" && Number(s.calls) > 0; }).forEach(function (s) {
+      notes.push("Profile details (" + s.name + "), not part of these lookups: asked " + num(s.calls) + ", filled " + num(s.profiles) + ".");
+    });
+    $("srcExtra").textContent = notes.join(" ");
   }
 
   function company(url) {
@@ -796,12 +880,16 @@
     $("views").onclick = function (e) {
       var b = e.target.closest("button"); if (!b || b.dataset.view === state.view) return;
       state.view = b.dataset.view;
+      if (state.view === "api" && state.plot === "adds") {
+        state.plot = "lookups";
+        Array.prototype.forEach.call($("tabs").children, function (t) { t.classList.toggle("on", t.dataset.plot === "lookups"); });
+      }
       writeUrl();
       openView();
     };
     $("out").onclick = signOut;
     $("reload").onclick = load;
-    $("reset").onclick = function () { state.p = "30"; state.org = ""; state.user = ""; writeUrl(); paintFilters(); load(); };
+    $("reset").onclick = function () { state.p = "today"; state.org = ""; state.user = ""; writeUrl(); paintFilters(); load(); };
     $("period").onclick = function (e) {
       var b = e.target.closest("button"); if (!b) return;
       state.p = b.dataset.p;
@@ -898,7 +986,11 @@
       b.classList.toggle("on", on);
       b.setAttribute("aria-selected", on);
     });
-    document.title = (ext ? "Extension" : "Agent") + " · Admins · Superhyre";
+    var api = state.view === "api";
+    document.body.classList.toggle("api-view", api);
+    $("boardTitle").textContent = api ? "API usage" : "Extension usage";
+    $("lead").textContent = api ? "Reveal API lookups, across every organisation." : "Contact Finder, across every organisation. API lookups are in the API tab.";
+    document.title = (api ? "API" : ext ? "Extension" : "Agent") + " · Admins · Superhyre";
   }
   async function openView() {
     // Once someone is known to be an admin (either view has loaded), switching shows the new view at once and fills it
@@ -910,7 +1002,7 @@
       var r = await agent.load();
       if (r) { ungate(); showView(); }
     } else {
-      if (data) { showView(); return; }
+      if (data && data.channel === channelOf()) { showView(); return; }
       if (known) showView();
       await load();
     }

@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fanwood+Text&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./admins.css?v=1">
+<link rel="stylesheet" href="./admins.css?v=17">
 </head>
 <body>
 <div class="wrap">
@@ -23,6 +23,7 @@
     <nav class="views" id="views" role="tablist" aria-label="Dashboard" hidden>
       <button role="tab" data-view="extension" aria-selected="true">Extension</button>
       <button role="tab" data-view="agent" aria-selected="false">Agent</button>
+      <button role="tab" data-view="api" aria-selected="false">API</button>
     </nav>
     <span class="sp"></span>
     <span class="who" id="who" hidden></span>
@@ -55,7 +56,7 @@
   <main id="board" hidden>
     <div class="head">
       <div>
-        <h1>Extension usage</h1>
+        <h1 id="boardTitle">Extension usage</h1>
         <p class="lead" id="lead">Contact Finder, across every organisation.</p>
       </div>
       <span class="updated" id="updated"></span>
@@ -75,10 +76,10 @@
         <label>From <input type="date" id="from"></label>
         <label>To <input type="date" id="to"></label>
       </div>
-      <label class="sel">Organisation
+      <label class="sel"><span class="vh">Organisation</span>
         <select id="org"><option value="">All organisations</option></select>
       </label>
-      <label class="sel">Person
+      <label class="sel"><span class="vh">Person</span>
         <select id="user"><option value="">Everyone</option></select>
       </label>
       <span class="sp"></span>
@@ -90,12 +91,13 @@
     <div class="alerts" id="alerts"></div>
 
     <section class="tiles" id="tiles" aria-label="Totals"></section>
+    <p class="sub-stats" id="subStats"></p>
 
     <section class="card">
       <div class="ch">
         <div class="tabs" id="tabs" role="tablist">
           <button data-plot="lookups" class="on" role="tab">Lookups</button>
-          <button data-plot="adds" role="tab">Sheets &amp; jobs</button>
+          <button data-plot="adds" role="tab" class="ext-only">Sheets &amp; jobs</button>
           <button data-plot="people" role="tab">Active people</button>
         </div>
         <span class="sp"></span>
@@ -104,6 +106,45 @@
       <div class="plot"><canvas id="mainChart" aria-label="Usage over time"></canvas></div>
     </section>
 
+    <section class="card">
+      <div class="ch"><h2>Sources</h2><span class="note" id="srcPeriod"></span><span class="sp"></span><span class="note ok-note" id="srcCheck"></span></div>
+      <div id="srcBlocks"></div>
+      <p class="note key">Across a row: Came in = Not called + Asked, and Asked = Found + Failed. Down the table: the next source's Came in = this source's Failed + Not called. Failed = Not found + Error. Hit rate = Found ÷ Asked. Not called: the source was tried on that person in the last 90 days, or Apollo credits ran out<span class="api-only">, or it was an API email lookup from before Apollo was added to the API</span>. These count calls, so one lookup can count at several sources.</p>
+      <p class="note" id="srcEstimate"></p>
+      <details class="more"><summary>Step by step</summary>
+        <p class="note">A lookup stops at the first source that finds it. Each table below is one order of sources.</p>
+        <div id="srcSteps"></div>
+      </details>
+      <details class="more ext-only"><summary>How a lookup works</summary>
+        <div class="chain">
+        <div class="chain-cols">
+          <div>
+            <p class="chain-t">Access phone number: one after another, stops at the first number</p>
+            <ol>
+              <li><b>Our database.</b> Your team already has the number: free. Another team paid for it: served from here, 10 credits. No source is asked.</li>
+              <li><b>LeadOcean</b></li>
+              <li><b>SalesQL</b>, only if LeadOcean found no number</li>
+              <li><b>Apollo</b>, only if neither found one. Its number arrives a few minutes later.</li>
+            </ol>
+          </div>
+          <div>
+            <p class="chain-t">Access email: one after another, stops at the first email</p>
+            <ol>
+              <li><b>Our database</b></li>
+              <li><b>Apollo</b>, the email only (no phone reveal)</li>
+              <li><b>LeadOcean</b>, only if Apollo found no email</li>
+              <li><b>SalesQL</b>, only if neither found one</li>
+            </ol>
+          </div>
+        </div>
+        <p class="note"><b>Credits:</b> a phone number found costs 10, an email found 2, whoever finds it; nothing found costs nothing. New accounts start with 100. Apollo's own allowance (40 for a new account) loses 10 only when Apollo finds a phone number, so 40 is 4 Apollo numbers; an email never uses it.</p>
+        <p class="note">Profile details (experience, education) come from Apify separately, when a person is first saved.</p>
+        <p class="note" id="srcExtra"></p>
+        </div>
+      </details>
+    </section>
+
+    <details class="more page" id="moreCharts"><summary>More charts</summary>
     <div class="two">
       <section class="card">
         <div class="ch"><h2>By organisation</h2><span class="sp"></span><span class="note">in the period</span></div>
@@ -114,7 +155,7 @@
         <div class="plot short"><canvas id="hourChart" aria-label="Activity by hour of day"></canvas></div>
       </section>
     </div>
-
+    </details>
     <section class="card">
       <div class="ch"><h2>Organisations</h2><span class="sp"></span><span class="note">Credits are the balance now; everything else is the period</span></div>
       <div class="scroll"><table id="orgTable"></table></div>
@@ -142,51 +183,16 @@
           <div class="chips" id="feedKinds">
             <button data-k="" class="on">All</button>
             <button data-k="lookup">Lookups</button>
-            <button data-k="sheet">Sheets</button>
-            <button data-k="job">Jobs</button>
+            <button data-k="sheet" class="ext-only">Sheets</button>
+            <button data-k="job" class="ext-only">Jobs</button>
           </div>
         </div>
         <ul class="feed tall" id="feed"></ul>
       </section>
     </div>
 
-    <section class="card">
-      <div class="ch"><h2>Sources</h2><span class="sp"></span><span class="note">Each source asked, in the period. Internal: never shown to customers.</span></div>
-      <div class="scroll"><table id="sourceTable"></table></div>
-      <p class="note">Asked = Email calls + Number calls. Every call ends found, not found or error, so Email calls = Emails found + Emails not found + its errors, and the same for numbers. Hit rate = found ÷ calls of that kind (an error counts as a call that found nothing). A source not asked (another found it first, or it already answered about that person in the last 90 days) is not counted.</p>
-      <p class="note" id="srcExtra"></p>
-      <div class="chain">
-        <h3>How lookups moved down the chain</h3>
-        <p class="note">Counted per lookup, in the order the sources were asked at the time (one table per order, newest first). Hit rate = Found ÷ the times the source was asked at that step. <b>Passed on</b> = Not found + Error + Not asked, and it is exactly the next step's <b>Reached</b>.</p>
-        <div class="flow" id="flow"></div>
-      </div>
-      <div class="chain">
-        <h3>How a lookup runs</h3>
-        <div class="chain-cols">
-          <div>
-            <p class="chain-t">Access phone number: one after another, stops at the first number</p>
-            <ol>
-              <li><b>Our database.</b> Your team already has the number: free. Another team paid for it: served from here, 10 credits. No source is asked.</li>
-              <li><b>LeadOcean</b></li>
-              <li><b>SalesQL</b>, only if LeadOcean found no number</li>
-              <li><b>Apollo</b>, only if neither found one. Its number arrives a few minutes later.</li>
-            </ol>
-          </div>
-          <div>
-            <p class="chain-t">Access email: one after another, stops at the first email</p>
-            <ol>
-              <li><b>Our database</b></li>
-              <li><b>Apollo</b>, the email only (no phone reveal)</li>
-              <li><b>LeadOcean</b>, only if Apollo found no email</li>
-              <li><b>SalesQL</b>, only if neither found one</li>
-            </ol>
-          </div>
-        </div>
-        <p class="note"><b>Credits:</b> a phone number found costs 10, an email found 2, whoever finds it; nothing found costs nothing. New accounts start with 100. Apollo's own allowance (40 for a new account) loses 10 only when Apollo finds a phone number, so 40 is 4 Apollo numbers; an email never uses it.</p>
-        <p class="note">A source that already answered about a person in the last 90 days is not asked again: its answer is in our database. Profile details (experience, education) come from Apify separately, when a person is first saved.</p>
-      </div>
-    </section>
 
+    <details class="more page ext-only"><summary>Exports and people database</summary>
     <div class="two">
       <section class="card">
         <div class="ch"><h2>Company employee exports</h2><span class="sp"></span><span class="note" id="exportNote"></span></div>
@@ -197,13 +203,11 @@
         <div class="db" id="db"></div>
       </section>
     </div>
+    </details>
 
-    <p class="foot">What the numbers mean: <b>Numbers found</b> is every phone number opened, 10 credits each (1 before
-      4 Nov 2026). <b>Emails found</b> is every Access email that found an email, 2 credits each (0.2 from 31 Oct, free before);
-      one that found none is free and not counted. <b>No number</b> is a phone search that found none (free).
-      <b>Hit rate</b> is numbers found out of all finished phone searches (an Apollo search still waiting is not finished).
-      Credits left: under 10 a team cannot look up a number, under 2 not even an email. Adds are rows written to a Google
-      Sheet or candidates added to a job from the extension. Adds before 6 Oct 2026 were not recorded.</p>
+    <details class="more page"><summary>What the numbers mean</summary>
+      <p class="foot"><b>Asked</b> is every lookup someone ran. <b>Found</b> means it brought back a number (10 credits) or an email (2 credits). <b>Failed</b> means it brought back nothing, and costs no credits. <b>Hit rate</b> is Found ÷ Asked. <b>Added</b> is people added to sheets and jobs. Under 10 credits a team cannot look up a number, under 2 not even an email.</p>
+    </details>
   </main>
 
   <!-- The agent dashboard: the same numbers as /agent/admin-dashboard, read through public.admin_agent_dashboard. -->
@@ -316,6 +320,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="./agent-view.js?v=1"></script>
-<script src="./admins.js?v=2"></script>
+<script src="./admins.js?v=17"></script>
 </body>
 </html>
