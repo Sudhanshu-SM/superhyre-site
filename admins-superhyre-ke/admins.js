@@ -627,7 +627,7 @@
   // the chosen period; a period on both sides of the day Access email started asking Apollo first also shows each side. The step by step is folded away. Every table is its
   // chains added up, so they cannot disagree, and the period is checked against the server's own per-source count.
   var APOLLO_FIRST = "2026-11-12T09:42:19Z", APOLLO_FIRST_DAY = "2026-11-12", APOLLO_FIRST_WORDS = "12 Nov, 3:12 pm";
-  var NAMES = { leadocean: "LeadOcean", salesql: "SalesQL", apollo: "Apollo", contactout: "ContactOut" };
+  var NAMES = { leadocean: "LeadOcean", salesql: "SalesQL", apollo: "Apollo", contactout: "ContactOut", crustdata: "Crustdata" };
   var SIDE_TITLE = { all: "Whole period", before: "Before Apollo first", after: "Since Apollo first" };
 
   function istDay(t) { return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(t)); }
@@ -673,6 +673,22 @@
           if (m === "email") r.e_asked += asked; else r.n_asked += asked;
         });
       });
+    });
+    // A source asked outside every order (by hand, e.g. Crustdata for the 8 Dec 2026 leads run) is in no chain: its
+    // row is the server's own count, so the tables still add up to it.
+    if (side === "all") ((data.stats || {}).sources || []).forEach(function (s) {
+      if (by[s.provider]) return;
+      var inChain = ["phone", "email"].some(function (m) { return chainsOn(m, "all").some(function (f) {
+        return f.steps.some(function (x) { return x.provider === s.provider; }); }); });
+      if (inChain) return;
+      var n = { asked: Number(s.number_calls || 0), found: Number(s.number_found || 0), not_found: Number(s.number_not_found || 0) };
+      var e = { asked: Number(s.email_calls || 0), found: Number(s.email_found || 0), not_found: Number(s.email_not_found || 0) };
+      var use = mode === "phone" ? [n] : mode === "email" ? [e] : [n, e];
+      var r = { provider: s.provider, name: s.name || NAMES[s.provider] || s.provider, asked: 0, found: 0, not_found: 0, errors: 0, waiting: 0,
+                e_asked: mode === "phone" ? 0 : e.asked, n_asked: mode === "email" ? 0 : n.asked, reached: 0, not_asked: 0 };
+      use.forEach(function (x) { r.asked += x.asked; r.found += x.found; r.not_found += x.not_found; });
+      r.errors = Math.max(0, r.asked - r.found - r.not_found);
+      by[s.provider] = r;
     });
     return Object.keys(by).map(function (k) { by[k].failed = by[k].not_found + by[k].errors; return by[k]; }).filter(function (r) { return r.asked > 0 || (mode && r.reached > 0); });
   }
