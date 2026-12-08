@@ -5645,6 +5645,8 @@ html .con-main .orc-main:has(.sh-bento.is-home) > :is(.orc-page, .orc-stream) {
   min-height: 0;
   overflow-y: auto;
   padding-bottom: 20px;
+  /* The fade's height: the first message starts below it, not under it (8 Dec: the Sourcing chat's first line was faded out). */
+  padding-top: 28px;
   /* ── THE OVERFLOW FADES INSTEAD OF BEING CUT ──
      A hard edge where a scroll container clips reads as a rendering fault; a
      fade reads as "there is more above". `mask-image` rather than a gradient

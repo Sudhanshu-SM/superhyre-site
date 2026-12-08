@@ -51,5 +51,7 @@
 .ch-done.is-skipped { color: var(--ink-3); }
 
 /* An answer starts a turn of its own under the card: it reads as the same reply, with no mark and no gap of a new exchange. */
-.orc.is-agent .orc-log > .orc-turn.is-continued { margin-top: -18px; }
-.orc-turn.is-continued > .orc-answer > .orc-mark { visibility: hidden; }
+/* A continuation tucks under the turn before it. The first turn of a log continues nothing (the Sourcing chat opens with the agent's
+   own messages, 8 Dec): it keeps its place and its mark, instead of rising out of view where it cannot be scrolled to. */
+.orc.is-agent .orc-log > .orc-turn.is-continued:not(:first-child) { margin-top: -18px; }
+.orc-log > .orc-turn.is-continued:not(:first-child) > .orc-answer > .orc-mark { visibility: hidden; }
