@@ -10,9 +10,6 @@ import { candidateById, getSet, putSet, setOfCandidate, updateCandidate, useCand
 import { mergeSet } from "./liveSourcing";
 import { matchFromProfile } from "./liveViews/compareLogic";
 import { PageLoader } from "./components/PageLoader";
-import { useCampaignFilters } from "./campaignFilters";
-import { FiltersPanel } from "./FiltersPanel";
-import type { Values } from "./filters";
 import { PassReasonDialog } from "./PassReason";
 import { ProfileSidebar } from "./ProfileSidebar";
 import { SourcedCards } from "./SourcedCards";
@@ -248,65 +245,13 @@ export function SourcedPage({ campaignId, campaignName, onAgent }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [watchUntil, unscored]);
 
-  /* ── THE FILTERS, ON THE LEFT ──
-     Laid out like Weekday's search (owner, 6 Dec 2026): the campaign's filters in a rail on the left, the people in the middle, the open
-     profile on the right. The rail is the chat's filter panel, filled the same way (campaignFilters.ts). "Search again" saves the
-     filters and searches from here: the people found come into this list, and nothing jumps to the chat. */
-  const filters = useCampaignFilters(campaignId);
-  const foldKey = `sh-fp-sourced:${myId ?? "me"}`;
-  const [railFolded, setRailFoldedState] = useState(() => { try { return window.localStorage.getItem(foldKey) === "folded"; } catch { return false; } });
-  const setRailFolded = useCallback((f: boolean) => {
-    setRailFoldedState(f);
-    try { window.localStorage.setItem(foldKey, f ? "folded" : "open"); } catch { /* not worth failing over */ }
-  }, [foldKey]);
-  const [searching, setSearching] = useState(false);
-  const searchHere = useCallback(async (values: Values) => {
-    await filters.save(values);
-    const before = getSet(campaignId)?.candidates.length ?? 0;
-    const { runId } = await agentApi.findMore(campaignId);
-    setSearching(true);
-    toast("Searching with these filters. New people come into this list.");
-    void (async () => {
-      const until = Date.now() + 4 * 60_000;
-      let status = "running";
-      while (Date.now() < until) {
-        await new Promise((r) => window.setTimeout(r, 2500));
-        try {
-          status = (await api<{ run: { status: string } }>("GET", `/v1/runs/${runId}`)).run.status;
-        } catch { /* asked again on the next turn */ }
-        if (status !== "running" && status !== "queued" && status !== "waiting") break;
-      }
-      const r = await api<MatchList>("GET", `/v1/campaigns/${campaignId}/matches`).catch(() => null);
-      setReload((n) => n + 1);
-      setSearching(false);
-      const found = r ? Math.max(0, r.rows.length - before) : 0;
-      if (status === "failed") toast("The search didn't finish. Try again.", "error");
-      else if (status === "done") toast(found > 0 ? `${found} new ${found === 1 ? "person" : "people"} found.` : "Nobody new matched these filters.", found > 0 ? "done" : undefined);
-    })();
-  }, [filters.save, campaignId, toast]);
-
   /* The first read of the people found: the SuperHyre loader, in the middle of the page where the fallback's was (a page's file
      arriving and its data arriving are one wait, not two). A list already on hand is shown at once and read again quietly. */
   if (LIVE && state === "loading" && !set) return <PageLoader label="Reading the people found" />;
 
+  // No filters here (owner, 8 Dec): they live beside the campaign's chat; this page is the people.
   return (
-    <div className={`spx${LIVE ? "" : " is-plain"}${railFolded ? " is-fp-folded" : ""}`}>
-    {LIVE && (
-      <FiltersPanel
-        campaignId={campaignId}
-        campaignName={campaignName}
-        base={filters.base}
-        applied={filters.applied}
-        drafts={filters.drafts}
-        meId={myId ?? ""}
-        mode={filters.mode}
-        mayChange={may}
-        loading={filters.loading}
-        folded={railFolded}
-        onFold={setRailFolded}
-        onSearch={searchHere}
-      />
-    )}
+    <div className="spx is-plain">
     <div className={`sp cw${profile ? " has-profile" : ""}`}>
       <header className="sp-head">
         <div>
@@ -315,7 +260,6 @@ export function SourcedPage({ campaignId, campaignName, onAgent }: {
             {state === "loading" && !set ? "Reading the people found…" : set && counts.all > 0
               ? <>{counts.all} found for {campaignName} · {counts.toReview} to review · {counts.shortlisted} shortlisted</>
               : null}
-            {searching && <> · Searching…</>}
           </p>          {LIVE && <SourcedAutoLine campaignId={campaignId} campaignName={campaignName} may={may} onWiden={() => onAgent(`Widen the search for ${campaignName}: it has run out of new people inside the filters.`)} />}
         </div>
         <div className="sp-acts">

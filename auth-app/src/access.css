@@ -3649,6 +3649,11 @@ html[data-surface="app"]:not([data-theme="dark"]) body { background: #ffffff; }
 
 .con-main:focus { outline: none; }
 
+/* The frame is the window on a tall screen (.con-body is 100dvh, overflow hidden, above 1000px of height): a page longer than that
+   scrolls inside it, not nowhere (owner, 8 Dec: Sourced could not be scrolled on a large monitor). Where the frame is unlocked, the
+   page grows with the document and this never scrolls. */
+.con-body > .con-main { min-height: 0; overflow-y: auto; }
+
 /* ── one page column ──
    Candidates, Campaigns, Clients, Outreach, Teams, Settings and Analytics each kept a measure of their own (1180 to
    1680) and centred it, so their titles started at a different place on the same screen. They share one now: the same
