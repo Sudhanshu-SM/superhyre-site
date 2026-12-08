@@ -231,7 +231,8 @@ function Summary({ status, walk, busy, readOnly, onAct, campaignId }: {
         {!readOnly && status.state === "paused" && (
           <button type="button" className="asx-btn is-main" disabled={busy} onClick={() => onAct("resume")}>Resume</button>
         )}
-        {!readOnly && status.state === "on" && (
+        {/* Resting too (8 Dec): a rest is a wait the person can cut short; the server runs the batch now. */}
+        {!readOnly && (status.state === "on" || status.state === "resting") && (
           <button type="button" className="asx-btn" disabled={busy} onClick={() => onAct("run_now")}>Search now</button>
         )}
       </div>
