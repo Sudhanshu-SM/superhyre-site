@@ -131,8 +131,8 @@ describe("the automated search block's words", () => {
   });
   it("says how far the company walk has got, and nothing when the walk is off or there is no list", () => {
     expect(walkWords(walk({}))).toBe("Searched 40 of 2,900 companies");
-    expect(walkWords(walk({ state: "mapping" }))).toBe("Listing every company that fits…");
-    expect(walkWords(walk({ state: "ran_out" }))).toBe("Searched all 2,900 companies that fit");
+    expect(walkWords(walk({ state: "mapping" }))).toBe("Finding companies to start from…");
+    expect(walkWords(walk({ state: "ran_out" }))).toBe("Searched all 2,900 companies");
     expect(walkWords(walk({ enabled: false }))).toBeNull();
     expect(walkWords(walk({ state: "needs_sector" }))).toBeNull();
     expect(walkWords(null)).toBeNull();

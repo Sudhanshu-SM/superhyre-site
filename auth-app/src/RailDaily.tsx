@@ -46,8 +46,9 @@ export function planWords(s: AutoSearchSettings): string {
 /** How far the company walk has got, in one line; null when there is nothing to say (no list, or the walk is off). */
 export function walkWords(walk: FrontierView | null): string | null {
   if (!walk || walk.enabled === false) return null;
-  if (walk.state === "mapping" || walk.map?.state === "mapping") return "Listing every company that fits…";
-  if (walk.state === "ran_out") return `Searched all ${walk.counts.companies.toLocaleString()} companies that fit`;
+  // A tree of companies (owner, 8 Dec): competitors and where the people found work, then where they worked before, five levels.
+  if (walk.state === "mapping") return "Finding companies to start from…";
+  if (walk.state === "ran_out") return `Searched all ${walk.counts.companies.toLocaleString()} companies`;
   if (walk.state === "walking" && walk.counts.companies > 0)
     return `Searched ${walk.counts.searched.toLocaleString()} of ${walk.counts.companies.toLocaleString()} companies`;
   return null;
@@ -142,7 +143,7 @@ function CampaignRow({ campaign, refresh }: { campaign: { id: string; name: stri
     : mapping ? "looking"
     : "waiting";
   const words = { off: "", looking: mapping && status?.state !== "searching" ? "Getting ready" : "Looking", waiting: next ? `Next ${next}` : "On", ready: "Ready for you", paused: "Paused", done: "All searched" }[scene];
-  const why = { off: "", looking: mapping && status?.state !== "searching" ? `Listing the companies that fit${walk?.map?.companies ? ` (${walk.map.companies.toLocaleString()} so far)` : ""}. People come next.` : "Looking for people now.", waiting: next ? `Next look ${next}.` : "On.", ready: "Waiting for you to review the people it found.", paused: "Paused. Nothing runs until you resume.", done: "Looked at every company that fits." }[scene];
+  const why = { off: "", looking: mapping && status?.state !== "searching" ? "Finding companies to start from. People come next." : "Looking for people now.", waiting: next ? `Next look ${next}.` : "On.", ready: "Waiting for you to review the people it found.", paused: "Paused. Nothing runs until you resume.", done: "Looked at every company it could find." }[scene];
   const progress = part ? `${part.words}: ${part.searched} of ${part.companies} searched.`
     : counts ? `${counts.searched.toLocaleString()} of ${counts.companies.toLocaleString()} companies searched.` : null;
 

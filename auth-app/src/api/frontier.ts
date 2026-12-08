@@ -21,10 +21,11 @@ export type FrontierCompany = {
 export type TreePart = { companies: number; searched: number; people: number };
 export type TreeGroups = { competitor: TreePart; tree: TreePart; sector: TreePart };
 export type TreeGroup = keyof TreeGroups;
-/** The talent tree: the client's competitors first, then where their people worked before, as deep as asked. */
+/** The talent tree: competitors and where the people found work, then where those people worked before, five levels deep. */
 export type SearchTree = {
   competitors: string[];
-  depth: 2 | 3;
+  /** Five levels (owner, 8 Dec), the roots included. */
+  depth: number;
   suggested: boolean;
   /** Whose competitors they are: the campaign's client. */
   of: string | null;
