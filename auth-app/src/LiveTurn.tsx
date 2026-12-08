@@ -279,13 +279,18 @@ export function LiveTurnBody({
   const answeredAt = !working && !waiting && turn.status !== "failed" && (turn.runId || spokeFirst(turn)) && turn.finishedAt !== null
     ? (turn.startedAt > turn.finishedAt ? turn.startedAt : turn.finishedAt)
     : null;
+  /* One "Getting started" on screen at a time (owner, 8 Dec: two of them stacked around a roles card). A turn with nothing to say yet
+     stays quiet when its card already shows its own progress, or when a turn after it is the one getting started. */
+  const quietStart = working && !waiting && lines.length === 0 && (cards.some((c) => c.kind === "view") || later.length > 0);
   return (
     <div className="rep">
       {/* While it works, what it is doing; once it has answered, how long it thought, with those lines behind it.
           How long it thought says nothing about a turn that failed: the line under it says what happened. */}
       {waiting
         ? <p className="rep-thought" role="status">Waiting for your OK</p>
-        : working
+        : quietStart
+          ? null
+          : working
           ? <PhaseTimeline lines={lines} working since={turn.startedAt} onStop={turn.runId && !readOnly ? () => void stopTurn(turn.key) : undefined} />
           : turn.status !== "failed" && <Thought turn={turn} lines={lines} />}
 

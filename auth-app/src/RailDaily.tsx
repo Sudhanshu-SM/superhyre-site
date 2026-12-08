@@ -133,14 +133,16 @@ function CampaignRow({ campaign, refresh }: { campaign: { id: string; name: stri
   const perDay = dayMax ?? view?.settings.dayMax ?? null;
   const cost = view ? `Up to ${perDay} a day, about ${view.creditsPerWeek} ${view.creditsPerWeek === 1 ? "credit" : "credits"} a week.` : null;
   // Where it stands: a radar that moves for each state, and a word or two; the sentences are in the (i).
+  // People already waiting come first: a company list still being made behind them is no reason to say "Getting ready" (owner, 8 Dec).
   const scene: SceneState = off ? "off"
-    : status.state === "searching" || mapping ? "looking"
+    : status.state === "searching" ? "looking"
     : status.state === "paused" ? "paused"
     : status.state === "resting" ? "ready"
     : status.state === "exhausted" ? "done"
+    : mapping ? "looking"
     : "waiting";
   const words = { off: "", looking: mapping && status?.state !== "searching" ? "Getting ready" : "Looking", waiting: next ? `Next ${next}` : "On", ready: "Ready for you", paused: "Paused", done: "All searched" }[scene];
-  const why = { off: "", looking: "Looking for people now.", waiting: next ? `Next look ${next}.` : "On.", ready: "Waiting for you to review the people it found.", paused: "Paused. Nothing runs until you resume.", done: "Looked at every company that fits." }[scene];
+  const why = { off: "", looking: mapping && status?.state !== "searching" ? `Listing the companies that fit${walk?.map?.companies ? ` (${walk.map.companies.toLocaleString()} so far)` : ""}. People come next.` : "Looking for people now.", waiting: next ? `Next look ${next}.` : "On.", ready: "Waiting for you to review the people it found.", paused: "Paused. Nothing runs until you resume.", done: "Looked at every company that fits." }[scene];
   const progress = part ? `${part.words}: ${part.searched} of ${part.companies} searched.`
     : counts ? `${counts.searched.toLocaleString()} of ${counts.companies.toLocaleString()} companies searched.` : null;
 

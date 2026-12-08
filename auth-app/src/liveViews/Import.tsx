@@ -37,7 +37,6 @@ export default function ImportView({ card, ctx }: LiveViewProps): JSX.Element {
         )
       ) : (
         <>
-          {adding && <p className="pi-scope t-body-sm">Making campaigns from these roles only.</p>}
           <JdIntake seed={seed ?? { files: [], texts: [], links: [] }} embedded onFinish={(made, left) => { if (adding) finishImportFor(adding, made, left); }} />
         </>
       )}

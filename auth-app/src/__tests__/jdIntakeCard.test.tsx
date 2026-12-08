@@ -102,11 +102,11 @@ describe("where it is hosted", () => {
     expect(hasSeed(takeImport())).toBe(false);
   });
 
-  it("is where a sheet of roles chosen from the paperclip goes: its own add's files, by id, opened under the line that says so", () => {
+  it("is where a sheet of roles chosen from the paperclip goes: its own add's files, by id, with no line about it (owner, 8 Dec)", () => {
     const agent = src("Agent.tsx");
     expect(agent).toContain("stashImportFor(m.adding.id, rolesSeedOf(m.keep.roles));");
     expect(src("liveViews/Import.tsx")).toContain("(adding ? peekImportFor(adding) : takeImport())");
-    expect(src("liveViews/Import.tsx")).toContain("Making campaigns from these roles only.");
+    expect(src("liveViews/Import.tsx")).not.toContain("Making campaigns from these roles only.");
     expect(src("liveViews/Import.tsx")).toContain('<Gone what="These roles" plural last=');
     // It lets its roles go when a campaign is made from them or it ends (rolesCardRun.test.tsx runs it), so it hears how many there are.
     expect(src("liveViews/Import.tsx")).toContain("onFinish={(made, left) => { if (adding) finishImportFor(adding, made, left); }}");
@@ -114,5 +114,13 @@ describe("where it is hosted", () => {
     // A sheet is no longer sent to the roles import because of what is in it: the person chose it.
     expect(agent).not.toContain("stashImport({ files: sheets })");
     expect(agent).not.toContain('sendMessage("Add these roles in bulk"');
+  });
+});
+
+describe("one 'Getting started' at a time (owner, 8 Dec)", () => {
+  it("keeps a turn quiet when its card shows its own progress or a later turn is the one getting started", () => {
+    const turn = readFileSync(resolve(import.meta.dirname, "..", "LiveTurn.tsx"), "utf8");
+    expect(turn).toContain('const quietStart = working && !waiting && lines.length === 0 && (cards.some((c) => c.kind === "view") || later.length > 0);');
+    expect(turn).toContain(": quietStart\n          ? null");
   });
 });
