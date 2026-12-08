@@ -1,0 +1,25 @@
+/* The (i) beside a control, and the few words it holds (InfoTip.tsx). */
+.itip { position: relative; display: inline-flex; }
+.itip-b { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ink-2); cursor: pointer; transition: color 120ms var(--ease-out), background 120ms var(--ease-out); }
+.itip-b:hover, .itip-b[aria-expanded="true"] { color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.itip-b:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.itip-t {
+  position: fixed;
+  z-index: calc(var(--z-pop, 60) + 2);
+  display: grid;
+  gap: 4px;
+  width: 232px;
+  padding: 10px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--panel, var(--card, #fff));
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+  color: var(--ink);
+  font: 400 12.5px/1.45 var(--ui);
+  text-align: left;
+  animation: itip-in 120ms ease-out;
+}
+.itip-t > * { margin: 0; }
+.itip-t small { color: var(--ink-2); font-size: 12px; }
+@keyframes itip-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .itip-t { animation: none; } }

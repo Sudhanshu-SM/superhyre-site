@@ -20,6 +20,18 @@ describe("the campaign's filters, as the dialog shows them", () => {
     expect(valuesFromSpec({ ...spec, remoteOk: true }).cities).toBeUndefined();
   });
 
+  it("reads a short requirement the agent added without its skill as that skill, and leaves sentences out", () => {
+    const added: RoleSpec = {
+      ...spec,
+      requirements: [
+        ...spec.requirements,
+        { id: "r3", kind: "skill", text: "Swift", importance: "must", weight: 0.5, skill: null },
+        { id: "r4", kind: "experience", text: "4+ years shipping consumer apps", importance: "must", weight: 0.5, skill: null },
+      ],
+    } as RoleSpec;
+    expect(valuesFromSpec(added).nice).toEqual(["Kafka", "Swift"]);
+  });
+
   it("falls back to the brief before there is a spec", () => {
     expect(valuesFromSetup({ seniority: "Staff", locations: ["Pune"], expMin: 4, mustHave: ["Go"] })).toEqual({
       seniority: ["Senior"], cities: ["Pune"], years: [4, 25], must: ["Go"],

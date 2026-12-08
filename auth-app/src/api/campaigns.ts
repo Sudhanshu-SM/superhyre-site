@@ -3,6 +3,7 @@ import type { PipelinePerson, Source, StageId, Step } from "../campaign";
 import type { CampaignRates, CampaignReached, CampaignRow, CampaignSetup, CampaignStage, CampaignStatus, Priority, StageKind, Visibility } from "../campaignsData";
 import { agoLabel } from "../clients";
 import type { Hue } from "../orchestrator";
+import type { AutoSearchStatus } from "./autoSearch";
 import { api, apiFile } from "./client";
 import type { ClientVerdict } from "./stages";
 
@@ -40,6 +41,8 @@ export type ApiCampaign = {
   teamName?: string | null;
   /** Whether the viewer may change the campaign. Absent from older servers: then the role decides. */
   canManage?: boolean;
+  /** Automated search's mark: absent from an older server, null when it is not on. */
+  autoSearch?: AutoSearchStatus | null;
   funnel: Record<ApiStage, number>;
   /** How many have been hired and how many it set out to hire (null: no target). Absent from older servers. */
   hires?: { count: number; target: number | null };
@@ -127,6 +130,8 @@ export type ApiOverview = {
   hired: number;
   target: number;
   sourcedPerDay: { day: string; count: number }[];
+  /** Automated search's week by where people came from (ours / crustdata / apollo), and how many read as strong fits. */
+  foundOnOwn?: { source: string; found: number; strong: number }[];
   needsYou: { kind: string; title: string; count: number; dueAt: string | null }[];
   yourWork: { moved: WeekPair; reachedOut: WeekPair; repliesLogged: WeekPair; hires: WeekPair } | null;
   hires: { hired: { campaignCandidateId: string; candidateId: string; fullName: string; hiredAt: string }[]; offersOut: number; interviewing: number; toReview: number } | null;
@@ -369,6 +374,7 @@ export function rowFromApi(c: ApiCampaign, ov?: ApiOverview, now = Date.now()): 
     teamIds: c.team.map((p) => p.id),
     ...(c.teamId !== undefined ? { teamId: c.teamId, teamName: c.teamName ?? null } : {}),
     ...(c.canManage !== undefined ? { canManage: c.canManage } : {}),
+    ...(c.autoSearch !== undefined ? { autoSearch: c.autoSearch } : {}),
     visibility: c.visibility,
     funnel: {
       sourced: ov?.found.total ?? sum?.found ?? 0,

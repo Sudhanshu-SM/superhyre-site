@@ -69,7 +69,7 @@ export function DailyRailRow({ watches, mine, mayManage, now, onManage }: {
 }): JSX.Element {
   return (
     <li className="wl-item">
-      <span className="wl-name">{mine ? "Daily search" : "A teammate's daily search"}</span>
+      <span className="wl-name">{mine ? "Automated search" : "A teammate's automated search"}</span>
       <span className="wl-line">{now === undefined ? railLine(watches) : railLine(watches, now)}</span>
       {mayManage && (
         <span className="wl-acts">

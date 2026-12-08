@@ -65,9 +65,10 @@ export function fieldHeight(lineH: number, scrollH: number, started: boolean): n
  * NEXT message of a chat that is about no campaign, and both are there from the first blank screen (a person briefing a role
  * looks for them there). In a campaign's chat they are the campaign's standing set-up, which is in the header's "What the
  * agent knows" and on every sourcing card, so neither shows: a tick and a count repeated in each chat said something that
- * never changed. Not connected (the prototype), both always do.
+ * never changed. Not connected (the prototype), both always do. Filters show in a campaign's chat too (5 Dec 2026): there the chip
+ * opens and folds the campaign's filter panel beside the chat, with the count of what is set.
  */
 export function composerChips(s: { live: boolean; inCampaign: boolean }): { jd: boolean; filters: boolean } {
   const forNext = !s.live || !s.inCampaign;
-  return { jd: forNext, filters: forNext };
+  return { jd: forNext, filters: true };
 }

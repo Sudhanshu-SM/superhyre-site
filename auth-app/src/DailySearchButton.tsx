@@ -71,7 +71,7 @@ export function DailySearchButton({ on: given }: {
   return (
     <>
       <button type="button" className="cg-daily" onClick={() => setOpen(true)}>
-        Daily search
+        Automated search
       </button>
       <DailySearchDialog open={open} onClose={() => setOpen(false)} />
     </>

@@ -1,0 +1,141 @@
+/* ═══ The filter panel beside a campaign's chat (FiltersPanel.tsx) ═══
+   380px, the page's full height, its own scroll, a hairline on the left only. Groups are boxes on the page itself (the panel has no
+   ground of its own, so they are not cards inside a card): 1px hairline, 12px corners, 12px apart. A closed group is one 48px row that
+   says what is set; an open one shows its controls. The footer appears only when something changed. */
+
+.fp {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  border-left: 1px solid var(--hairline);
+  background: var(--orc-ground, var(--page));
+  z-index: 25;
+}
+
+.fp-head { flex: none; padding: var(--page-top, 20px) 20px 14px; }
+.fp-head-row { display: flex; align-items: center; justify-content: space-between; min-height: 36px; }
+.fp-title { margin: 0; font: var(--type-title-sm); letter-spacing: -0.015em; color: var(--ink); }
+.fp-fold {
+  display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--ink-2); cursor: pointer; transition: background var(--t-dim), color var(--t);
+}
+.fp-fold:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.fp-fold:focus-visible, .fp-strip:focus-visible, .fp-box-head:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.fp-campaign { margin: 2px 0 0; font: var(--type-body-sm); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-jd { display: flex; align-items: center; gap: 5px; margin: 6px 0 0; font: var(--type-caption); color: var(--ink-2); }
+.fp-jd svg { color: var(--accent); }
+.fp-link {
+  padding: 0; border: 0; background: none; font: inherit; color: var(--accent-text, var(--accent)); cursor: pointer;
+}
+.fp-link:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 2px; }
+.fp-link:disabled { color: var(--ink-3, var(--ink-2)); cursor: default; }
+
+.fp-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px 20px 28px; overscroll-behavior: contain; animation: fp-swap 120ms var(--ease-out) both; }
+@keyframes fp-swap { from { opacity: 0; } to { opacity: 1; } }
+.fp-note { margin: 0 0 12px; font: var(--type-body-sm); color: var(--ink-2); }
+.fp-groups { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.fp-groups:disabled .fp-box-body { opacity: 0.6; }
+
+.fp-box {
+  min-width: 0;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  transition: background-color 1.2s var(--ease-out), border-color 1.2s var(--ease-out);
+}
+/* The agent just changed this group: a short accent tint that fades, no mark left behind. */
+.fp-box.is-flash { background: var(--accent-tint); border-color: var(--accent-line); transition: none; }
+.fp-box-head {
+  display: flex; align-items: center; gap: 12px; width: 100%; height: 52px; padding: 0 16px 0 18px;
+  border: 0; border-radius: 12px; background: transparent; color: var(--ink); text-align: left; cursor: pointer;
+}
+.fp-groups:disabled .fp-box-head { cursor: pointer; }
+.fp-box-head:hover { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.fp-box.is-open .fp-box-head { border-radius: 12px 12px 0 0; }
+.fp-box-icon { flex: none; color: var(--ink-2); }
+.fp-box-label { flex: 1 0 auto; font: var(--type-body-strong); }
+.fp-box-sum { flex: 0 1 auto; max-width: 58%; min-width: 0; text-align: right; font: var(--type-body-sm); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-box-jd { flex: none; color: var(--accent); }
+.fp-box-tog { flex: none; color: var(--ink-3, var(--ink-2)); }
+.fp-box-sum ~ .fp-box-jd { margin-left: -4px; }
+
+.fp-box-body { display: grid; gap: 20px; padding: 6px 18px 20px; min-width: 0; }
+.fp-field { display: grid; gap: 8px; min-width: 0; }
+.fp-field-l { font: var(--type-label); color: var(--ink); }
+/* The shared controls were laid out for a wide dialog: here they wrap to the panel's width. */
+.fp .fd-chips, .fp .fd-suggest { flex-wrap: wrap; }
+/* Suggestions only while the field is in use: a column of "+ city" chips under every list read as clutter at 340px. */
+.fp .fd-tags:not(:focus-within) .fd-suggest { display: none; }
+.fp .fd-seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.fp .fd-range { width: 100%; }
+.fp .fd-tag-box { width: 100%; box-sizing: border-box; }
+
+.fp-more-search {
+  display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px;
+  border: 1px solid var(--hairline); border-radius: 9px; color: var(--ink-2);
+}
+.fp-more-search input { flex: 1; min-width: 0; border: 0; background: none; font: var(--type-body-sm); color: var(--ink); outline: none; }
+
+.fp-box.is-ghost { height: 48px; display: flex; align-items: center; padding: 0 16px; }
+.fp-ghost-bar { width: 55%; height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 7%, transparent); animation: fp-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes fp-pulse { from { opacity: 0.5; } to { opacity: 1; } }
+
+.fp-foot { flex: none; display: grid; gap: 8px; padding: 14px 20px 18px; border-top: 1px solid var(--hairline); animation: fp-rise 200ms var(--ease-out) both; }
+@keyframes fp-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.fp-foot-note, .fp-foot-err { margin: 0; font: var(--type-body-sm); color: var(--ink-2); }
+.fp-foot-err { color: var(--c-rose-text); }
+.fp-foot-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fp-foot-row > .fp-link { font: var(--type-body-sm); color: var(--ink-2); }
+.fp-go {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 16px;
+  border: 0; border-radius: var(--r-pill); background: var(--btn-fill); color: #fff; font: 600 13px/1 var(--ui);
+  cursor: pointer; transition: background 160ms var(--ease-out);
+}
+.fp-go:hover:not(:disabled) { background: var(--btn-fill-hover, var(--btn-fill)); }
+.fp-go:disabled { opacity: 0.85; cursor: default; }
+.fp-go:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Folded: a 44px strip with the filter icon and how many are set. */
+.fp.is-folded { align-items: center; }
+.fp-strip {
+  display: grid; justify-items: center; gap: 6px; width: 36px; margin-top: var(--page-top, 20px); padding: 9px 0;
+  border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); cursor: pointer; transition: background var(--t-dim), color var(--t);
+}
+.fp-strip:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.fp-strip-n { font: 600 12px/1 var(--ui); font-variant-numeric: tabular-nums; color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-body, .fp-foot { animation: none; }
+  .fp-box { transition: none; }
+}
+
+/* The panel's boxes are narrow: a smaller floor for the typing space keeps it on the chips' row instead of an empty second one. */
+.fp .fd-tag-box input { flex: 1 1 64px; min-width: 64px; }
+
+/* A range as two boxes, "From" and "To" (FilterControls RangeBoxes): each a label over a field with its unit at the end. */
+.fd-boxes { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 10px; }
+.fd-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; cursor: text; }
+.fd-box-l { font: var(--type-caption); color: var(--ink-2); }
+.fd-box-f {
+  display: flex; align-items: center; gap: 6px; min-width: 0; height: 40px; padding: 0 12px; box-sizing: border-box;
+  border: 1px solid var(--hairline); border-radius: 10px; background: transparent;
+  transition: border-color var(--t-dim), box-shadow var(--t-dim);
+}
+.fd-box-f:hover { border-color: var(--rule, var(--hairline)); }
+.fd-box-f:focus-within { border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--accent-tint); }
+.fd-box-f input {
+  flex: 1 1 0; width: 0; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: transparent;
+  font: 500 14px/1 var(--ui); font-variant-numeric: tabular-nums; color: var(--ink);
+}
+.fd-box-f input::placeholder { color: var(--ink-3, var(--ink-2)); font-weight: 400; }
+.fd-box-u { flex: none; font: var(--type-body-sm); color: var(--ink-2); }
+.fd-box-dash { padding-bottom: 11px; color: var(--ink-3, var(--ink-2)); }
+
+.fd-sugg-wait { font: var(--type-caption); color: var(--ink-2); padding: 4px 2px; }
+.fp .fd-tag-box { min-height: 40px; border-radius: 10px; }
+/* A switch in the panel: its label on the left, the switch on the right, no line of explanation. */
+.fp-field.is-toggle { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.fp-field.is-toggle .fd-toggle-h { display: none; }

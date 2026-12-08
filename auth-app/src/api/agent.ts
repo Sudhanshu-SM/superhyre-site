@@ -163,11 +163,16 @@ export type Match = {
   openToWork?: boolean;
   /** Put on the list as the source returned them: nothing read, ruled out or ranked, listed in the order they were found. A server older than this sends none. */
   listedAsFound?: boolean;
+  /** This member has not opened them yet (server: sourcing/views.ts). */
+  newToMe?: boolean;
   recentlyChangedJob?: boolean;
   /** What was decided about them (on the board, or passed); null or absent while they wait for a call. */
   decision?: "shortlisted" | "passed" | null;
   /** A short read of the profile for a card: the latest two jobs, two schools, the first skills. Absent from older servers. */
   glance?: MatchGlance;
+  /** Found by the campaign's automated search, not a search a person ran, and when the campaign first saw them. */
+  foundOnOwn?: boolean;
+  firstSeenAt?: string;
 };
 
 export type MatchGlance = {

@@ -10,9 +10,18 @@ import { candidateById, getSet, putSet, setOfCandidate, updateCandidate, useCand
 import { mergeSet } from "./liveSourcing";
 import { matchFromProfile } from "./liveViews/compareLogic";
 import { PageLoader } from "./components/PageLoader";
+import { useCampaignFilters } from "./campaignFilters";
+import { FiltersPanel } from "./FiltersPanel";
+import type { Values } from "./filters";
 import { PassReasonDialog } from "./PassReason";
 import { ProfileSidebar } from "./ProfileSidebar";
 import { SourcedCards } from "./SourcedCards";
+import { SourcedAutoLine } from "./AutoSearchPopover";
+import { frontierApi } from "./api/frontier";
+import { announceSeen, onSeen } from "./autoSearchOpen";
+import { markLooked, readLastLooked, whenWords } from "./autoSearchWords";
+import { useCampaignRow } from "./campaignStore";
+import { useMyId } from "./roleStore";
 import { SearchHistoryButton } from "./SearchHistory";
 import { SourcedEmpty } from "./SourcedEmpty";
 import { SuggestNudge } from "./SuggestNudge";
@@ -22,6 +31,20 @@ import { useToast } from "./toast";
 import { hiredKeptNote, takenBackNote, undoNote, withoutDecision } from "./verdictUndo";
 import type { Verdict } from "./sourcing";
 import "./sourced.css";
+
+/**
+ * The visit before this one, read once per campaign per page load and then replaced by now: the page mounts more than once on the way
+ * in (the loader, then the list), and a second read would get back the "now" the first one wrote, so nothing would ever be new.
+ */
+const lastLooks = new Map<string, number | null>();
+function lookOnce(userId: string, campaignId: string): number | null {
+  const key = `${userId}:${campaignId}`;
+  if (!lastLooks.has(key)) {
+    lastLooks.set(key, readLastLooked(userId, campaignId));
+    markLooked(userId, campaignId);
+  }
+  return lastLooks.get(key) ?? null;
+}
 
 /**
  * Sourced: the people found for one campaign, to review. The ranked list is the page (not a dialog over the chat), the
@@ -35,12 +58,53 @@ export function SourcedPage({ campaignId, campaignName, onAgent }: {
 }) {
   useCandidateSets();
   const set = LIVE ? getSet(campaignId) : null;
+  /* When the person last opened this page (kept in the browser): what automated search found since then shows first. Read once per
+     campaign, then this visit becomes the last look. */
+  const myId = useMyId();
+  useEffect(() => {
+    if (myId) lookOnce(myId, campaignId);
+  }, [myId, campaignId]);
   const may = useMayChangeCampaign(campaignId);
   const toast = useToast();
   const [state, setState] = useState<"loading" | "failed" | "ready">("loading");
   const [reload, setReload] = useState(0);
   const [verdicts, setVerdicts] = useState<Readonly<Record<string, Verdict>>>({});
-  const [profile, setProfile] = useState<{ id: string; ids: readonly string[] } | null>(null);
+  const [profile, setProfile] = useState<{ id: string; ids: readonly string[]; auto?: boolean } | null>(null);
+  /* "New": the people this member has not opened (kept on the server). Opening one clears it here at once and on the server; the
+     chat's Latest candidates and every other list hear of it too. */
+  const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
+  const markSeen = useCallback((ids: string[] | "all") => {
+    setSeen((had) => new Set([...had, ...(ids === "all" ? (set?.candidates.map((c) => c.id) ?? []) : ids)]));
+  }, [set]);
+  useEffect(() => onSeen((d) => { if (d.campaignId === campaignId) markSeen(d.people); }), [campaignId, markSeen]);
+  useEffect(() => {
+    if (!LIVE || !profile || profile.auto) return;
+    const c = set?.candidates.find((x) => x.id === profile.id);
+    if (!c?.newToMe || seen.has(c.id)) return;
+    markSeen([c.id]);
+    announceSeen(campaignId, [c.id]);
+    void frontierApi.viewed(campaignId, [c.id]).catch(() => undefined);
+  }, [profile?.id]);
+  const row = useCampaignRow(campaignId);
+  const next = whenWords(row?.autoSearch?.nextAt ?? null);
+  const nothingNew = row?.autoSearch && row.autoSearch.state !== "off"
+    ? `Nothing new.${next ? ` Automated search looks again ${/^\d/.test(next) ? `at ${next}` : next}.` : ""}`
+    : "Nothing new.";
+  const markAllSeen = () => {
+    const ids = (set?.candidates ?? []).filter((c) => c.newToMe && !seen.has(c.id)).map((c) => c.id);
+    if (!ids.length) return;
+    markSeen(ids);
+    announceSeen(campaignId, ids);
+    void frontierApi.viewed(campaignId, ids).catch(() => undefined);
+    toast(`${ids.length} marked as seen.`, "done", {
+      label: "Undo",
+      onClick: () => {
+        setSeen((had) => new Set([...had].filter((x) => !ids.includes(x))));
+        // The list is read again so the server's "New" comes back with them.
+        void frontierApi.unviewed(campaignId, ids).then(() => setReload((n) => n + 1)).catch(() => undefined);
+      },
+    });
+  };
   const [passing, setPassing] = useState<string | null>(null);
   const [scoring, setScoring] = useState(false);
   /* The most years the role asks for, when it says; a rejection for experience past it can take the rest who are past it too. */
@@ -184,11 +248,65 @@ export function SourcedPage({ campaignId, campaignName, onAgent }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [watchUntil, unscored]);
 
+  /* ── THE FILTERS, ON THE LEFT ──
+     Laid out like Weekday's search (owner, 6 Dec 2026): the campaign's filters in a rail on the left, the people in the middle, the open
+     profile on the right. The rail is the chat's filter panel, filled the same way (campaignFilters.ts). "Search again" saves the
+     filters and searches from here: the people found come into this list, and nothing jumps to the chat. */
+  const filters = useCampaignFilters(campaignId);
+  const foldKey = `sh-fp-sourced:${myId ?? "me"}`;
+  const [railFolded, setRailFoldedState] = useState(() => { try { return window.localStorage.getItem(foldKey) === "folded"; } catch { return false; } });
+  const setRailFolded = useCallback((f: boolean) => {
+    setRailFoldedState(f);
+    try { window.localStorage.setItem(foldKey, f ? "folded" : "open"); } catch { /* not worth failing over */ }
+  }, [foldKey]);
+  const [searching, setSearching] = useState(false);
+  const searchHere = useCallback(async (values: Values) => {
+    await filters.save(values);
+    const before = getSet(campaignId)?.candidates.length ?? 0;
+    const { runId } = await agentApi.findMore(campaignId);
+    setSearching(true);
+    toast("Searching with these filters. New people come into this list.");
+    void (async () => {
+      const until = Date.now() + 4 * 60_000;
+      let status = "running";
+      while (Date.now() < until) {
+        await new Promise((r) => window.setTimeout(r, 2500));
+        try {
+          status = (await api<{ run: { status: string } }>("GET", `/v1/runs/${runId}`)).run.status;
+        } catch { /* asked again on the next turn */ }
+        if (status !== "running" && status !== "queued" && status !== "waiting") break;
+      }
+      const r = await api<MatchList>("GET", `/v1/campaigns/${campaignId}/matches`).catch(() => null);
+      setReload((n) => n + 1);
+      setSearching(false);
+      const found = r ? Math.max(0, r.rows.length - before) : 0;
+      if (status === "failed") toast("The search didn't finish. Try again.", "error");
+      else if (status === "done") toast(found > 0 ? `${found} new ${found === 1 ? "person" : "people"} found.` : "Nobody new matched these filters.", found > 0 ? "done" : undefined);
+    })();
+  }, [filters.save, campaignId, toast]);
+
   /* The first read of the people found: the SuperHyre loader, in the middle of the page where the fallback's was (a page's file
      arriving and its data arriving are one wait, not two). A list already on hand is shown at once and read again quietly. */
   if (LIVE && state === "loading" && !set) return <PageLoader label="Reading the people found" />;
 
   return (
+    <div className={`spx${LIVE ? "" : " is-plain"}${railFolded ? " is-fp-folded" : ""}`}>
+    {LIVE && (
+      <FiltersPanel
+        campaignId={campaignId}
+        campaignName={campaignName}
+        base={filters.base}
+        applied={filters.applied}
+        drafts={filters.drafts}
+        meId={myId ?? ""}
+        mode={filters.mode}
+        mayChange={may}
+        loading={filters.loading}
+        folded={railFolded}
+        onFold={setRailFolded}
+        onSearch={searchHere}
+      />
+    )}
     <div className={`sp cw${profile ? " has-profile" : ""}`}>
       <header className="sp-head">
         <div>
@@ -197,7 +315,8 @@ export function SourcedPage({ campaignId, campaignName, onAgent }: {
             {state === "loading" && !set ? "Reading the people found…" : set && counts.all > 0
               ? <>{counts.all} found for {campaignName} · {counts.toReview} to review · {counts.shortlisted} shortlisted</>
               : null}
-          </p>
+            {searching && <> · Searching…</>}
+          </p>          {LIVE && <SourcedAutoLine campaignId={campaignId} campaignName={campaignName} may={may} onWiden={() => onAgent(`Widen the search for ${campaignName}: it has run out of new people inside the filters.`)} />}
         </div>
         <div className="sp-acts">
           {LIVE && <SearchHistoryButton campaignId={campaignId} />}
@@ -223,11 +342,14 @@ export function SourcedPage({ campaignId, campaignName, onAgent }: {
       {set && counts.all > 0 && (
         <SourcedCards
           autoSelect
+          seen={seen}
+          onMarkAllSeen={markAllSeen}
+          nothingNew={nothingNew}
           set={set}
           verdicts={verdicts}
           onVerdict={onVerdict}
           activeId={profile?.id ?? null}
-          onOpen={(id, ids) => setProfile({ id, ids })}
+          onOpen={(id, ids, auto) => setProfile({ id, ids, ...(auto ? { auto } : {}) })}
           scoring={scoring || reading}
           {...(may ? { onScoreRest: scoreRest } : {})}
         />
@@ -242,7 +364,7 @@ export function SourcedPage({ campaignId, campaignName, onAgent }: {
           const i = profile.ids.indexOf(profile.id);
           const go = (d: number) => {
             const next = profile.ids[i + d];
-            return next ? () => setProfile({ ...profile, id: next }) : undefined;
+            return next ? () => setProfile({ ids: profile.ids, id: next }) : undefined;
           };
           return { onPrev: go(-1), onNext: go(1), position: { index: i, total: profile.ids.length } };
         })()}
@@ -255,6 +377,7 @@ export function SourcedPage({ campaignId, campaignName, onAgent }: {
           return s ? { criteria: { text: s.criteria.map((c) => c.text), short: s.criteria.map((c) => c.short) } } : {};
         })()}
       />
+    </div>
     </div>
   );
 }

@@ -414,7 +414,7 @@ describe("the popup, as it opens and saves", () => {
     expect(net.saves).toHaveLength(1);
     expect(left.closed).toEqual([]);
     expect(left.m.el.props.held).toBe("40 campaigns are not in it yet: the daily limit is 60.");
-    expect(net.toasts).toEqual(["Daily search started"]);
+    expect(net.toasts).toEqual(["Automated search started"]);
     expect(net.reads).toBeGreaterThan(1);
 
     const all = open(async () => on([], board()));

@@ -1,0 +1,6 @@
+/* Where automated search looks first (SearchTree.tsx): a heading, the competitors as chips, one line on what follows. */
+.stx { display: grid; gap: 10px; padding: 0; }
+.stx .asx-h { display: flex; align-items: center; gap: 8px; margin: 0; }
+.stx-m { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink-2); font: 400 13px/1.45 var(--ui); }
+.stx-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.stx-add input { width: 150px; height: 28px; padding: 0 10px; border: 1px solid var(--ink-2); border-radius: 8px; background: transparent; color: var(--ink); font: 500 13px/1 var(--ui); outline: none; }

@@ -470,15 +470,45 @@
 .src-card .cb-verdicts { gap: 6px; }
 .src-card .cb-v { height: 28px; padding: 0 10px; border: 1px solid var(--hairline); border-radius: 7px; background: transparent; color: var(--ink-2); font: 500 12.5px/1 var(--ui); }
 .src-card .cb-v:hover:not(:disabled) { background: var(--nav-rule); color: var(--ink); }
-.src-card .cb-v.is-short:not(.is-on) { background: transparent; border-color: var(--accent-line); color: var(--accent-text, var(--accent)); }
-.src-card .cb-v.is-short:not(.is-on):hover { background: var(--accent-tint); }
+.src-card .cb-v.is-short:not(.is-on) { background: transparent; border-color: var(--hairline); color: var(--ink-2); box-shadow: none; }
+.src-card .cb-v.is-short:not(.is-on):hover { background: var(--accent-tint); border-color: var(--accent-line); color: var(--accent-text, var(--accent)); }
 .src-card .cb-v.is-short.is-on { background: var(--accent-tint); border-color: var(--accent-line); color: var(--accent-text); }
 .src-card .cb-v.is-reject.is-on { background: var(--c-rose-tint); border-color: var(--c-rose-line); color: var(--c-rose-text); }
 
-/* Narrow (a docked profile, a small window): the read goes under the profile, the same sections in the same order. */
-@container (max-width: 640px) {
+/* ── NARROW: ONE COLUMN ──
+   In the chat's 820px column (and anything narrower: a docked profile, a small window) two columns leave the profile and the read
+   about 500 and 280px each, and both cut off. So one column, top to bottom, every line lined up with the name:
+     name, profile link, years ........................ Reject  Shortlist
+     Title @ Company · City
+     Employer · employer · school
+     Good fit — the one-line why
+     ✓ requirement  ✓ requirement  – requirement
+   The worry is in the profile. Kept on the card it was cut to a few words, which read as an accusation without the evidence. */
+.src-card-trail, .src-card-at { display: none; }
+.src-card-trail { margin: 0; font: 400 12.5px/20px var(--ui); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.src-card-found { position: relative; z-index: 1; margin: 2px 0 0; width: fit-content; font: 400 12px/18px var(--ui); color: var(--ink-3); }
+@container (max-width: 880px) {
   .src-card { grid-template-columns: minmax(0, 1fr); }
-  .src-card-ai { border-left: 0; border-top: 1px solid var(--nav-rule); }
+  .src-card-top { padding: 14px 16px 6px; }
+  .src-card-facts, .src-card-meta .src-card-place, .src-card-concern { display: none; }
+  .src-card-meta:not(:has(.src-card-tag)) { display: none; }
+  .src-card-trail { display: block; }
+  .src-card-at { display: inline; color: var(--ink-2); }
+  .src-card-ai {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 0 16px 14px 68px;
+    background: none;
+    border: 0;
+  }
+  .src-card-sec.is-fit { flex: none; }
+  .src-card-sec.is-fit > .src-card-sk, .src-card-reason > .src-card-sk, .src-card-reqs > .src-card-sk { display: none; }
+  .src-card-reason { flex: 1 1 0; min-width: 0; -webkit-line-clamp: 1; color: var(--ink-2); }
+  .src-card-reason:not(.is-pending)::before { content: "—"; margin-right: 6px; }
+  .src-card-reason.is-pending { flex-basis: 60%; }
+  .src-card-reqs { flex-basis: 100%; }
 }
 .src-cards > li { container-type: inline-size; }
 

@@ -56,6 +56,7 @@ export function categoryOf(kind: string): Category {
     case "digest":
       return "reminders";
     case "watch":
+    case "auto_search":
     case "schedule_failed":
     case "schedule_skipped":
       return "agent";

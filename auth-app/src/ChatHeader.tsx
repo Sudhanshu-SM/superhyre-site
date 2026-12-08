@@ -1,5 +1,6 @@
 import { CaretDown } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { CampaignAutoMark } from "./AutoSearchPopover";
 import { ConfigSlot } from "./Rail";
 import type { RailSlot } from "./railConfig";
 import type { RailChat } from "./chatGroups";
@@ -41,6 +42,7 @@ export function ChatHeader({ title, campaign, counts, slots, earlier, agents, on
       {title ? <h1 className="hx-title" title={title}>{title}</h1> : <span className="hx-title" />}
       {campaign && (
         <div className="hx-ctx" ref={box}>
+          <CampaignAutoMark campaignId={campaign.id} />
           <button type="button" className="hx-chip" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="dialog">
             <span className="hx-chip-name">{campaign.name}</span>
             <span className="hx-chip-sub">{counts ?? ""}</span>

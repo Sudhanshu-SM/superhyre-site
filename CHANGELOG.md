@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.14 (2026-12-08)
+
+Needs platform 1.5.12.
+
+### Added
+- **Automated search card** in the sidebar: a switch, an (i) for the details, a small animated scene for its state (looking, waiting, ready, paused, all searched), "N found today", "See N new". Its popover keeps competitors and settings (per day, when, days); filters come only from the right-side Filters panel ("Set the industry in Filters" opens it).
+- **Filters panel** on the right of the agent page, filled from the brief.
+- **Sourced** as list rows with a fit ring, a New tab and tag, Mark all seen with Undo.
+
 ## 1.5.13 (2026-11-12)
 
 Needs platform 1.5.11 for DB-2 (an older server refuses the choice).

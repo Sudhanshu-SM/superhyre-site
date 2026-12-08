@@ -1,4 +1,5 @@
 /* The pages are files of their own, fetched when they are first opened (consolePages.ts). */
+import { AutoSearchHost } from "./AutoSearchPanel";
 import {
   Agent, CampaignOutreach, CampaignCandidates, CampaignForms, CampaignOverview, CampaignShortlisted,
   CampaignsAnalyticsPage, CampaignsPage, ClientsPage, ContactsPage, Home, OutreachAnalyticsPage, OutreachPage, OverviewAnalyticsPage,
@@ -510,6 +511,8 @@ export function Console({ bootstrap, live, onSignOut, signingOut }: Props) {
       {/* The one place a confirmation or a refused change is said, for every page. */}
       <Toaster />
       <HiredConfirm />
+      {/* Automated search's set-up and progress: one panel, opened from the sidebar, the Sourced page and the chat. */}
+      <AutoSearchHost />
 
       {/* The introduction and the guided walk, for someone who has just joined (or who asked for them). */}
       <Suspense fallback={null}>

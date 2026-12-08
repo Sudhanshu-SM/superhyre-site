@@ -1,0 +1,115 @@
+/* Automated search's set-up and progress (AutoSearchPanel.tsx): a popover beside the sidebar, as tall as what it holds. */
+.asx-scrim { position: fixed; inset: 0; z-index: var(--z-pop, 60); background: transparent; }
+.asx {
+  position: fixed;
+  top: 12px;
+  left: calc(var(--nav-w, 256px) + 8px);
+  z-index: calc(var(--z-pop, 60) + 1);
+  width: 360px;
+  max-width: calc(100vw - var(--nav-w, 256px) - 16px);
+  max-height: calc(100vh - 24px);
+  display: flex;
+  flex-direction: column;
+  background: var(--panel, var(--card, #fff));
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  animation: asx-in 150ms ease-out;
+}
+@keyframes asx-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .asx { animation: none; } }
+
+.asx-top { display: flex; align-items: center; gap: 12px; padding: 16px 14px 10px 20px; }
+.asx-top-t { flex: 1; min-width: 0; }
+.asx-title { margin: 0; font: 600 18px/1.3 var(--ui); color: var(--ink); }
+.asx-for { margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 14px/1.4 var(--ui); color: var(--ink-2); }
+.asx-master { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font: 500 13px/1 var(--ui); }
+.asx-x { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); cursor: pointer; }
+.asx-x:hover { background: var(--sub); color: var(--ink); }
+
+.asx-body { flex: 1; overflow: auto; padding: 4px 20px 20px; display: grid; align-content: start; gap: 22px; }
+.asx-note, .asx-wait { margin: 0; color: var(--ink-2); font: 400 14px/1.45 var(--ui); }
+.asx-err { margin: 0; color: var(--danger, #b42318); font: 500 14px/1.45 var(--ui); }
+.asx-problem { margin: 0; color: var(--ink); font: 400 13.5px/1.45 var(--ui); }
+.asx-h { margin: 0 0 12px; font: 600 13px/1.3 var(--ui); color: var(--ink-2); }
+.asx-link { justify-self: start; padding: 0; border: 0; background: none; color: var(--accent-text, var(--accent)); font: 500 13.5px/1.4 var(--ui); cursor: pointer; text-decoration: none; }
+.asx-link:hover { text-decoration: underline; }
+
+/* Off: one plain sentence with a mark, then the settings. */
+
+/* On: where it stands, as one card. */
+.asx-sub { margin: 2px 0 0; font: 400 13.5px/1.45 var(--ui); color: var(--ink-2); }
+.asx-btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border: 1px solid var(--hairline); border-radius: 9px; background: transparent; color: var(--ink); font: 500 13.5px/1 var(--ui); cursor: pointer; transition: background 160ms var(--ease-out), border-color 160ms; }
+.asx-btn:hover:not(:disabled) { border-color: var(--ink-2); }
+.asx-btn.is-main { border-color: transparent; background: var(--ink); color: var(--panel, #fff); }
+.asx-btn.is-main:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 86%, var(--accent)); }
+.asx-btn:disabled { opacity: 0.5; cursor: default; }
+
+/* Where people came from: company rows with a letter tile. */
+.asx-co { flex: 1; min-width: 0; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.asx-co-m { flex: none; color: var(--ink-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.asx-all { display: grid; gap: 8px; }
+.asx-find { height: 34px; padding: 0 10px; border: 1px solid var(--hairline); border-radius: 8px; font: 400 14px/1 var(--ui); color: var(--ink); background: transparent; }
+.asx-list { margin: 0; padding: 0; list-style: none; max-height: 280px; overflow: auto; display: grid; }
+.asx-list li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 2px; border-bottom: 1px solid var(--hairline); font: 400 14px/1.3 var(--ui); }
+.asx-names { margin: 0; font: 400 13px/1.5 var(--ui); color: var(--ink-2); }
+.asx-names.is-wait { color: var(--ink-2); font-size: 13px; }
+
+/* Settings: a label on the left, its control on the right, one row each. */
+.asx-set { display: grid; }
+.asx-rows { display: grid; border-radius: 14px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.asx-row { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 52px; padding: 10px 16px; }
+.asx-row + .asx-row { box-shadow: 0 -1px 0 var(--hairline); }
+.asx-row.is-top { align-items: start; }
+.asx-row.is-top .asx-k { padding-top: 5px; }
+.asx-k { color: var(--ink-2); font: 400 13.5px/1.3 var(--ui); }
+.asx-v { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; justify-content: flex-end; text-align: right; }
+.asx-row.is-top .asx-v { flex-direction: column; align-items: flex-end; }
+.asx-who { color: var(--ink); font: 500 14px/1.4 var(--ui); }
+.asx-who-s { color: var(--ink-2); font: 400 13px/1.4 var(--ui); }
+.asx-hint { color: var(--accent-text, var(--accent)); font: 400 12.5px/1.4 var(--ui); }
+.asx-inline { flex-wrap: nowrap; }
+.asx-unit { color: var(--ink-2); font: 400 13px/1 var(--ui); white-space: nowrap; }
+.asx-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.asx-chip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 6px 0 10px; border-radius: 8px; background: var(--panel, var(--card)); color: var(--ink); font: 500 13px/1 var(--ui); }
+.asx-chip button { display: grid; place-items: center; width: 20px; height: 20px; border: 0; border-radius: 5px; background: none; color: var(--ink-2); cursor: pointer; }
+.asx-chip button:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.asx-add { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px; border: 1px dashed var(--rule, var(--hairline)); border-radius: 8px; background: none; color: var(--ink-2); font: 500 13px/1 var(--ui); cursor: pointer; }
+.asx-add:hover { color: var(--ink); border-color: var(--ink-2); }
+.asx-menu { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; padding: 8px 0 2px; }
+.asx-menu button { height: 28px; padding: 0 10px; border: 1px solid var(--hairline); border-radius: 8px; background: transparent; color: var(--ink); font: 500 12.5px/1 var(--ui); cursor: pointer; }
+.asx-menu button:hover { border-color: var(--ink-2); background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.asx-size { flex-wrap: nowrap; color: var(--ink-2); font: 400 13px/1 var(--ui); }
+.asx-size select { height: 32px; padding: 0 6px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--panel, var(--card)); color: var(--ink); font: 500 13px/1 var(--ui); }
+
+.asx-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 24px 20px; border-top: 1px solid var(--hairline); background: var(--panel, var(--card)); }
+.asx-foot .asx-err { flex-basis: 100%; }
+.asx-go { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--ink); color: var(--panel, #fff); font: 600 14px/1 var(--ui); cursor: pointer; transition: background 160ms var(--ease-out), transform 120ms var(--ease-out); }
+.asx-go:disabled { opacity: 0.5; cursor: default; }
+.asx-go:not(:disabled):hover { background: color-mix(in srgb, var(--ink) 86%, var(--accent)); }
+.asx-go:not(:disabled):active { transform: scale(0.98); }
+.asx-quiet { padding: 0; border: 0; background: none; color: var(--ink-2); font: 500 14px/1 var(--ui); cursor: pointer; }
+.asx-quiet:hover { color: var(--ink); }
+
+
+/* While it is on: the day's count, one line, the meter with its company count (opens the list), one action. No card. */
+.asx-lead { margin: 0; color: var(--ink); font: 400 15px/1.5 var(--ui); }
+.asx-sum { display: grid; gap: 6px; }
+.asx-sum-n { margin: 0; color: var(--ink-2); font: 400 15px/1.2 var(--ui); }
+.asx-sum-n span { margin-right: 6px; color: var(--ink); font: 600 36px/1 var(--word, var(--ui)); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.asx-sum-l { margin: 0; color: var(--ink-2); font: 400 14px/1.4 var(--ui); }
+.asx-sum-p { display: grid; gap: 8px; margin-top: 20px; }
+.asx-sum-c { display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 0; border: 0; background: none; color: var(--ink-2); font: 400 13px/1.3 var(--ui); cursor: pointer; }
+.asx-sum-c:hover:not(:disabled) { color: var(--ink); }
+.asx-sum-c:disabled { cursor: default; }
+.asx-sum-c svg, .asx-more svg { transition: transform 160ms var(--ease-out); }
+.asx-sum-c svg.is-open, .asx-more svg.is-open { transform: rotate(180deg); }
+.asx-sum .asx-all { margin-top: 4px; }
+.asx-sum-a { display: flex; align-items: center; gap: 18px; margin-top: 16px; }
+.asx-sum-a a.asx-go { text-decoration: none; }
+.asx-more { display: inline-flex; align-items: center; gap: 6px; justify-self: start; margin: 0 0 12px; padding: 0; border: 0; background: none; color: var(--ink-2); font: 600 13px/1.3 var(--ui); cursor: pointer; }
+.asx-more:hover { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .asx-sum-c svg, .asx-more svg { transition: none; } }
+.asx-sum-r { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.asx-sum-r .asx-btn { height: 30px; padding: 0 12px; font-size: 13px; }
+.asx-cost { margin: 10px 2px 0; color: var(--ink-2); font: 400 12.5px/1.45 var(--ui); }

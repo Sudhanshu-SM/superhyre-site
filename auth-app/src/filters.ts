@@ -57,6 +57,8 @@ export const CATEGORIES: readonly Category[] = [
     filters: [
       { id: "titles", label: "Job titles", hint: "Current title, or any past one if you allow it below", control: { kind: "tags", suggestions: TITLES, placeholder: "Add a title" } },
       { id: "pastTitles", label: "Match past titles too", control: { kind: "toggle", hint: "Include people who held the title before their current role" } },
+      { id: "exactTitles", label: "Exact titles only", control: { kind: "toggle", hint: "Leave out similar titles the source would add" } },
+      { id: "excludeTitles", label: "Leave out titles", control: { kind: "tags", suggestions: ["Intern", "Trainee", "Recruiter", "Sales"], placeholder: "Add a title" } },
       { id: "seniority", label: "Seniority", hint: "Staff and principal count as Senior. Add the title to be exact", control: { kind: "chips", options: ["Intern", "Entry level", "Senior", "Manager", "Director", "VP", "C-level", "Founder or partner"] } },
       { id: "function", label: "Function", hint: "Data, DevOps, QA and security sit under Engineering", control: { kind: "chips", options: ["Engineering", "Product", "Design", "Research", "Sales", "Marketing", "Customer success", "Operations", "Finance", "HR", "Legal", "Consulting"] } },
       { id: "keywords", label: "Profile mentions", hint: "Words in their headline or summary, such as payments or fintech", control: { kind: "tags", suggestions: ["payments", "fintech", "high scale", "open source", "low latency", "B2B SaaS"], placeholder: "Add a word or phrase" } },
@@ -67,6 +69,7 @@ export const CATEGORIES: readonly Category[] = [
     filters: [
       { id: "cities", label: "Cities", control: { kind: "tags", suggestions: CITIES, placeholder: "Add a city" } },
       { id: "countries", label: "Countries", control: { kind: "tags", suggestions: COUNTRIES, placeholder: "Add a country" } },
+      { id: "excludePlaces", label: "Leave out places", control: { kind: "tags", suggestions: CITIES, placeholder: "Add a place" } },
       { id: "radius", label: "Within", control: { kind: "segment", options: ["City only", "25 km", "50 km", "100 km"] } },
       { id: "workMode", label: "Work mode", control: { kind: "chips", options: ["Onsite", "Hybrid", "Remote"] } },
       { id: "relocate", label: "Open to relocating", control: { kind: "toggle", hint: "Include people elsewhere who say they would move" } },
@@ -100,7 +103,8 @@ export const CATEGORIES: readonly Category[] = [
       { id: "excludeCo", label: "Exclude companies", control: { kind: "tags", suggestions: ["Acme (your company)", "Infosys", "TCS", "Wipro"], placeholder: "Add a company" } },
       { id: "size", label: "Company size", hint: "Employees today", control: { kind: "chips", options: ["1–10", "11–50", "51–200", "201–500", "501–1k", "1k–5k", "5k–10k", "10k+"] } },
       { id: "stage", label: "Funding stage", control: { kind: "chips", options: ["Bootstrapped", "Seed", "Series A", "Series B", "Series C+", "Public"] } },
-      { id: "industry", label: "Industry", control: { kind: "chips", options: ["Fintech", "Software", "E-commerce", "Internet", "Healthcare", "Education", "Logistics", "Gaming", "Telecom", "Manufacturing"] } },
+      { id: "industry", label: "Industry", hint: "Of their current employer", control: { kind: "tags", suggestions: ["Fintech", "Software", "E-commerce", "Internet", "Healthcare", "Education", "Logistics", "Gaming", "Telecom", "Manufacturing"], placeholder: "Add an industry" } },
+      { id: "excludeIndustry", label: "Leave out industries", control: { kind: "chips", options: ["Management Consulting", "Information Technology & Services", "Outsourcing/Offshoring", "Staffing & Recruiting", "Human Resources", "Marketing & Advertising"] } },
       { id: "model", label: "Product or services", control: { kind: "segment", options: ["Either", "Product", "Services"] } },
       { id: "type", label: "Ownership", control: { kind: "chips", options: ["Private", "Public", "Nonprofit", "Government", "Education"] } },
     ],
@@ -164,6 +168,7 @@ export const CATEGORIES: readonly Category[] = [
       { id: "otherCampaigns", label: "In another campaign of yours", control: { kind: "toggle", hint: "Leave out people another campaign is already working" } },
       { id: "rejected", label: "Rejected before", control: { kind: "segment", options: ["Include", "Exclude last 6 months", "Exclude ever"] } },
       { id: "contact", label: "Only with contact details", control: { kind: "chips", options: ["Email", "Phone", "Either"] } },
+      { id: "verifiedEmail", label: "Verified work email", control: { kind: "toggle", hint: "Only people whose work email the source has checked" } },
     ],
   },
 ];
@@ -240,6 +245,7 @@ const CUT: Record<string, number> = {
   cities: 0.3, countries: 0.5, radius: 0.85, workMode: 0.8, relocate: 1.15, timezones: 0.9,
   years: 0.45, currentRole: 0.7, tenure: 0.8, recentMove: 0.85,
   must: 0.12, nice: 1, exclude: 0.93, skillMatch: 1.6, inRole: 0.6,
+  exactTitles: 0.7, excludeTitles: 0.95, excludePlaces: 0.95, excludeIndustry: 0.95, verifiedEmail: 0.6,
   current: 0.08, past: 0.2, excludeCo: 0.95, size: 0.55, stage: 0.5, industry: 0.45, model: 0.6, type: 0.7,
   degree: 0.8, field: 0.7, tier: 0.25, schools: 0.15, gradYear: 0.7,
   ctc: 0.5, expected: 0.6, notice: 0.55,

@@ -269,7 +269,7 @@ describe("the popup for a search that is on", () => {
   const html = render();
 
   it("shows the switch on with when it looks next, the morning and days, and the campaigns to tick with All on top", () => {
-    expect(html).toContain("Daily search</h2>");
+    expect(html).toContain("Automated search</h2>");
     expect(html).toContain('role="switch" aria-checked="true"');
     expect(html).toContain("Next look tomorrow 7:12 am.");
     expect(html).toMatch(/type="time"[^>]*value="07:00"/);
@@ -616,9 +616,9 @@ describe("the rail's one row", () => {
     const eight = Array.from({ length: 8 }, (_, i) => standing(i));
     const mine = renderToStaticMarkup(<DailyRailRow watches={eight} mine mayManage now={NOW} onManage={noop} />);
     expect(mine).toBe(
-      '<li class="wl-item"><span class="wl-name">Daily search</span><span class="wl-line">8 campaigns · next tomorrow 7:12 am</span><span class="wl-acts"><button type="button" class="lt-link">Manage</button></span></li>',
+      '<li class="wl-item"><span class="wl-name">Automated search</span><span class="wl-line">8 campaigns · next tomorrow 7:12 am</span><span class="wl-acts"><button type="button" class="lt-link">Manage</button></span></li>',
     );
-    expect(renderToStaticMarkup(<DailyRailRow watches={eight} mine={false} mayManage now={NOW} onManage={noop} />)).toContain("A teammate&#x27;s daily search");
+    expect(renderToStaticMarkup(<DailyRailRow watches={eight} mine={false} mayManage now={NOW} onManage={noop} />)).toContain("A teammate&#x27;s automated search");
     expect(renderToStaticMarkup(<DailyRailRow watches={eight} mine={false} mayManage={false} now={NOW} onManage={noop} />)).not.toContain("Manage");
     // The rail lists them as one row and the rest as before.
     const list = src("WatchList.tsx");

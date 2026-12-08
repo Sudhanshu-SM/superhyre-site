@@ -1,6 +1,7 @@
-import { CaretDown, CaretUp, Check, MagnifyingGlass, Plus, Sparkle, X } from "@phosphor-icons/react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Category, Control, FilterDef, Value, Values } from "./filters";
+import { CaretDown, CaretUp, MagnifyingGlass, Sparkle } from "@phosphor-icons/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Category, FilterDef, Value, Values } from "./filters";
+import { ControlView } from "./FilterControls";
 import { CATEGORIES, activeCount, advancedSetCount, basicCategories, estimate, isActive, openAdvanced } from "./filters";
 import { Loader } from "./components/Loader";
 import { Dialog } from "./ui";
@@ -235,117 +236,5 @@ function Row({ def, value, onChange, fromBrief }: { def: FilterDef; value?: Valu
         <ControlView c={def.control} id={def.id} value={value} onChange={onChange} label={def.label} />
       </div>
     </div>
-  );
-}
-
-function ControlView({ c, id, value, onChange, label }: { c: Control; id: string; value?: Value; onChange: (v: Value) => void; label: string }) {
-  if (c.kind === "chips") return <Chips options={c.options} value={(value as string[]) ?? []} onChange={onChange} label={label} />;
-  if (c.kind === "tags") return <Tags id={id} suggestions={c.suggestions} placeholder={c.placeholder} value={(value as string[]) ?? []} onChange={onChange} label={label} />;
-  if (c.kind === "range") return <Range c={c} value={(value as [number, number]) ?? [c.min, c.max]} onChange={onChange} label={label} />;
-  if (c.kind === "segment") return <Segment options={c.options} value={(value as string) ?? c.options[0]!} onChange={onChange} label={label} />;
-  return <Toggle id={id} hint={c.hint} value={value === true} onChange={onChange} label={label} />;
-}
-
-/* ── controls ────────────────────────────────────────────────────────────── */
-
-function Chips({ options, value, onChange, label }: { options: readonly string[]; value: readonly string[]; onChange: (v: Value) => void; label: string }) {
-  return (
-    <div className="fd-chips" role="group" aria-label={label}>
-      {options.map((o) => {
-        const on = value.includes(o);
-        return (
-          <button key={o} type="button" className={`fd-chip${on ? " is-on" : ""}`} aria-pressed={on}
-            onClick={() => onChange(on ? value.filter((x) => x !== o) : [...value, o])}>
-            {on && <Check size={11} weight="bold" aria-hidden="true" />}{o}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function Tags({ id, suggestions, placeholder, value, onChange, label }: { id: string; suggestions: readonly string[]; placeholder: string; value: readonly string[]; onChange: (v: Value) => void; label: string }) {
-  const [text, setText] = useState("");
-  const add = (t: string) => {
-    const v = t.trim();
-    if (v && !value.some((x) => x.toLowerCase() === v.toLowerCase())) onChange([...value, v]);
-    setText("");
-  };
-  const q = text.trim().toLowerCase();
-  const offered = suggestions.filter((s) => !value.includes(s) && (!q || s.toLowerCase().includes(q))).slice(0, q ? 8 : 6);
-  return (
-    <div className="fd-tags">
-      <div className="fd-tag-box">
-        {value.map((t) => (
-          <span key={t} className="fd-tag">
-            {t}
-            <button type="button" aria-label={`Remove ${t}`} onClick={() => onChange(value.filter((x) => x !== t))}><X size={10} weight="bold" /></button>
-          </span>
-        ))}
-        <input
-          id={`fd-${id}`}
-          aria-label={label}
-          value={text}
-          placeholder={value.length ? "" : placeholder}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(offered[0] && q ? offered[0] : text); }
-            if (e.key === "Backspace" && !text && value.length) onChange(value.slice(0, -1));
-          }}
-        />
-      </div>
-      {offered.length > 0 && (
-        <div className="fd-suggest">
-          {offered.map((s) => (
-            <button key={s} type="button" className="fd-sugg" onClick={() => add(s)}><Plus size={10} weight="bold" aria-hidden="true" />{s}</button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Range({ c, value, onChange, label }: { c: Extract<Control, { kind: "range" }>; value: readonly [number, number]; onChange: (v: Value) => void; label: string }) {
-  const [a, b] = value;
-  const pct = (x: number) => ((x - c.min) / (c.max - c.min)) * 100;
-  const fmt = (x: number, top: boolean) => `${x}${top && c.plus && x === c.max ? "+" : ""}${c.unit ? ` ${c.unit}` : ""}`;
-  const any = a === c.min && b === c.max;
-  return (
-    <div className="fd-range">
-      <span className={`fd-range-v${any ? " is-any" : ""}`}>{any ? "Any" : `${fmt(a, false)} – ${fmt(b, true)}`}</span>
-      <div className="fd-range-track" style={{ ["--a" as string]: `${pct(a)}%`, ["--b" as string]: `${pct(b)}%` }}>
-        <input type="range" min={c.min} max={c.max} step={c.step} value={a} aria-label={`${label} minimum`}
-          onChange={(e) => onChange([Math.min(Number(e.target.value), b), b])} />
-        <input type="range" min={c.min} max={c.max} step={c.step} value={b} aria-label={`${label} maximum`}
-          onChange={(e) => onChange([a, Math.max(Number(e.target.value), a)])} />
-      </div>
-    </div>
-  );
-}
-
-function Segment({ options, value, onChange, label }: { options: readonly string[]; value: string; onChange: (v: Value) => void; label: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current?.querySelector<HTMLElement>(`[data-v="${CSS.escape(value)}"]`);
-    if (el) setPill({ x: el.offsetLeft, w: el.offsetWidth });
-  }, [value]);
-  return (
-    <div className="fd-seg" role="radiogroup" aria-label={label} ref={ref}>
-      {pill && <span className="fd-seg-pill" style={{ transform: `translateX(${pill.x}px)`, width: pill.w }} aria-hidden="true" />}
-      {options.map((o) => (
-        <button key={o} type="button" role="radio" aria-checked={o === value} data-v={o} className={`fd-seg-o${o === value ? " is-on" : ""}`} onClick={() => onChange(o)}>{o}</button>
-      ))}
-    </div>
-  );
-}
-
-function Toggle({ id, hint, value, onChange, label }: { id: string; hint: string; value: boolean; onChange: (v: Value) => void; label: string }) {
-  return (
-    <label className="fd-toggle">
-      <input type="checkbox" id={`fd-${id}`} checked={value} onChange={(e) => onChange(e.target.checked)} aria-label={label} />
-      <span className="fd-switch" aria-hidden="true" />
-      <span className="fd-toggle-h">{hint}</span>
-    </label>
   );
 }

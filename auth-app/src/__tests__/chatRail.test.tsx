@@ -201,56 +201,32 @@ describe("the campaigns page", () => {
   });
 });
 
-describe("the top of the list: today", () => {
-  const stats = [
-    { id: "found", label: "Found", value: 79, gain: 12 },
-    { id: "contacted", label: "Contacted", value: 30, gain: 0 },
-    { id: "interviews", label: "Interviews", value: 2, gain: 1 },
-  ];
+describe("the top of the list: automated search", () => {
   const draw = (over: Partial<Parameters<typeof RailContext>[0]> = {}) =>
-    renderToStaticMarkup(
-      <RailContext campaign={{ id: "A", name: "Data Analyst" }} week={{ state: "ready", stats }} onRetryWeek={noop} {...over} />,
-    );
+    renderToStaticMarkup(<RailContext campaign={{ id: "A", name: "Data Analyst" }} {...over} />);
 
-  it("says it is today's, names the campaign they are for beside it, and says all campaigns when they are everyone's", () => {
+  it("names the campaign it is about, and says all campaigns when it is everyone's", () => {
     const html = draw();
-    expect(html).toContain("<span>Today</span>");
+    expect(html).toContain('aria-label="Automated search for Data Analyst"');
     expect(html).toContain('<span class="hx-wk-c" title="Data Analyst">Data Analyst</span>');
-    expect(html).not.toContain("Last 7 days");
     expect(draw({ campaign: null })).toContain('title="All campaigns">All campaigns</span>');
   });
 
-  it("shows the day's three figures, found, contacted and interviews, and a gain on yesterday only when there is one", () => {
+  it("no longer shows the day's figures (found, contacted, interviews): the owner asked for them to go", () => {
     const html = draw();
-    for (const l of ["Found", "Contacted", "Interviews"]) expect(html).toContain(`>${l}<`);
-    expect(html).not.toContain(">Replies<");
-    expect(readFileSync(join(__dirname, "..", "Agent.tsx"), "utf8")).not.toContain('label: "Replies"');
-    expect(html).toContain("up 12 on yesterday");
-    expect(html).toContain("+12");
-    expect(html).toContain("+1<");
-    expect(html).not.toContain("+0");
+    for (const l of ["Found", "Contacted", "Interviews", "Today"]) expect(html).not.toContain(`>${l}<`);
+    expect(readFileSync(join(__dirname, "..", "Agent.tsx"), "utf8")).not.toContain("homeOverview(");
+    expect(css).not.toContain(".hx-wk-grid");
   });
 
-  it("holds the figures' place while they load and says so when they cannot", () => {
-    expect(draw({ week: { state: "loading", stats: [] } })).toContain("Loading the week");
-    expect(draw({ week: { state: "failed", stats: [] } })).toContain("ui-failed");
-  });
-
-  it("draws the daily sourcing line it is given under the figures", () => {
-    const html = draw({ daily: <button type="button">Daily sourcing line</button> });
-    expect(html.indexOf(">Found<")).toBeLessThan(html.indexOf("Daily sourcing line"));
-    expect(draw()).not.toContain("Daily sourcing");
-    expect(draw()).not.toContain('class="hx-cfg"');
-  });
-
-  it("lays the figures out in as many columns as there are, so three (an older server) or four both fill the row", () => {
-    expect(css).toMatch(/\.hx-wk-grid \{[^}]*grid-auto-flow: column/);
+  it("draws what it is given under the title", () => {
+    const html = draw({ children: <button type="button">Turn on</button> });
+    expect(html.indexOf("Data Analyst<")).toBeLessThan(html.indexOf("Turn on"));
   });
 
   it("does not repeat who owns the campaign or who is on it: that is on the campaign itself", () => {
-    const html = draw({ daily: <button type="button">Daily sourcing line</button> });
+    const html = draw();
     for (const k of ["Owner", "Collaborators", "Team", "Visibility", "Filters", "Channels", "Intake"]) expect(html).not.toContain(`aria-label="${k}"`);
-    expect(html).not.toContain("Configuration");
     expect(readFileSync(join(__dirname, "..", "Agent.tsx"), "utf8")).not.toMatch(/<RailContext[^>]*slots=/);
   });
 });
@@ -671,16 +647,9 @@ describe("the top of the list, in three quiet parts", () => {
     expect(css).toMatch(/\.hx-day-t \{ flex: none; color: var\(--ink-2\); \}/);
   });
 
-  it("puts the figures at 18px with 12px labels, each column as wide as it needs (so Contacted and Interviews are whole)", () => {
-    expect(css).toMatch(/\.hx-wk-n \{ font: 500 18px/);
-    expect(css).toMatch(/\.hx-wk-l \{[^}]*font: 400 12px/);
-    expect(css).toMatch(/\.hx-wk-grid \{[^}]*grid-auto-columns: auto; justify-content: space-between/);
-  });
-
-  it("draws the daily row inside the rows' list, so it lines up with the rows, and no list without it", () => {
-    const rc = readFileSync(join(__dirname, "..", "RailContext.tsx"), "utf8");
-    expect(rc).toContain("{daily && (\n        <ul className=\"hx-cfg\">\n          <li>{daily}</li>");
-    expect(rc).not.toContain("people.map(");
+  it("draws the count at 28px and one primary action at a time", () => {
+    expect(css).toMatch(/\.hx-as-n \{[^}]*font: 600 28px/);
+    expect(css).toMatch(/\.hx-as-go \{[^}]*background: var\(--ink\)/);
   });
 });
 

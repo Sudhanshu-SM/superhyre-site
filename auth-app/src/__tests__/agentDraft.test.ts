@@ -212,8 +212,8 @@ describe("which composer chips show", () => {
     expect(composerChips({ live: true, inCampaign: false })).toEqual({ jd: true, filters: true });
   });
 
-  it("shows neither in a campaign's chat: the campaign's set-up is in the header and on its cards", () => {
-    expect(composerChips({ live: true, inCampaign: true })).toEqual({ jd: false, filters: false });
+  it("in a campaign's chat shows only the filters, which open the campaign's filter panel", () => {
+    expect(composerChips({ live: true, inCampaign: true })).toEqual({ jd: false, filters: true });
   });
 
   it("keeps both in the prototype, which is never connected", () => {

@@ -774,11 +774,17 @@ export function openingOf(artifact: ChatMessage["artifact"]): Pick<LiveTurn, "op
 export function fromDetail(detail: ConversationDetail): ChatState {
   const turns: LiveTurn[] = [];
   const owners: Record<string, string> = {};
+  // Automated search's Latest candidates (artifact.latest): one element grows until something is said after it; an element that
+  // stopped, with a newer one below, says so.
+  const latestIds = detail.messages.filter((m) => m.artifact && typeof m.artifact.latest === "object").map((m) => m.id);
   for (const m of detail.messages) {
     // The agent speaking first (a reminder that came due): its own line, with nothing of the person's above it.
     if (m.role === "assistant" && !m.runId && m.artifact?.kind === "reminder") {
       const at = Date.parse(m.createdAt);
-      turns.push({ ...newTurn(m.id, "", at), status: "done", reply: m.text, finishedAt: at, quiet: { label: "" } });
+      const latest = m.artifact.latest as { until?: string | null } | undefined;
+      const later = latest?.until && latestIds.indexOf(m.id) < latestIds.length - 1;
+      const reply = later ? `${m.text}\n\nMore were found later ↓` : m.text;
+      turns.push({ ...newTurn(m.id, "", at), status: "done", reply, finishedAt: at, quiet: { label: "" } });
       continue;
     }
     if (m.role !== "user") continue;

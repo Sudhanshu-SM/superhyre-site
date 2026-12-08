@@ -650,7 +650,7 @@ function glanceFor(c: Candidate): Glance {
 }
 
 /** Their photo when the source has one that loads; their initials otherwise. */
-function Face({ c, size }: { c: Candidate; size: number }) {
+export function Face({ c, size }: { c: Candidate; size: number }) {
   const [broken, setBroken] = useState(false);
   if (!c.photo || broken) return <Avatar name={c.name} hue={c.hue} size={size} />;
   return (
@@ -708,11 +708,13 @@ export function requirementLabel(text: string): string {
  * Everything else (every strength and worry, evidence, the full history) is in the profile, which the card opens.
  */
 export function CandidateCard({
-  c, verdict, onVerdict, onOpen, reason, criteria, short: _short, pending, selected = false,
+  c, verdict, onVerdict, onOpen, reason, criteria, short: _short, pending, selected = false, fresh = false,
 }: {
   c: Candidate;
   /** Their profile is open beside the list. */
   selected?: boolean;
+  /** Not opened yet by this person: "New" after the name, in words. */
+  fresh?: boolean;
   verdict?: Verdict;
   onVerdict: (v: Verdict | null) => void;
   onOpen: () => void;
@@ -736,6 +738,8 @@ export function CandidateCard({
   const school = g.schools[0] ?? null;
   const concern = c.result?.concerns?.[0] ?? null;
   const met = fit.filter((_, i) => c.meets[i]).length;
+  /* The narrow card's one line of background, where the wide card has labelled rows: employers, newest first, then the school. */
+  const trail = [...new Set([...g.jobs.slice(0, 3).map((j) => j.company), school?.school ?? ""].map((x) => x.trim()).filter(Boolean))];
   return (
     <article className={`src-card${verdict ? ` is-${verdict}` : ""}${selected ? " is-selected" : ""}`} aria-current={selected ? "true" : undefined}>
       <button type="button" className="src-card-hit" onClick={onOpen} aria-label={`Open ${name}'s profile`} />
@@ -746,6 +750,7 @@ export function CandidateCard({
           <div className="src-card-id">
             <p className="src-card-name">
               <span className="src-card-name-t">{name}</span>
+              {fresh && <span className="src-new" aria-label="Not opened yet">New</span>}
               {c.linkedinUrl && (
                 <a
                   className="src-card-link"
@@ -761,12 +766,18 @@ export function CandidateCard({
               )}
               {c.totalYears > 0 && <span className="src-card-tag">{c.totalYears} {c.totalYears === 1 ? "yr" : "yrs"} experience</span>}
             </p>
-            {role && <p className="src-card-line">{role}</p>}
+            {role && <p className="src-card-line">{role}{c.location && <span className="src-card-at"> · {c.location}</span>}</p>}
             {(c.location || c.openToWork || c.recentlyChangedJob) && (
               <p className="src-card-meta">
-                {c.location && <span>{c.location}</span>}
+                {c.location && <span className="src-card-place">{c.location}</span>}
                 {c.openToWork && <span className="src-card-tag is-open">Open to work</span>}
                 {c.recentlyChangedJob && <span className="src-card-tag">Changed jobs recently</span>}
+              </p>
+            )}
+            {trail.length > 0 && <p className="src-card-trail">{trail.join(" · ")}</p>}
+            {c.foundVia && (
+              <p className="src-card-found" title={`${c.foundVia}: automated search found them inside the campaign's filters, then read and scored the profile.`}>
+                {c.foundVia}
               </p>
             )}
             {/* Labelled rows, as a profile reads: the job now and the latest one before it, then where they studied. The full

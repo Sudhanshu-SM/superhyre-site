@@ -15,6 +15,13 @@ import { nextVisit } from "./recs";
 import { highlightRuns } from "./slots";
 import { ProfileSidebar } from "./ProfileSidebar";
 import { FiltersDialog } from "./FiltersDialog";
+import { FiltersPanel } from "./FiltersPanel";
+import { useCampaignFilters } from "./campaignFilters";
+import { filterNoteOf } from "./filtersPanel";
+import { chipWords } from "./autoSearchWords";
+import { onOpenFiltersAt } from "./autoSearchOpen";
+import { KeepLookingLine } from "./AutoSearchPopover";
+import { useSession } from "./roleStore";
 import { JdDialog, jdFromText } from "./JdDialog";
 import { jdBefore, jdFileRefusal, liveJdTextOf, useCampaignJd } from "./campaignJd";
 import type { Jd } from "./JdDialog";
@@ -51,7 +58,7 @@ import {
 import { AddMenu } from "./AddMenu";
 import { useAddingOn } from "./addingFlag";
 
-import { diffFilters, filtersLine, summariseFilters, valuesFromSetup, valuesFromSpec, withSaved } from "./liveFilters";
+import { filtersLine, summariseFilters } from "./liveFilters";
 import { TRANSCRIPT_TAIL, orcClass, tailPadding } from "./agentLayout";
 import { composerChips, fieldHeight, keepsDraft, lineHeightPx, slotsFor } from "./agentDraft";
 import { AttachChips } from "./AttachChips";
@@ -65,7 +72,7 @@ import { ChatRail } from "./ChatRail";
 import { SheetDialog } from "./SheetDialog";
 import { ChatHeader } from "./ChatHeader";
 import { CampaignsPicker, type PickerCampaign } from "./CampaignsPicker";
-import { RailContext, type WeekStat } from "./RailContext";
+import { RailContext } from "./RailContext";
 import { RailDaily } from "./RailDaily";
 import { metaParts } from "./campaignMeta";
 import { railSlots } from "./railConfig";
@@ -84,7 +91,6 @@ import { LiveTurnBody } from "./LiveTurn";
 import { FormLinkChips } from "./FormLinkChip";
 import { WatchList } from "./WatchList";
 import type { Brief } from "./orchestrator";
-import { homeOverview } from "./api/home";
 import { getCandidate } from "./api/candidates";
 import { candidateFromDetail, candidateFromMatch } from "./liveCandidate";
 import type { CandidateSet } from "./liveCandidate";
@@ -247,7 +253,20 @@ export function Agent({
     if (!LIVE || !chatForId) { onChatForTaken?.(); return; }
     void openChatFor(chatForId).finally(() => onChatForTaken?.());
   }, [chatFor, chatForId, onChatForTaken]);
-  useEffect(() => (LIVE && onFocusCampaign ? onChatFocus(onFocusCampaign) : undefined), [onFocusCampaign]);
+  /* The chat moved to a campaign as it went (one was just made, or chosen): the list's row for it says so at once, before the
+     server's list is read again. Without this the row kept the campaign it had, and the page followed the row back to it. */
+  const [movedTo, setMovedTo] = useState<{ chat: string; id: string; name: string } | null>(null);
+  const openChatId = useRef<string | null>(null);
+  useEffect(
+    () =>
+      LIVE && onFocusCampaign
+        ? onChatFocus((id, name) => {
+            if (openChatId.current) setMovedTo({ chat: openChatId.current, id, name });
+            onFocusCampaign(id, name);
+          })
+        : undefined,
+    [onFocusCampaign],
+  );
   /* A task that counts the notes the agent is unsure about opens the Agent with "?show=memory-doubts": the card of
      them is asked for quietly (no message of the person's, no model turn) in the chat they were in. The link is
      spent at once, so a second pass (or the page drawn twice) asks nothing more. */
@@ -271,10 +290,6 @@ export function Agent({
     [live.turns],
   );
   const shown = LIVE ? liveTurns : turns;
-  /* A search that starts, brings its first people or ends moves "Found": the week is read again for each. */
-  const searchSig = live.turns
-    .flatMap((t) => t.searches.map((x) => `${x.runId}:${x.status}:${(x.items?.length ?? 0) > 0 ? "people" : "none"}`))
-    .join("|");
   /* The agent arranged the list (pinned, renamed, archived or moved a chat): the chats are read again. The pins are
      read by the invalidate table; this page keeps the chats. */
   useEffect(() => onInvalidate((effects) => { if (effects.has("chats")) setChatsAsk((n) => n + 1); }), []);
@@ -339,7 +354,10 @@ export function Agent({
   const campaignRows = useCampaignRows();
   const railList = useMemo<readonly RailChat[] | undefined>(() => {
     if (!convs) return undefined;
-    const list: RailChat[] = convs.map((c) => railChatOf(c, chatTitle(c.title)));
+    const list: RailChat[] = convs.map((c) => {
+      const row = railChatOf(c, chatTitle(c.title));
+      return movedTo && movedTo.chat === row.id ? { ...row, campaignId: movedTo.id, campaignName: movedTo.name } : row;
+    });
     // Chats other people had about the selected campaign come after the person's own, and are read, not written in. For the
     // owner and admins that is every chat in the organisation, whatever it is about.
     for (const c of [...sharedList.chats, ...orgList]) {
@@ -355,7 +373,8 @@ export function Agent({
       else if (list[at]!.title === UNTITLED) list[at] = { ...list[at]!, title: titleFromMessage(first) };
     }
     return list;
-  }, [convs, sharedList, orgList, campaignRows, live.conversationId, live.turns, campaignIsCurrent, campaign.id, campaign.name]);
+  }, [convs, sharedList, orgList, campaignRows, live.conversationId, live.turns, campaignIsCurrent, campaign.id, campaign.name, movedTo]);
+  openChatId.current = live.conversationId ?? null;
   const openChatRow = railList?.find((c) => c.id === live.conversationId) ?? null;
   /* The campaign this chat is about: its own, once it has one; a chat not started yet is about the campaign the page is on. */
   const chatCampaign = openChatRow
@@ -372,43 +391,12 @@ export function Agent({
       .catch(() => { if (current) setSharedList({ campaignId: sharedFor, chats: [] }); });
     return () => { current = false; };
   }, [sharedFor, chatsAsk, live.conversationId, settledCount]);
-  /* ── TODAY, FOR THE TOP OF THE CHAT LIST ──
-     Found, contacted and interviews today, with what each grew by on yesterday (a dip is not news). With a campaign
-     in the chat they are that campaign's; with none, the whole workspace's. Numbers read for one scope are never shown under
-     another: until the new ones arrive the figures are a skeleton. */
-  const weekKey = chatCampaign && UUID.test(chatCampaign.id) ? chatCampaign.id : "all";
-  const [weekRead, setWeekRead] = useState<{ key: string; stats: readonly WeekStat[] } | null>(null);
-  const [weekFailed, setWeekFailed] = useState(false);
-  const [weekAsk, setWeekAsk] = useState(0);
-  useEffect(() => {
-    if (!LIVE) return;
-    let current = true;
-    homeOverview(1, weekKey === "all" ? undefined : weekKey)
-      .then((h) => {
-        if (!current) return;
-        const gain = (p: { current: number; previous: number }) => Math.max(0, p.current - p.previous);
-        setWeekRead({
-          key: weekKey,
-          stats: [
-            { id: "found", label: "Found", value: h.found.current, gain: gain(h.found) },
-            // (a server older than this page sends no contacted: the figure is left out rather than shown as none)
-            ...(h.contacted ? [{ id: "contacted", label: "Contacted", value: h.contacted.current, gain: gain(h.contacted) }] : []),
-            { id: "interviews", label: "Interviews", value: h.interviews.current, gain: gain(h.interviews) },
-          ],
-        });
-        setWeekFailed(false);
-      })
-      /* A refresh that fails after the week was shown keeps what is on screen; only a week that never arrived says so. */
-      .catch(() => { if (current) setWeekFailed(true); });
-    return () => {
-      current = false;
-    };
-  }, [live.turns.length, weekAsk, searchSig, weekKey]);
-  /* What the agent just did moves these numbers: read them again behind what is shown. */
+  /* ── THE TOP OF THE CHAT LIST: AUTOMATED SEARCH ──
+     What the agent just did can move what automated search shows (a campaign changed, people were added): it is read again. */
+  const [railAsk, setRailAsk] = useState(0);
   useEffect(() => onInvalidate((effects) => {
-    if (effects.has("pipeline") || effects.has("campaign") || effects.has("candidates") || effects.has("sourcing")) setWeekAsk((n) => n + 1);
+    if (effects.has("pipeline") || effects.has("campaign") || effects.has("candidates") || effects.has("sourcing")) setRailAsk((n) => n + 1);
   }), []);
-  const week = { state: weekRead?.key === weekKey ? ("ready" as const) : weekFailed ? ("failed" as const) : ("loading" as const), stats: weekRead?.key === weekKey ? weekRead.stats : [] };
   /* The page follows the chat it is showing: a chat that is about a campaign makes that campaign the page's (so what is sent
      from it, and what the header and the set-up say, are the same campaign), and a general chat leaves none chosen. Without
      this, reopening an old chat left the page on whichever campaign was chosen last, and the next message re-filed the chat. */
@@ -563,14 +551,46 @@ export function Agent({
   const [liveFiltersInit, setLiveFiltersInit] = useState<{ initial: Values; prefilled: readonly string[] }>({ initial: {}, prefilled: [] });
   const onLiveJd = useCallback(() => setJdOpen(true), []);
   const specNow = liveSpec.approved ?? liveSpec.latest;
-  const filtersBase = useMemo<Values>(
-    () => (specNow ? valuesFromSpec(specNow.spec) : valuesFromSetup(liveRow?.setup)),
-    [specNow, liveRow?.setup],
-  );
-  const filtersNow = useMemo<Values>(
-    () => withSaved(filtersBase, liveRow?.setup?.filters as Values | undefined),
-    [filtersBase, liveRow?.setup?.filters],
-  );
+  /* The panel's values: the stored JD's fields under what a person or the agent set (campaignFilters.ts, shared with Sourced). */
+  const campaignFilters = useCampaignFilters(liveCampaignId);
+  const filtersBase = campaignFilters.base;
+  const filtersNow = campaignFilters.applied;
+  /* ── THE FILTER PANEL ──
+     A campaign's chat has its search filters beside it (FiltersPanel): open, or folded to a strip, remembered per person. Under 1280px
+     it floats over the chat; between 1280 and 1599 opening it puts the chat list away (and putting it away brings the list back), so
+     the chat keeps its 820px. "Search again" saves the person's edits as the campaign's filters and runs the next search from the chat,
+     the same "Find more people" its cards send, under a line that says what changed. */
+  const session = useSession();
+  const fpKey = `sh-fp:${session.userId ?? "me"}`;
+  const [fpWideFolded, setFpFoldedState] = useState(() => { try { return window.localStorage.getItem(fpKey) === "folded"; } catch { return false; } });
+  /* Under 1280px the panel floats over the chat, so it starts folded on every visit and opens only when asked; the choice
+     remembered between visits is the wide window's, where the panel sits beside the chat rather than over it. */
+  const [fpNarrowOpen, setFpNarrowOpen] = useState(false);
+  const winW = useWindowWidth();
+  const narrow = winW < 1280;
+  const fpFolded = narrow ? !fpNarrowOpen : fpWideFolded;
+  const setFpFolded = useCallback((f: boolean) => {
+    if (narrow) { setFpNarrowOpen(!f); return; }
+    setFpFoldedState(f);
+    try { window.localStorage.setItem(fpKey, f ? "folded" : "open"); } catch { /* not worth failing over */ }
+  }, [fpKey, narrow]);
+  const fpShown = LIVE && focused;
+  const fpOpen = fpShown && !fpFolded;
+  const fpFloat = fpOpen && winW < 1280;
+  const fpFoldsRail = fpOpen && winW >= 1280 && winW < 1600;
+  const [fpFocus, setFpFocus] = useState<{ group: string; n: number } | null>(null);
+  /* Automated search asks for a filter (the industry) here, in the panel beside the chat: it opens at that group. */
+  useEffect(() => onOpenFiltersAt((group) => { setFpFolded(false); setFpFocus({ group, n: Date.now() }); }), [setFpFolded]);
+  const searchWithFilters = useCallback(async (values: Values, line: string) => {
+    await campaignFilters.save(values);
+    sendAction("Find more people", line ? `Filters changed: ${line}` : "Search again with the filters", liveCampaignId);
+  }, [liveCampaignId, campaignFilters.save]);
+  useEffect(() => {
+    if (!fpFloat) return undefined;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) setFpFolded(true); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fpFloat, setFpFolded]);
   /* The campaign's description as the server says it stands now (the Overview card reads the same), not the text of
      the approved requirements, which is the old one until new requirements are approved after a Replace. */
   const liveJdRead = useCampaignJd(liveCampaignId, liveRow?.setup?.jd ?? "");
@@ -579,16 +599,24 @@ export function Agent({
   /* Opens the filters on the campaign in focus, or for the next one. Pre-filled from what the brief already
      says (`fromBrief`), and scrolled to the group that was asked for. */
   const openLiveFilters = useCallback((text: string, category?: string) => {
-    if (focused) setLiveFiltersInit({ initial: filtersNow, prefilled: [] });
-    else {
+    /* In a campaign the filters are the panel beside the chat: the chip opens and folds it, a group asked for opens at that group. */
+    if (focused) {
+      if (category) {
+        setFpFolded(false);
+        setFpFocus({ group: PANEL_GROUP_OF[category] ?? category, n: Date.now() });
+      } else setFpFolded(!fpFolded);
+      return;
+    }
+    {
       const brief = fromBrief([text, nextJd?.text ?? ""].join("\n"));
       const fresh = Object.keys(brief).filter((k) => !(k in nextFilters));
       setLiveFiltersInit({ initial: { ...brief, ...nextFilters }, prefilled: fresh });
     }
     setFiltersFocus(category ? { category, n: Date.now() } : null);
     setLiveFiltersOpen(true);
-  }, [focused, filtersNow, nextJd, nextFilters]);
-  const onLiveFilters = useCallback(() => openLiveFilters(""), [openLiveFilters]);
+  }, [focused, nextJd, nextFilters, fpFolded, setFpFolded]);
+  /* "Filters" in the header's popover opens the panel (never folds it). */
+  const onLiveFilters = useCallback(() => (focused ? setFpFolded(false) : openLiveFilters("")), [focused, openLiveFilters, setFpFolded]);
   const nextFiltersWords = useMemo(() => summariseFilters(nextFilters), [nextFilters]);
   const slots = slotsFor({
     focused, campaignJd: liveJd, campaignFilters: activeCount(filtersNow),
@@ -1142,11 +1170,10 @@ export function Agent({
 
   const saveFilters = useCallback(
     (values: Values) =>
-      filtersApi.save(liveCampaignId, diffFilters(filtersBase, values)).then(() => {
-        refreshCampaign(liveCampaignId);
+      campaignFilters.save(values).then(() => {
         toast("Filters saved. The next search uses them.", "done");
       }),
-    [liveCampaignId, filtersBase, toast],
+    [campaignFilters.save, toast],
   );
 
   /* ── A FILE DROPPED ANYWHERE ON THE PAGE, OR PASTED, IS ATTACHED ──
@@ -1790,7 +1817,7 @@ export function Agent({
         so the column changed width and the composer changed position each
         time a turn of another kind followed it. */}
     <div
-      className={`${orcClass(started)}${LIVE ? " orc--lx" : ""}${LIVE && railHidden ? " is-rail-hidden" : ""}${LIVE && railSide === "left" ? " is-rail-left" : ""}${LIVE && railPhase !== "idle" ? " is-rail-moving" : ""}${LIVE && railPhase === "swapping" ? " is-rail-swapping" : ""}${LIVE && picking ? " is-picking" : ""}${LIVE && viewing ? " is-shared" : ""}`}
+      className={`${orcClass(started)}${LIVE ? " orc--lx" : ""}${LIVE && (railHidden || fpFoldsRail) ? " is-rail-hidden" : ""}${LIVE && railSide === "left" ? " is-rail-left" : ""}${LIVE && railPhase !== "idle" ? " is-rail-moving" : ""}${LIVE && railPhase === "swapping" ? " is-rail-swapping" : ""}${LIVE && picking ? " is-picking" : ""}${LIVE && viewing ? " is-shared" : ""}`}
       ref={rootRef}
       style={configTop !== null ? { ["--config-top" as string]: `${configTop}px` } : undefined}
     >
@@ -1808,15 +1835,12 @@ export function Agent({
           campaigns={activeCampaigns}
           selected={chatCampaign}
           top={
-            <RailContext
-              campaign={chatCampaign ? { id: chatCampaign.id, name: chatCampaign.name } : null}
-              week={week}
-              onRetryWeek={() => { setWeekFailed(false); setWeekAsk((n) => n + 1); }}
-              daily={<RailDaily campaign={chatCampaign ? { id: chatCampaign.id, name: chatCampaign.name } : null} chats={railList} refresh={weekAsk + live.turns.length} onOpenChat={openRailChat} />}
-            />
+            <RailContext campaign={chatCampaign ? { id: chatCampaign.id, name: chatCampaign.name } : null}>
+              <RailDaily campaign={chatCampaign ? { id: chatCampaign.id, name: chatCampaign.name } : null} chats={railList} refresh={railAsk + live.turns.length} onOpenChat={openRailChat} />
+            </RailContext>
           }
-          hidden={railHidden}
-          onToggle={() => setRail(!railHidden)}
+          hidden={railHidden || fpFoldsRail}
+          onToggle={() => (fpFoldsRail ? setFpFolded(true) : setRail(!railHidden))}
           campaignsOpen={picking}
           onCampaigns={() => setPicking((p) => !p)}
           findAsk={findAsk}
@@ -1843,7 +1867,27 @@ export function Agent({
       )}
       {/* The two dialogs the owner and collaborators rows in the list open (the campaign's details, and who is on it). */}
       {LIVE && config?.dialog && <RailDialogs dialog={config.dialog} />}
-      <div className="orc-main">
+      <div className={`orc-main${fpShown && !viewing && !picking ? (fpFloat ? " has-fp is-fp-float" : fpOpen ? " has-fp" : " has-fp is-fp-folded") : ""}`}>
+        {fpShown && !viewing && !picking && (
+          <>
+            {fpFloat && <div className="fp-scrim" onClick={() => setFpFolded(true)} aria-hidden="true" />}
+            <FiltersPanel
+              campaignId={liveCampaignId}
+              campaignName={campaign.name}
+              base={filtersBase}
+              applied={filtersNow}
+              drafts={campaignFilters.drafts}
+              meId={session.userId ?? ""}
+              mode={sourcesValue}
+              mayChange={mayChange}
+              loading={campaignFilters.loading}
+              folded={fpFolded}
+              onFold={setFpFolded}
+              onSearch={searchWithFilters}
+              focus={fpFocus}
+            />
+          </>
+        )}
         {LIVE && picking && <CampaignsPicker campaigns={pickerRows} onStart={startIn} onClose={() => setPicking(false)} />}
         {LIVE && viewing && !picking && (
           <SharedChat
@@ -1882,7 +1926,9 @@ export function Agent({
             campaign={chatCampaign}
             counts={(() => {
               const r = chatCampaign ? campaignRows.find((x) => x.id === chatCampaign.id) : null;
-              return r ? `${r.funnel.sourced} found · ${r.funnel.shortlisted} shortlisted` : null;
+              if (!r) return null;
+              const fresh = chipWords(r.autoSearch);
+              return `${fresh ? `${fresh} · ` : ""}${r.funnel.sourced} found · ${r.funnel.shortlisted} shortlisted`;
             })()}
             slots={configSlots}
             earlier={(railList ?? []).filter((c) => chatCampaign && c.campaignId === chatCampaign.id && c.id !== live.conversationId).slice(0, 3)}
@@ -2326,6 +2372,12 @@ function TurnView({
       {liveTurn?.opening && <Opening line={liveTurn.opening.line} jdWords={liveTurn.opening.jdWords} />}
       {!turn.quiet && !liveTurn?.opening && <Prompt text={turn.said} at={turn.startedAt} files={liveTurn?.structured?.adding ? filesOfAdding(liveTurn.structured.adding) : liveTurn?.added} />}
       {!turn.quiet && !liveTurn?.opening && <FormLinkChips text={turn.said} />}
+      {turn.quiet && filterNoteOf(liveTurn?.quiet?.label) && (
+        <p className="orc-filter-note t-body-sm">
+          <FunnelSimple size={14} aria-hidden="true" />
+          <span>{filterNoteOf(liveTurn?.quiet?.label)}</span>
+        </p>
+      )}
 
       <div className="orc-answer">
         {/* The mark, which is the agent. It stays still: what the turn is doing is said, line by line, beside it,
@@ -2342,6 +2394,12 @@ function TurnView({
               <LiveMomentProvider value={ctx}>
                 <LiveTurnBody turn={liveTurn} onAnswer={onAnswer} later={later} />
               </LiveMomentProvider>
+              {(() => {
+                /* The first results for a campaign whose automated search is off: one quiet offer to keep looking. */
+                if (liveTurn.status !== "done") return null;
+                const found = liveTurn.cards.find((c) => c.kind === "people" && c.source !== "pipeline" && c.campaignId && c.total > 0);
+                return found && found.kind === "people" && found.campaignId ? <KeepLookingLine campaignId={found.campaignId} turnKey={liveTurn.key} fresh={(liveTurn.finishedAt ?? 0) > Date.now() - 10 * 60_000} /> : null;
+              })()}
             </TurnContext.Provider>
           ) : turn.kind === "sourcing" ? (
             <SourcingRun {...sourcingProps} onBusy={setBusy} />
@@ -3129,3 +3187,19 @@ function Composer({
 }
 
 
+
+/** The dialog's category of a filter named in the brief, as the panel's group. */
+const PANEL_GROUP_OF: Readonly<Record<string, string>> = {
+  role: "titles", location: "location", experience: "years", skills: "skills", company: "companies", education: "colleges",
+};
+
+/** The window's width, kept up to date: the filter panel floats, docks, or puts the chat list away by it. */
+function useWindowWidth(): number {
+  const [w, setW] = useState(() => (typeof window === "undefined" ? 1600 : window.innerWidth));
+  useEffect(() => {
+    const on = () => setW(window.innerWidth);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return w;
+}

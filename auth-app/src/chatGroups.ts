@@ -32,7 +32,8 @@ export type RailChat = {
 export function railChatOf(c: Conversation, title: string): RailChat {
   return {
     id: c.id,
-    title,
+    /* The campaign's own automated-search chat is "Sourcing" wherever it shows (the server still stores "Daily search"). */
+    title: c.kind === "daily_search" && !c.ownerName ? "Sourcing" : title,
     campaignId: c.focusCampaignId,
     campaignName: c.focusCampaignName ?? "",
     at: Date.parse(c.updatedAt) || 0,

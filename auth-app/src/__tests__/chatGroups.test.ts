@@ -235,13 +235,15 @@ describe("a campaign's daily search chat in the list", () => {
   it("is a chat of the person's own that the server calls daily_search, and nobody else's, from the row the server sends", () => {
     const row = { id: "c1", title: "Daily search", focusCampaignId: "A", focusCampaignName: "Senior Data Scientist", updatedAt: "2026-10-30T07:00:00.000Z", lastMessage: "5 new people" };
     expect(railChatOf({ ...row, kind: "daily_search" }, "Daily search")).toMatchObject({
-      id: "c1", title: "Daily search", campaignId: "A", campaignName: "Senior Data Scientist", at: Date.parse(row.updatedAt), last: "5 new people", daily: true,
+      id: "c1", title: "Sourcing", campaignId: "A", campaignName: "Senior Data Scientist", at: Date.parse(row.updatedAt), last: "5 new people", daily: true,
     });
     // An ordinary chat, a server that sends no kind, and a colleague's daily chat (read like any chat of theirs) are not drawn as one.
     expect(railChatOf({ ...row, kind: null }, "A chat")).not.toHaveProperty("daily");
     expect(railChatOf(row, "A chat")).not.toHaveProperty("daily");
     const theirs = railChatOf({ ...row, kind: "daily_search", ownerName: "Ravi Iyer" }, "Daily search");
     expect(theirs).not.toHaveProperty("daily");
+    // The person's own reads "Sourcing" in the list; a colleague's keeps the name it has.
+    expect(theirs.title).toBe("Daily search");
     expect(theirs.ownerName).toBe("Ravi Iyer");
   });
 });

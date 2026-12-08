@@ -400,6 +400,16 @@ export function toCrustdataQuery(values: Values, opts: QueryOptions = {}): Crust
   if (past.length) push({ field: `${P}.past.company_name`, type: "in", value: past });
   const excludeCo = list(v.excludeCo);
   if (excludeCo.length) push({ field: `${P}.current.company_name`, type: "not_in", value: excludeCo });
+  // Titles and industries to leave out: what someone is now, never their past.
+  const excludeTitles = list(v.excludeTitles);
+  if (excludeTitles.length) push(all(excludeTitles.map((t) => ({ field: `${P}.current.title`, type: "(!)", value: t }))));
+  const excludeIndustry = list(v.excludeIndustry);
+  if (excludeIndustry.length) push({ field: `${P}.current.company_industries`, type: "not_in", value: excludeIndustry });
+  // DB-2's own switches: DB-1 has no "similar titles" to turn off, no checked-email status and leaves places out by its plan.
+  for (const id of ["exactTitles", "verifiedEmail", "excludePlaces"] as const) {
+    const on = v[id] === true || list(v[id]).length > 0;
+    if (on) unsupported.push({ filter: id, reason: "Only DB-2 searches by this" });
+  }
 
   const size = uniq(list(v.size).flatMap((s) => HEADCOUNT[s] ?? []));
   if (size.length) push({ field: `${P}.current.company_headcount_range`, type: "in", value: size });
@@ -407,7 +417,8 @@ export function toCrustdataQuery(values: Values, opts: QueryOptions = {}): Crust
   const stages = list(v.stage);
   if (stages.length) postFilters.push({ filter: "stage", source: "company_api", rule: "funding_stage_in", params: { stages } });
 
-  const industries = uniq(list(v.industry).flatMap((i) => INDUSTRY[i] ?? []));
+  // A value the panel took from the source's own list is sent as it is; the old short names ("Fintech") map to its words.
+  const industries = uniq(list(v.industry).flatMap((i) => INDUSTRY[i] ?? [i]));
   if (industries.length) push({ field: `${P}.current.company_industries`, type: "in", value: industries });
 
   const model = str(v.model);
@@ -530,6 +541,7 @@ export const FILTER_KIND: Record<string, Kind> = {
   cities: "direct", countries: "direct", radius: "direct", workMode: "own", relocate: "own", timezones: "derived",
   years: "direct", currentRole: "direct", tenure: "derived", recentMove: "direct",
   must: "direct", nice: "derived", exclude: "direct", skillMatch: "direct", inRole: "derived",
+  exactTitles: "unsupported", excludeTitles: "direct", excludePlaces: "unsupported", excludeIndustry: "direct", verifiedEmail: "unsupported",
   current: "direct", past: "direct", excludeCo: "direct", size: "direct", stage: "derived", industry: "direct", model: "direct", type: "direct",
   degree: "direct", field: "direct", tier: "direct", schools: "direct", gradYear: "derived",
   ctc: "own", expected: "own", notice: "own",

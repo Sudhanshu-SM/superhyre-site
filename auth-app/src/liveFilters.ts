@@ -34,14 +34,24 @@ export function seniorityOf(text: string | null | undefined): string | null {
 const dedupe = (xs: readonly string[]) => [...new Set(xs.map((x) => x.trim()).filter(Boolean))];
 
 /** What the approved role spec puts in the search, as the dialog's values (the server's `specToValues`, without its margins). */
+/**
+ * The skill a requirement names. A requirement the agent added in chat can come without its `skill` set ("Swift" alone), which
+ * left it out of the panel; a short line with no number in it is a skill's name, a sentence ("4+ years shipping…") is not.
+ */
+function skillOf(r: RoleSpec["requirements"][number]): string | null {
+  if (r.skill) return r.skill;
+  const t = r.text?.trim() ?? "";
+  return t && t.length <= 30 && t.split(/\s+/).length <= 3 && !/\d/.test(t) ? t : null;
+}
+
 export function valuesFromSpec(spec: RoleSpec): Values {
   const out: Record<string, Value> = {};
   const s = seniorityOf(spec.seniority);
   if (s) out.seniority = [s];
   if (spec.locations.length && !spec.remoteOk) out.cities = dedupe(spec.locations);
   if (spec.yearsMin != null || spec.yearsMax != null) out.years = [Math.max(0, spec.yearsMin ?? 0), Math.min(25, spec.yearsMax ?? 25)];
-  const must = spec.requirements.flatMap((r) => (r.importance === "knockout" && r.skill ? [r.skill] : []));
-  const nice = spec.requirements.flatMap((r) => (r.importance !== "knockout" && r.skill ? [r.skill] : []));
+  const must = spec.requirements.flatMap((r) => { const k = skillOf(r); return r.importance === "knockout" && k ? [k] : []; });
+  const nice = spec.requirements.flatMap((r) => { const k = skillOf(r); return r.importance !== "knockout" && k ? [k] : []; });
   if (must.length) out.must = dedupe(must);
   if (nice.length) out.nice = dedupe(nice);
   return out;

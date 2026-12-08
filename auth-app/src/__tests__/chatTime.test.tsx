@@ -171,9 +171,10 @@ describe("the console's own sizes, and wider", () => {
     expect(access).toContain("--type-body-sm:     400 var(--fs-13)/var(--lh-20) var(--ui);");
   });
 
-  it("gives the transcript more room: a wider cap, smaller insets, a slimmer list, a wider bubble", () => {
-    expect(page).toMatch(/\.orc\.orc--lx > \.orc-main \{[^}]*max-width: 1300px/);
-    expect(page).toContain("--hx-w: 320px;");
+  it("keeps the transcript at one reading measure, close to Claude's: 820px, with smaller insets, a slimmer list, a wider bubble", () => {
+    expect(page).toContain("--chat-w: 820px;");
+    expect(page).toMatch(/\.orc\.orc--lx \.orc-log > \*, \.orc\.orc--lx \.orc-stream > \.orc-composer \{[^}]*max-width: var\(--chat-w\)/);
+    expect(page).toContain("--hx-w: 288px;");
     expect(page).toContain("--orc-inset-l: clamp(16px, 2vw, 36px);");
     expect(page).toContain("--orc-inset-r: clamp(16px, 2vw, 36px);");
     expect(rule(chat, ".orc-turn .rep-prompt {")).toContain("max-width: min(72%, 760px)");

@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import type { DailyRead, DailySearch, DailyWatch } from "../api/dailySearch";
 import type { RailChat } from "../chatGroups";
 import { dailyChatOf, dailyLine, nextLabel } from "../railDailyView";
+import { planWords, walkWords } from "../RailDaily";
+import type { FrontierView } from "../api/frontier";
 
 /* 30 October 2026, 04:00 UTC = 09:30 in Kolkata. */
 const NOW = Date.parse("2026-10-30T04:00:00Z");
@@ -21,16 +23,16 @@ const read = (s: DailySearch | null, on = true): DailyRead => ({ on, search: s }
 
 describe("when the next morning is", () => {
   it("says today, tomorrow or the weekday, with the clock in the search's own time zone", () => {
-    expect(nextLabel("2026-10-30T07:00:00Z", IST, NOW)).toBe("today 12:30");
-    expect(nextLabel("2026-10-31T01:30:00Z", IST, NOW)).toBe("tomorrow 07:00");
-    expect(nextLabel("2026-11-02T01:30:00Z", IST, NOW)).toBe("Mon 07:00");
+    expect(nextLabel("2026-10-30T07:00:00Z", IST, NOW)).toBe("today 12:30 pm");
+    expect(nextLabel("2026-10-31T01:30:00Z", IST, NOW)).toBe("tomorrow 7 am");
+    expect(nextLabel("2026-11-02T01:30:00Z", IST, NOW)).toBe("Mon 7 am");
     // Late evening in UTC is already tomorrow in Kolkata.
-    expect(nextLabel("2026-10-30T20:00:00Z", IST, NOW)).toBe("tomorrow 01:30");
+    expect(nextLabel("2026-10-30T20:00:00Z", IST, NOW)).toBe("tomorrow 1:30 am");
   });
   it("says nothing without a time, and does not fail on a time zone it does not know", () => {
     expect(nextLabel(null, IST, NOW)).toBe("");
     expect(nextLabel("not a time", IST, NOW)).toBe("");
-    expect(nextLabel("2026-10-31T01:30:00Z", "Mars/Olympus", NOW)).toBe("tomorrow 07:00");
+    expect(nextLabel("2026-10-31T01:30:00Z", "Mars/Olympus", NOW)).toBe("tomorrow 7 am");
   });
 });
 
@@ -45,12 +47,12 @@ describe("the daily sourcing line", () => {
 
   it("says how many the search found for the campaign today, and a press goes to the campaign's daily search chat", () => {
     expect(dailyLine(read(search([watch("A", { today: 5 }), watch("B", { today: 9 })])), campaign, NOW)).toEqual({
-      state: "On", today: 5, value: "5 sourced today", detail: "Next search tomorrow 07:00", goes: "chat",
+      state: "On", today: 5, value: "5 sourced today", detail: "Next search tomorrow 7 am", goes: "chat",
     });
   });
 
   it("says none yet, and when the next morning is, when the search has found nobody for it today", () => {
-    expect(dailyLine(read(search([watch("A", { today: 0 })])), campaign, NOW)).toMatchObject({ state: "On", today: 0, value: "none yet today", detail: "Next search tomorrow 07:00" });
+    expect(dailyLine(read(search([watch("A", { today: 0 })])), campaign, NOW)).toMatchObject({ state: "On", today: 0, value: "none yet today", detail: "Next search tomorrow 7 am" });
     // A server older than the line sends no count: it is none, not a gap.
     expect(dailyLine(read(search([watch("A", { today: undefined })])), campaign, NOW)).toMatchObject({ today: 0 });
   });
@@ -79,14 +81,14 @@ describe("the daily sourcing line", () => {
 
   it("adds up the day for all campaigns, names how many there are, and a press opens the daily search", () => {
     const all = search([watch("A", { today: 5 }), watch("B", { today: 7 }), watch("C", { today: 0 })]);
-    expect(dailyLine(read(all), null, NOW)).toEqual({ state: "On", today: 12, value: "12 today · 3 campaigns", detail: "Next search tomorrow 07:00", goes: "dialog" });
+    expect(dailyLine(read(all), null, NOW)).toEqual({ state: "On", today: 12, value: "12 today · 3 campaigns", detail: "Next search tomorrow 7 am", goes: "dialog" });
     expect(dailyLine(read(search([watch("A", { today: 0 })])), null, NOW)).toMatchObject({ today: 0, value: "none today · 1 campaign" });
     expect(dailyLine(read({ ...all, status: "paused" }), null, NOW)).toMatchObject({ state: "Paused", value: "Paused · 12 today · 3 campaigns", detail: "Open the daily search" });
   });
 
   it("names the soonest morning among the campaigns, not the first listed", () => {
     const all = search([watch("A", { nextRunAt: "2026-11-02T01:30:00Z" }), watch("B", { nextRunAt: "2026-10-31T01:30:00Z" })]);
-    expect(dailyLine(read(all), null, NOW)?.detail).toBe("Next search tomorrow 07:00");
+    expect(dailyLine(read(all), null, NOW)?.detail).toBe("Next search tomorrow 7 am");
   });
 });
 
@@ -104,7 +106,7 @@ describe("the line on the page", () => {
   const read = (f: string) => readFileSync(join(__dirname, "..", f), "utf8");
   it("is drawn in the top of the list for the campaign the chat is about, reads again when something moves, and opens the chat or the daily search", () => {
     const page = read("Agent.tsx");
-    expect(page).toContain("daily={<RailDaily campaign={chatCampaign ? { id: chatCampaign.id, name: chatCampaign.name } : null} chats={railList} refresh={weekAsk + live.turns.length} onOpenChat={openRailChat} />}");
+    expect(page).toMatch(/<RailDaily\s+campaign=\{chatCampaign \? \{ id: chatCampaign\.id, name: chatCampaign\.name \} : null\}\s+chats=\{railList\}\s+refresh=\{railAsk \+ live\.turns\.length\}/);
     const line = read("RailDaily.tsx");
     expect(line).toContain("const press = () => (chat ? onOpenChat(chat) : setDialog(true));");
     expect(line).toContain("dailySearchApi\n      .glance()");
@@ -114,9 +116,25 @@ describe("the line on the page", () => {
   it("reads the quick endpoint, not the dialog's heavy one", () => {
     expect(read("api/dailySearch.ts")).toContain('glance: () => api<DailyRead>("GET", "/v1/daily-search")');
   });
-  it("shows today's figures, from one day, with the contacted one only when the server sends it", () => {
-    const page = read("Agent.tsx");
-    expect(page).toContain("homeOverview(1, weekKey");
-    expect(page).toContain('...(h.contacted ? [{ id: "contacted", label: "Contacted"');
+});
+
+describe("the automated search block's words", () => {
+  const settings = { pace: "day", keepReady: 40, dayMax: 10, days: "weekdays", from: "09:00", to: "19:00", notify: "twice" } as const;
+  it("says what turning it on will do in one line", () => {
+    expect(planWords(settings)).toBe("Up to 10 new people a day, through the day, Monday to Friday.");
+    expect(planWords({ ...settings, dayMax: 1, pace: "morning", days: "daily" })).toBe("Up to 1 new person a day, each morning, every day.");
+  });
+  const walk = (over: Partial<FrontierView>): FrontierView => ({
+    state: "walking", enabled: true, where: { industries: [], countries: [], sizes: [], cities: [], named: [] },
+    map: { state: "ready", companies: 2900, newThisWeek: 0, updatedAt: null },
+    counts: { companies: 2900, searched: 40, left: 2860, people: 7 }, companies: [], known: null, newPeople: 0, perBatch: 40, ...over,
+  });
+  it("says how far the company walk has got, and nothing when the walk is off or there is no list", () => {
+    expect(walkWords(walk({}))).toBe("Searched 40 of 2,900 companies");
+    expect(walkWords(walk({ state: "mapping" }))).toBe("Listing every company that fits…");
+    expect(walkWords(walk({ state: "ran_out" }))).toBe("Searched all 2,900 companies that fit");
+    expect(walkWords(walk({ enabled: false }))).toBeNull();
+    expect(walkWords(walk({ state: "needs_sector" }))).toBeNull();
+    expect(walkWords(null)).toBeNull();
   });
 });

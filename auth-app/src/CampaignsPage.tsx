@@ -1,6 +1,8 @@
 import {
   ArrowRight, Check, DotsThree, MagnifyingGlass, Plus, SortAscending, X,
 } from "@phosphor-icons/react";
+import { CampaignAutoMark } from "./AutoSearchPopover";
+import { chipWords } from "./autoSearchWords";
 import { CloseDialog } from "./CloseDialog";
 import { interviewWord } from "./boardStages";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -400,6 +402,7 @@ export function Row({ r, fresh, onOpen, admin, mayClose, mayAssign, mayClient, o
             <span className="cg-name-t">{plainText(r.name)}</span>
             <ArrowRight size={13} weight="bold" className="cg-name-go" aria-hidden="true" />
           </button>
+          <CampaignAutoMark campaignId={r.id} size={14} />
           {/* The client it is hiring for sits beside the name, quietly: the first thing asked of a list of roles is whose each one is. */}
           {r.client && <span className="cg-client" title={`Client: ${plainText(r.client)}`}>{plainText(r.client)}</span>}
           {/* Every campaign has a client: one without says so in the one place its name would be, and the people who may set it can. An archived one is not offered: it is not among the campaigns the store edits, so bring it back first. */}
@@ -416,6 +419,7 @@ export function Row({ r, fresh, onOpen, admin, mayClose, mayAssign, mayClient, o
           {/* The campaign's name is the title, with its client beside it; under it, the role it hires for (when that is not the same words), the department and the place. */}{metaParts(r, { client: false })}{metaParts(r, { client: false }) && " · "}<span title={r.team.map(plainText).join(", ")}><span className="cg-owner">{plainText(r.owner)}</span>{r.team.length > 1 && ` +${r.team.length - 1}`}</span>
           {r.teamName && r.teamName.length <= 24 && <span className="cg-team"> · {r.teamName}</span>}
           {need && <span className="cg-need"> · {need}</span>}
+          {chipWords(r.autoSearch) && <span className="cg-auto"> · {chipWords(r.autoSearch)}</span>}
         </p>
       </div>
 

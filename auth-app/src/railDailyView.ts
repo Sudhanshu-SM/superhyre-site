@@ -31,7 +31,12 @@ export function nextLabel(iso: string | null | undefined, timezone: string, now 
     zone = "Asia/Kolkata";
   }
   const day = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(ms);
-  const clock = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: false }).format(at);
+  // "1:55 am", "12:30 pm", "7 am": the same clock words as the rest of automated search (autoSearchWords.whenWords).
+  const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: false })
+    .format(at)
+    .split(":")
+    .map(Number) as [number, number];
+  const clock = `${h % 12 === 0 ? 12 : h % 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "am" : "pm"}`;
   const d = day(at);
   const word =
     d === day(now) ? "today" : d === day(now + 86_400_000) ? "tomorrow" : new Intl.DateTimeFormat("en-GB", { timeZone: zone, weekday: "short" }).format(at);

@@ -159,6 +159,12 @@ export type Candidate = {
   scored?: boolean;
   /** Put on the list as the source returned them, in the order they were found: not read, and not ordered by any ranking of ours. */
   listedAsFound?: boolean;
+  /** "Found on its own · DB-1": set only for people automated search found; a person's own search gets no caption. */
+  foundVia?: string;
+  /** Epoch ms the campaign first saw them, for "new since you last looked". */
+  foundAt?: number;
+  /** Not opened yet by the person looking: shows "New" (kept on the server per person). */
+  newToMe?: boolean;
   /** Per ranking criterion, what the judge found: a mark can say "can't tell yet", which a miss does not. */
   checks?: ReadonlyArray<"met" | "partial" | "not_met" | "unknown">;
   /** What the server says about this person's fit (score, coverage, status, verdicts with quotes, override); absent for the demo. */

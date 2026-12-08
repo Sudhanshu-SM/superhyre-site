@@ -1,3 +1,4 @@
+import type { AutoSearchStatus } from "./api/autoSearch";
 import { CAMPAIGNS } from "./workspaces";
 
 /**
@@ -59,6 +60,8 @@ export type CampaignRow = {
   teamName?: string | null;
   /** Live rows: whether the server lets this viewer change it (an admin only the ones they own, are on or lead the team of). */
   canManage?: boolean;
+  /** Automated search's status, live rows only: null when it is not on (api/autoSearch.ts). */
+  autoSearch?: AutoSearchStatus | null;
   /** Live rows: "org" campaigns are open to everyone in the organisation. */
   visibility?: "team" | "org";
   /** Where people are now: each stage's headcount. */

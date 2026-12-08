@@ -710,7 +710,18 @@ export const visibleNotices = (r: RunState): string[] => r.notices.filter((n) =>
 export function mergeSet(prev: CandidateSet | null, next: CandidateSet): CandidateSet {
   if (!prev) return next;
   const had = new Map(prev.candidates.filter((c) => c.jobs.length > 0).map((c) => [c.id, c]));
-  return { ...next, candidates: next.candidates.map((c) => (c.jobs.length === 0 ? (had.get(c.id) ?? c) : c)) };
+  // "New" is always the fresh read's: it changes when someone opens a person, which the kept profile knows nothing of.
+  const fresh = (kept: (typeof next.candidates)[number], c: (typeof next.candidates)[number]) => {
+    const { newToMe: _old, ...rest } = kept;
+    return c.newToMe ? { ...rest, newToMe: true } : rest;
+  };
+  return {
+    ...next,
+    candidates: next.candidates.map((c) => {
+      const kept = c.jobs.length === 0 ? had.get(c.id) : undefined;
+      return kept ? fresh(kept, c) : c;
+    }),
+  };
 }
 
 /* ── a chat that came back ───────────────────────────────────────────────── */

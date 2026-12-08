@@ -1,5 +1,5 @@
 /* Somebody else's chat, read only (SharedChat.tsx): a quiet transcript in the conversation's own column. */
-.shc { grid-column: 1; grid-row: 1 / -1; display: flex; flex-direction: column; height: 100dvh; min-height: 0; width: 100%; max-width: 1300px; margin-inline: auto; padding: var(--page-top, 20px) var(--orc-inset-r, clamp(16px, 2vw, 36px)) 0 var(--orc-inset-l, clamp(16px, 2vw, 36px)); box-sizing: border-box; }
+.shc { grid-column: 1; grid-row: 1 / -1; display: flex; flex-direction: column; height: 100dvh; min-height: 0; width: 100%; max-width: calc(var(--chat-w, 820px) + 72px); margin-inline: auto; padding: var(--page-top, 20px) var(--orc-inset-r, clamp(16px, 2vw, 36px)) 0 var(--orc-inset-l, clamp(16px, 2vw, 36px)); box-sizing: border-box; }
 .shc-head { display: flex; align-items: flex-start; gap: 12px; padding: 4px 0 16px; border-bottom: 1px solid var(--hairline, rgba(127, 127, 127, 0.18)); }
 .shc-back { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); cursor: pointer; transition: background var(--t-dim), color var(--t); }
 .shc-back:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--accent-text, var(--ink)); }

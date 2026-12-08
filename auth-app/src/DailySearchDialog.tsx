@@ -118,7 +118,7 @@ export function DailySearchView({ search, detail, draft, q, busy, problem, other
   return (
     <form className="rl-dlg ds" onSubmit={(e) => { e.preventDefault(); if (canSave) onSave(); }}>
       <header className="rl-dlg-h">
-        <h2 className="t-title">Daily search</h2>
+        <h2 className="t-title">Automated search</h2>
         <p className="t-body rl-dlg-b">Each morning the agent looks for new people on the campaigns you pick. It contacts nobody and shortlists nobody.</p>
       </header>
       <div className="ds-body">
@@ -334,7 +334,7 @@ export function DailySearchWait({ onClose }: { onClose: () => void }): JSX.Eleme
   return (
     <div className="rl-dlg ds">
       <header className="rl-dlg-h">
-        <h2 className="t-title">Daily search</h2>
+        <h2 className="t-title">Automated search</h2>
       </header>
       <ShimmerRegion label="Reading the daily search" className="ds-body">
         <ShimmerText lines={6} h={14} gap={10} />
@@ -352,7 +352,7 @@ export function DailySearchFailed({ off, onRetry, onClose }: { off: boolean; onR
   return (
     <div className="rl-dlg ds">
       <header className="rl-dlg-h">
-        <h2 className="t-title">Daily search</h2>
+        <h2 className="t-title">Automated search</h2>
       </header>
       <div className="ds-body">
         {off ? <p className="t-body rl-dlg-b">The daily search isn't switched on yet.</p> : <LoadFailed what="The daily search" compact onRetry={onRetry} />}
@@ -425,7 +425,7 @@ export function DailySearchPanel({ onClose }: { onClose: () => void }): JSX.Elem
     const done = await run("save", async () => {
       const out = await saveDraft(search, draft, detail.campaigns, dailySearchApi, detail.defaults.maxCampaigns);
       left = out.held;
-      return out.how === "started" ? "Daily search started" : "Daily search saved";
+      return out.how === "started" ? "Automated search started" : "Automated search saved";
     }, true);
     if (!done) return;
     // Campaigns the search could not hold are said where the person is still looking: the popup stays, read again as it now stands.
@@ -446,9 +446,9 @@ export function DailySearchPanel({ onClose }: { onClose: () => void }): JSX.Elem
       onDraft={(next) => { setDraft(next); setHeld(""); }}
       onQuery={setQ}
       onSwitch={() => void run("switch", async () => {
-        if (search?.status === "on") { await dailySearchApi.pause(); return "Daily search paused"; }
+        if (search?.status === "on") { await dailySearchApi.pause(); return "Automated search paused"; }
         await dailySearchApi.resume();
-        return "Daily search is on again";
+        return "Automated search is on again";
       })}
       onRow={(row, action) => void run(row.watch?.agentId ?? row.id, async () => {
         if (!row.watch) return;
@@ -471,7 +471,7 @@ export function DailySearchPanel({ onClose }: { onClose: () => void }): JSX.Elem
 /** The popup: read the daily search, and let a person change it. */
 export function DailySearchDialog({ open, onClose }: { open: boolean; onClose: () => void }): JSX.Element {
   return (
-    <Dialog open={open} onClose={onClose} label="Daily search" size="md">
+    <Dialog open={open} onClose={onClose} label="Automated search" size="md">
       <DailySearchPanel onClose={onClose} />
     </Dialog>
   );

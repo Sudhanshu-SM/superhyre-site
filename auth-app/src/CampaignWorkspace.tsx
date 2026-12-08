@@ -1,4 +1,6 @@
 import { TIER_LABEL } from "./chatCards";
+import { foundOnOwnLines } from "./autoSearchWords";
+import "./autoSearch.css";
 import { CapturesNudge } from "./CapturesNudge";
 import { PassReasonDialog } from "./PassReason";
 import { PersonSheet } from "./PersonSheet";
@@ -855,6 +857,12 @@ export function CampaignOverview({ ctx }: { ctx: Ctx }) {
                 <DailyBars data={trend.slice(-14)} />
               </div>
             </div>
+            {foundOnOwnLines(ov?.foundOnOwn).length > 0 && (
+              <div className="ov4-auto">
+                <h3>Found on its own this week</h3>
+                <p>{foundOnOwnLines(ov?.foundOnOwn).join(" · ")}</p>
+              </div>
+            )}
           </section>
 
           <div className="ov4-low">

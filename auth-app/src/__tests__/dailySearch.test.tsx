@@ -35,7 +35,7 @@ beforeEach(() => {
 describe("the Daily search button on the Campaigns page", () => {
   it("is a text button that opens the daily search popup, in the page's header beside the new-campaign button", () => {
     const html = renderToStaticMarkup(<DailySearchButton on />);
-    expect(html).toBe('<button type="button" class="cg-daily">Daily search</button>');
+    expect(html).toBe('<button type="button" class="cg-daily">Automated search</button>');
     expect(src("DailySearchButton.tsx")).toContain("onClick={() => setOpen(true)}");
     expect(src("DailySearchButton.tsx")).toContain("<DailySearchDialog open={open} onClose={() => setOpen(false)} />");
     expect(src("CampaignsPage.tsx")).toContain("{mayCreate && <DailySearchButton />}");

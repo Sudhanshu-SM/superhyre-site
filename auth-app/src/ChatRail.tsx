@@ -1,4 +1,5 @@
 import { Archive, ArrowsLeftRight, CaretDown, ChatCircle, Check, DotsThree, FolderOpen, Folders, MagnifyingGlass, PencilSimple, Plus, PushPin, PushPinSlash, SidebarSimple, Trash, X } from "@phosphor-icons/react";
+import { CampaignAutoMark } from "./AutoSearchPopover";
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { NESTED_SHOWN, RECENTS_BATCH, agoLabel, arrangeRail, searchChats, type PinnedCampaign, type RailChat, type RecentCampaign } from "./chatGroups";
@@ -458,6 +459,7 @@ function CampaignBlock({ item, current, pinned, flash, rowProps, onNewIn, onOpen
           <FolderOpen size={17} aria-hidden="true" className="hx-row-ico" />
           <span className="hx-row-title">{item.name}</span>
         </button>
+        <CampaignAutoMark campaignId={item.id} size={14} />
         {flash && <Stamp />}
         <button ref={more} type="button" className="hx-icon hx-row-more" onClick={() => setMenu((m) => !m)} aria-label={`More for ${item.name}`} aria-haspopup="menu" aria-expanded={menu}>
           <DotsThree size={18} weight="bold" aria-hidden="true" />
@@ -552,6 +554,7 @@ function CampaignRow({ item, flash, onPick, onNewIn, onOpenCampaign, onTogglePin
         <FolderOpen size={17} aria-hidden="true" className="hx-row-ico" />
         <span className="hx-row-title">{item.name}</span>
       </button>
+      <CampaignAutoMark campaignId={item.id} size={14} />
       {flash && <Stamp />}
       {item.at > 0 && <span className="hx-row-when">{agoLabel(item.at)}</span>}
       <button ref={more} type="button" className="hx-icon hx-row-more" onClick={() => setMenu((m) => !m)} aria-label={`More for ${item.name}`} aria-haspopup="menu" aria-expanded={menu}>

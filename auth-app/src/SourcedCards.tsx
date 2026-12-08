@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CandidateSet } from "./liveCandidate";
-import { CandidateCard } from "./Sourcing";
+import { SourcedRow } from "./SourcedRow";
 import type { Verdict } from "./sourcing";
 import "./sourcing.css";
 
@@ -10,13 +10,14 @@ import "./sourcing.css";
  * of the list comes into view. A card opens the profile beside the list, and the profile's arrows walk the pile shown.
  */
 
-type Filter = "all" | "todo" | "shortlisted" | "rejected";
+type Filter = "new" | "all" | "todo" | "shortlisted" | "rejected";
 
 /** Cards drawn first, and how many more reaching the end adds. */
 const FIRST = 20;
 const STEP = 20;
 
 const TABS: ReadonlyArray<readonly [Filter, string]> = [
+  ["new", "New"],
   ["all", "All"],
   ["todo", "To review"],
   ["shortlisted", "Shortlisted"],
@@ -24,6 +25,7 @@ const TABS: ReadonlyArray<readonly [Filter, string]> = [
 ];
 
 const EMPTY: Record<Filter, string> = {
+  new: "Nothing new.",
   all: "No one found yet.",
   todo: "Everyone has a decision. Nothing left to review.",
   shortlisted: "Nobody shortlisted yet.",
@@ -31,39 +33,61 @@ const EMPTY: Record<Filter, string> = {
 };
 
 export function SourcedCards({
-  set, verdicts: made, onVerdict, activeId, onOpen, scoring = false, onScoreRest, autoSelect = false,
+  set, verdicts: made, onVerdict, activeId, onOpen, scoring = false, onScoreRest, autoSelect = false, seen, onMarkAllSeen, nothingNew,
 }: {
   set: CandidateSet;
   verdicts: Readonly<Record<string, Verdict>>;
   onVerdict: (id: string, v: Verdict | null) => void;
   activeId: string | null;
-  onOpen: (id: string, ids: readonly string[]) => void;
+  /** `auto`: put beside the list on arrival, not opened by the person (it does not clear "New"). */
+  onOpen: (id: string, ids: readonly string[], auto?: boolean) => void;
   /** People are being read right now: said, and nothing to press. */
   scoring?: boolean;
   onScoreRest?: (() => void) | undefined;
   /** The first person's profile opens as soon as the list is there (once per campaign). */
   autoSelect?: boolean;
+  /** People opened in this visit: their "New" is gone at once, before the server is read again. */
+  seen?: ReadonlySet<string>;
+  /** Clears every "New" at once. */
+  onMarkAllSeen?: () => void;
+  /** What the New tab says when it is empty ("Nothing new. Automated search looks again at 2 pm."). */
+  nothingNew?: string;
 }): JSX.Element {
   /* What the server says was decided, with this session's calls on top: a decided person stays in the counts. */
   const verdicts = useMemo<Readonly<Record<string, Verdict>>>(() => ({ ...(set.decisions ?? {}), ...made }), [set.decisions, made]);
-  const [filter, setFilter] = useState<Filter>("all");
+  /* Rows keep the place they had when the page opened: shortlisting or rejecting someone does not move them, so the recruiter does
+     not lose their place. People who arrive later go to the end; the order is the server's again on the next visit. */
+  const placed = useRef(new Map<string, number>());
+  const all = useMemo(() => {
+    const at = placed.current;
+    for (const c of set.candidates) if (!at.has(c.id)) at.set(c.id, at.size);
+    return [...set.candidates].sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0));
+  }, [set.candidates]);
+  const isNew = (c: (typeof all)[number]) => !!c.newToMe && !seen?.has(c.id);
+  const anyNew = all.some(isNew);
+  /* The New tab leads while there is something new on arrival; otherwise All. */
+  const [filter, setFilter] = useState<Filter>(() => (anyNew ? "new" : "all"));
   const [limit, setLimit] = useState(FIRST);
-  const all = set.candidates;
   const list = all.filter((c) => {
     const v = verdicts[c.id];
+    // Under New, someone opened in this visit keeps their place (without the tag) until the list is read again.
+    if (filter === "new") return !!c.newToMe;
     if (filter === "all") return true;
     if (filter === "todo") return !v;
     return v === filter;
   });
   const counts: Record<Filter, number> = {
+    new: all.filter(isNew).length,
     all: all.length,
     todo: all.filter((c) => !verdicts[c.id]).length,
     shortlisted: all.filter((c) => verdicts[c.id] === "shortlisted").length,
     rejected: all.filter((c) => verdicts[c.id] === "rejected").length,
   };
-  const shown = list.slice(0, limit);
+  /* Under All and To review, the people not opened yet come first; the rest keep their order. */
+  const ordered = filter === "all" || filter === "todo" ? [...list.filter(isNew), ...list.filter((c) => !isNew(c))] : list;
+  const shown = ordered.slice(0, limit);
   const left = list.length - shown.length;
-  const ids = list.map((c) => c.id);
+  const ids = ordered.map((c) => c.id);
   const unscored = all.filter((c) => c.scored === false).length;
   const asFound = all.filter((c) => c.scored === false && c.listedAsFound).length;
 
@@ -82,9 +106,9 @@ export function SourcedCards({
   /* The first person beside the list, once per campaign: someone who closes the profile has chosen to read the list alone. */
   const opened = useRef<string | null>(null);
   useEffect(() => {
-    if (!autoSelect || activeId || all.length === 0 || opened.current === (set.campaignId ?? "list")) return;
+    if (!autoSelect || activeId || ordered.length === 0 || opened.current === (set.campaignId ?? "list")) return;
     opened.current = set.campaignId ?? "list";
-    onOpen(all[0]!.id, all.map((c) => c.id));
+    onOpen(ordered[0]!.id, ordered.map((c) => c.id), true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoSelect, all.length]);
 
@@ -106,6 +130,9 @@ export function SourcedCards({
             </button>
           ))}
         </div>
+        {counts.new > 0 && onMarkAllSeen && (
+          <button type="button" className="spc-seen" onClick={onMarkAllSeen}>Mark all seen</button>
+        )}
         {unscored > 0 && (
           <p className="spc-note" role="status">
             {scoring
@@ -119,26 +146,24 @@ export function SourcedCards({
       </div>
 
       {list.length === 0 ? (
-        <p className="spc-empty">{EMPTY[filter]}</p>
+        <p className="spc-empty">{filter === "new" && nothingNew ? nothingNew : EMPTY[filter]}</p>
       ) : (
-        <div className="src-people spc-list">
-        <ul className="src-cards">
+        <ul className="spc-rows spc-list">
           {shown.map((c, i) => (
             <li key={c.id} style={{ animationDelay: `${Math.min(i % STEP, 8) * 30}ms` }}>
-              <CandidateCard
+              <SourcedRow
                 c={c}
                 verdict={verdicts[c.id]}
                 onVerdict={(v) => onVerdict(c.id, v)}
                 onOpen={() => onOpen(c.id, ids)}
                 selected={c.id === activeId}
-                {...(c.scored === false
-                  ? { reason: "", criteria: [] as readonly string[], short: [] as readonly string[] }
-                  : { reason: set.reasons[c.id] ?? "", criteria: set.criteria.map((x) => x.text), short: set.criteria.map((x) => x.short) })}
+                fresh={isNew(c)}
+                reason={c.scored === false ? "" : (set.reasons[c.id] ?? "")}
+                criteria={c.scored === false ? [] : set.criteria.map((x) => x.text)}
               />
             </li>
           ))}
         </ul>
-        </div>
       )}
       {list.length > 0 && (
         <div ref={endRef} className="spc-end" aria-live="polite">

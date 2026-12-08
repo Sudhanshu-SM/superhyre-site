@@ -28,9 +28,89 @@
 .spc-tab { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--hairline); border-radius: 8px; background: transparent; font: 500 13px/1 var(--ui); color: var(--ink-2); cursor: pointer; }
 .spc-tab:hover { color: var(--ink); border-color: var(--rule); }
 .spc-tab.is-on { color: var(--ink); border-color: var(--ink); }
+/* Clears every "New" at once: a quiet text button beside the tabs. */
+.spc-seen { margin-left: auto; height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; font: 500 13px/1 var(--ui); color: var(--ink-2); cursor: pointer; }
+.spc-seen:hover { color: var(--ink); background: var(--surface-2, rgba(255, 255, 255, 0.04)); }
+.spc-seen:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* "New" after a name: the accent, in words. */
+.src-new { margin-left: 8px; font: 600 12px/1 var(--ui); color: var(--accent); }
 .spc-tab-n { font-variant-numeric: tabular-nums; color: var(--ink-2); font-weight: 400; }
 .spc-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font: 400 13px/1.4 var(--ui); color: var(--ink-2); }
 .spc-list { grid-template-rows: auto; max-width: 980px; }
 
 .spc-empty { margin: 24px 0; color: var(--ink-2); font: 400 14px/1.5 var(--ui); }
 .spc-end { min-height: 24px; padding: 8px 0 24px; text-align: center; font: 400 12.5px/1 var(--ui); color: var(--ink-2); }
+
+/* ── Weekday's layout (owner, 6 Dec 2026): filters on the left, the people in the middle, the open profile docked on the right ──
+   The page runs edge to edge so the rail can take the full height at the left; the list keeps the console's page padding. */
+.con-main:has(> .spx) { padding: 0; }
+.spx { display: grid; grid-template-columns: 360px minmax(0, 1fr); align-items: start; min-height: 100dvh; }
+.spx.is-fp-folded { grid-template-columns: 44px minmax(0, 1fr); }
+.spx.is-plain { grid-template-columns: minmax(0, 1fr); }
+.spx > .fp { grid-column: 1; border-left: 0; border-right: 1px solid var(--hairline); }
+.spx > .sp { grid-column: -2; width: auto; max-width: none; margin: 0; padding: clamp(26px, 5vh, 58px) clamp(16px, 3vw, 40px) 64px; }
+.spx > .sp .spc-list { max-width: none; }
+.spx > .sp.has-profile { padding-right: 544px; }
+@media (max-width: 1279px) { .spx > .sp.has-profile { padding-right: clamp(16px, 3vw, 40px); } }
+/* On the left, the fold arrow points the way the rail folds. */
+.spx > .fp .fp-fold svg { transform: scaleX(-1); }
+
+/* ── a person on the Sourced page (SourcedRow.tsx) ──
+   One surface, rows split by a tone step on hover and a hairline between. Face | who and why | fit ring and the two decisions. */
+.spc-rows { display: grid; margin: 0; padding: 0; list-style: none; border-radius: 14px; background: var(--surface-1, color-mix(in srgb, var(--ink) 3%, transparent)); overflow: hidden; }
+.spc-rows > li + li { box-shadow: 0 -1px 0 var(--hairline); }
+.spr { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 16px; align-items: start; padding: 18px 20px; transition: background 160ms var(--ease-out); }
+.spr:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.spr.is-selected { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.spr.is-rejected { opacity: 0.55; }
+.spr-hit { position: absolute; inset: 0; z-index: 0; border: 0; background: transparent; cursor: pointer; }
+.spr-hit:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: -2px; border-radius: 10px; }
+.spr-face { position: relative; z-index: 1; display: inline-flex; pointer-events: none; }
+.spr-face img { border-radius: 50%; object-fit: cover; }
+.spr-body { position: relative; z-index: 1; display: grid; gap: 4px; min-width: 0; pointer-events: none; }
+.spr-body a, .spr-side, .spr-side * { pointer-events: auto; }
+.spr-body > p { margin: 0; }
+.spr-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.spr-name-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font: 600 16px/1.3 var(--ui); }
+.spr-link { display: inline-flex; color: var(--ink-2); transition: color 160ms; }
+.spr-link:hover { color: #0a66c2; }
+.spr-new { color: var(--accent); font: 600 12px/1 var(--ui); }
+.spr-facts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); font: 400 14px/1.45 var(--ui); }
+.spr-why { display: flex; gap: 7px; align-items: flex-start; margin-top: 6px !important; color: var(--ink); font: 400 14px/1.5 var(--ui); }
+.spr-why svg { flex: none; margin-top: 4px; color: var(--accent); }
+.spr-why span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.spr-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 8px; }
+.spr-reqs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.spr-req { max-width: 260px; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink-2); font: 500 12.5px/1 var(--ui); white-space: nowrap; }
+.spr-req.is-met { color: var(--ink); }
+.spr-req.is-met svg { color: var(--stage-green-text); }
+.spr-req.is-partial { color: var(--ink); }
+.spr-half { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--stage-amber-text); background: linear-gradient(90deg, var(--stage-amber-text) 50%, transparent 50%); }
+.spr-via { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); font: 400 12.5px/1 var(--ui); }
+.spr-side { position: relative; z-index: 1; display: grid; justify-items: end; gap: 14px; }
+.spr-fit { display: flex; align-items: center; gap: 10px; }
+.spr-fit-w { font: 600 13px/1.2 var(--ui); white-space: nowrap; }
+.spr-fit-w.is-strong { color: var(--stage-green-text); }
+.spr-fit-w.is-good { color: var(--ink); }
+.spr-fit-w.is-needs_evidence { color: var(--stage-amber-text); }
+.spr-fit-w.is-partial, .spr-fit-w.is-not_scored, .spr-fit-w.is-ruled_out { color: var(--ink-2); font-weight: 500; }
+.spr-ring { position: relative; display: inline-grid; place-items: center; flex: none; }
+.spr-ring svg { position: absolute; inset: 0; }
+.spr-ring-track { fill: none; stroke: color-mix(in srgb, var(--ink) 12%, transparent); stroke-width: 3; }
+.spr-ring-fill { fill: none; stroke: var(--ink-2); stroke-width: 3; stroke-linecap: round; transition: stroke-dasharray 600ms var(--ease-out); }
+.spr-ring.is-strong .spr-ring-fill { stroke: var(--stage-green); }
+.spr-ring.is-good .spr-ring-fill { stroke: var(--accent); }
+.spr-ring-n { color: var(--ink); font: 600 14px/1 var(--ui); font-variant-numeric: tabular-nums; }
+.spr-ring.is-needs_evidence .spr-ring-track { stroke: color-mix(in srgb, var(--stage-amber) 45%, transparent); stroke-dasharray: 3 4; }
+.spr-ring.is-needs_evidence .spr-ring-n, .spr-ring.is-not_scored .spr-ring-n { color: var(--ink-2); }
+.spr .cb-verdicts { gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .spr, .spr-ring-fill { transition: none; } }
+/* The two decisions: quiet on every row, the brand colour only once someone is shortlisted (one loud button per screen, not per row). */
+.spr .cb-v { height: 32px; padding: 0 12px; border: 1px solid var(--hairline); border-radius: 8px; background: transparent; color: var(--ink-2); font: 500 13px/1 var(--ui); box-shadow: none; }
+.spr .cb-v:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+.spr .cb-v.is-short:not(.is-on) { background: transparent; border-color: var(--hairline); color: var(--ink); }
+.spr .cb-v.is-short:not(.is-on):hover { background: var(--accent-tint); border-color: var(--accent-line); color: var(--accent-text, var(--accent)); }
+.spr .cb-v.is-short.is-on { background: var(--accent-tint); border-color: var(--accent-line); color: var(--accent-text); }
+.spr .cb-v.is-reject.is-on { background: var(--c-rose-tint); border-color: var(--c-rose-line); color: var(--c-rose-text); }
+.spc-rows { max-width: 1120px; }
+.spr-req-t { overflow: hidden; text-overflow: ellipsis; }

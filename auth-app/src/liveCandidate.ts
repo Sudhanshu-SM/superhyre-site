@@ -1,4 +1,5 @@
 import type { Match, MatchProfile, RoleSpec } from "./api/agent";
+import { foundWords } from "./autoSearchWords";
 import { hueFor } from "./candidateImport";
 import { schoolsOf } from "./chatCards";
 import { reasonLine, resultOf, resultOfProfile } from "./matchResult";
@@ -161,6 +162,9 @@ export function candidateFromMatch(
     ...(opts.campaignId ? { resultCampaignId: opts.campaignId } : {}),
     ...(m.openToWork ? { openToWork: true } : {}),
     ...(m.listedAsFound ? { listedAsFound: true } : {}),
+    ...(m.newToMe ? { newToMe: true } : {}),
+    ...(() => { const via = foundWords(m); return via ? { foundVia: via } : {}; })(),
+    ...(m.firstSeenAt && Number.isFinite(Date.parse(m.firstSeenAt)) ? { foundAt: Date.parse(m.firstSeenAt) } : {}),
     totalYears: Math.round(years),
     avgTenure: jobs.length && years ? Math.round(years / jobs.length) : 0,
     about: pr?.summary ?? "",
