@@ -259,8 +259,7 @@ export function AutoSearchPopover({
               <div className="asp-v">
                 {draft.pace === "day" ? (
                   <select className="asp-sel" value={draft.notify} aria-label="Tell me" onChange={(e) => set({ notify: e.target.value as AutoSearchSettings["notify"] })}>
-                    <option value="twice">Twice a day in the Sourcing chat</option>
-                    <option value="each">After each search</option>
+                    <option value="each">As soon as people are found</option>
                     <option value="off">Don't tell me</option>
                   </select>
                 ) : (

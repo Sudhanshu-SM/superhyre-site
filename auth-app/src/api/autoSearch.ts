@@ -21,7 +21,7 @@ export type AutoSearchSettings = {
   days: "daily" | "weekdays";
   from: string;
   to: string;
-  notify: "twice" | "each" | "off";
+  notify: "each" | "off";
 };
 
 export type AutoSearchView = {
