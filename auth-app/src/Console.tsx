@@ -49,7 +49,7 @@ import { openerNow, restoreFocus } from "./components/focusTrap";
 import { pageTitle } from "./pageTitle";
 import { COMING_SOON_NOTE, comingSoon } from "./emptyStates";
 import { SupportPage } from "./SupportPage";
-import { SourcedPage } from "./SourcedPage";
+import { SourcingPage } from "./sourcingSection/SourcingPage";
 import { SHOW_EVENT, showPhrase } from "./suggestNudge";
 import type { ShowAsk } from "./suggestNudge";
 import { canonicalZone } from "./schedulesView";
@@ -273,7 +273,7 @@ export function Console({ bootstrap, live, onSignOut, signingOut }: Props) {
   const focusCampaign = useCallback((id: string, name: string) => {
     chooseCampaign(campaignInFocus(id, name, campaignRowsNow()));
   }, [chooseCampaign]);
-  /* The Daily search popup's "Show me" (on the Campaigns page or in the agent's own rail): the same words the Sourced page's nudge sends,
+  /* The Daily search popup's "Show me" (on the Campaigns page or in the agent's own rail): the same words the Sourcing page's nudge sends,
      put in that campaign's chat and sent. The page follows to that campaign first, so the message goes with its id: the agent takes the
      campaign from that, not from the name in the words alone (a short name, or two campaigns of one name, the words do not tell apart). */
   useEffect(() => {
@@ -511,7 +511,7 @@ export function Console({ bootstrap, live, onSignOut, signingOut }: Props) {
       {/* The one place a confirmation or a refused change is said, for every page. */}
       <Toaster />
       <HiredConfirm />
-      {/* Automated search's set-up and progress: one panel, opened from the sidebar, the Sourced page and the chat. */}
+      {/* Automated search's set-up and progress: one panel, opened from the sidebar, the Sourcing page and the chat. */}
       <AutoSearchHost />
 
       {/* The introduction and the guided walk, for someone who has just joined (or who asked for them). */}
@@ -622,8 +622,15 @@ export function Console({ bootstrap, live, onSignOut, signingOut }: Props) {
             <NotOnCampaign key={campaign.id} row={campaignRow} onBack={() => navigate("campaigns")} />
           ) : route === "campaign-overview" ? (
             <CampaignOverview key={campaign.id} ctx={cctx} />
-          ) : route === "campaign-sourced" ? (
-            <SourcedPage key={campaign.id} campaignId={campaign.id} campaignName={campaign.name} onAgent={(p, o) => brief(p ?? `For ${campaign.name}: `, { ...o, campaignId: campaign.id })} />
+          ) : route === "campaign-sourcing" ? (
+            <SourcingPage
+              key={campaign.id}
+              campaignId={campaign.id}
+              campaignName={campaign.name}
+              onAgent={(p, o) => brief(p ?? `For ${campaign.name}: `, { ...o, campaignId: campaign.id })}
+              campaigns={campaignRows.filter((r) => !r.archived && canOpenCampaign(r, session))}
+              onPickCampaign={(r) => chooseCampaign({ id: r.id, name: r.name, role: [r.department, r.location].filter(Boolean).join(" · ") })}
+            />
           ) : route === "campaign-candidates" ? (
             <CampaignCandidates key={campaign.id} ctx={cctx} />
           ) : route === "campaign-forms" ? (

@@ -5,7 +5,7 @@ import { filterNoteOf } from "../filtersPanel";
 describe("the filter panel's groups", () => {
   it("follows Weekday's order, limited to what a search reads, with More filters last", () => {
     expect(panelGroups("external").map((g) => g.id)).toEqual([
-      "titles", "level", "years", "location", "skills", "companies", "industry", "colleges", "keywords", "more",
+      "titles", "level", "years", "location", "skills", "companies", "industry", "colleges", "keywords", "exclude", "more",
     ]);
   });
 

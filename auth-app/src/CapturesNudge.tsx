@@ -4,6 +4,7 @@ import { LIVE } from "./api/client";
 import { useCampaignRow } from "./campaignStore";
 import { useMayChangeCampaign } from "./campaignRights";
 import { invalidate } from "./invalidate";
+import "./capturesNudge.css";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

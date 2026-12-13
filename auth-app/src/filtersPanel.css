@@ -28,11 +28,20 @@
 .fp-campaign { margin: 2px 0 0; font: var(--type-body-sm); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fp-jd { display: flex; align-items: center; gap: 5px; margin: 6px 0 0; font: var(--type-caption); color: var(--ink-2); }
 .fp-jd svg { color: var(--accent); }
+/* A small secondary button (Reset, Discard, Try again), never an underlined link (owner, 11 Dec 2026). */
 .fp-link {
-  padding: 0; border: 0; background: none; font: inherit; color: var(--accent-text, var(--accent)); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px;
+  border: 1px solid var(--hairline); border-radius: 7px; background: var(--card, transparent);
+  box-shadow: 0 1px 1px rgba(26, 22, 20, 0.05);
+  font: 500 12.5px/1 var(--ui); color: var(--ink); cursor: pointer; text-decoration: none; vertical-align: middle;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out;
 }
-.fp-link:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 2px; }
-.fp-link:disabled { color: var(--ink-3, var(--ink-2)); cursor: default; }
+.fp-link svg { color: var(--ink-2); }
+.fp-link:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 5%, var(--card, transparent)); border-color: color-mix(in srgb, var(--ink) 24%, transparent); }
+.fp-link:hover:not(:disabled) svg { color: var(--accent-text, var(--accent)); }
+.fp-link:active:not(:disabled) { background: color-mix(in srgb, var(--ink) 9%, var(--card, transparent)); box-shadow: none; }
+.fp-link:disabled { opacity: 0.6; cursor: default; }
+.fp-jd .fp-link { margin-left: 6px; height: 24px; padding: 0 8px; font-size: 12px; }
 
 .fp-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px 20px 28px; overscroll-behavior: contain; animation: fp-swap 120ms var(--ease-out) both; }
 @keyframes fp-swap { from { opacity: 0; } to { opacity: 1; } }

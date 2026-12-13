@@ -1,7 +1,8 @@
 import type { AutoSearchSettings, AutoSearchStatus } from "./api/autoSearch";
+import type { SceneState } from "./AutoSearchScene";
 
 /**
- * Automated search in words: the mark's hover text, the Sourced page's status line, the header chip's "8 found today", and the
+ * Automated search in words: the mark's hover text, the Sourcing page's status line, the header chip's "8 found today", and the
  * settings' cost line. Pure, so each state is a line in a test (docs/plans/automated-search.md).
  */
 
@@ -151,4 +152,18 @@ export function shortWords(s: AutoSearchStatus | null | undefined, now: Date = n
   }
   if (s.state === "exhausted") return "Used every search";
   return "Paused";
+}
+
+/**
+ * Which picture automated search's scene plays for a status (the sidebar's and the Sourcing page's). People already waiting come
+ * first: a company list still being made behind them is no reason to say "Getting ready" (owner, 8 Dec). `mapping`: the company
+ * walk is still making its list.
+ */
+export function sceneOf(status: AutoSearchStatus | null | undefined, mapping = false): SceneState {
+  if (!status || status.state === "off") return "off";
+  if (status.state === "searching") return "looking";
+  if (status.state === "paused") return "paused";
+  if (status.state === "resting") return "ready";
+  if (status.state === "exhausted") return "done";
+  return mapping ? "looking" : "waiting";
 }

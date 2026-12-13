@@ -552,6 +552,16 @@
 }
 
 .ps-bar-nav { display: flex; align-items: center; gap: 2px; min-height: 32px; }
+/* Next new: green like New, bordered, with how many are left. */
+.ps-next-new {
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; margin: 0 6px 0 auto; padding: 0 6px 0 12px;
+  border: 1px solid color-mix(in srgb, #23864a 40%, transparent); border-radius: 8px;
+  background: color-mix(in srgb, #23864a 8%, transparent); font: 600 13px/1 var(--ui); color: #23864a; cursor: pointer;
+  transition: background-color 140ms var(--ease-out);
+}
+.ps-next-new:hover { background: color-mix(in srgb, #23864a 15%, transparent); }
+.ps-next-new:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.ps-next-new-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 5px; background: #23864a; color: #fff; font: 600 11.5px/1 var(--ui); font-variant-numeric: tabular-nums; }
 .ps-bar-pos { margin-left: 8px; font: 400 12.5px/1 var(--ui); font-variant-numeric: tabular-nums; color: var(--ink-2); }
 
 .ps-icon {

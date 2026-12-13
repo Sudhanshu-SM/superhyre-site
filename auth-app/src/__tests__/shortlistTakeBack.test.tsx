@@ -79,11 +79,11 @@ describe("the found list after a shortlist is taken back", () => {
   });
 
   it("calls the server to take it back, rejects a shortlisted person through the pass dialog, and undoes on failure", () => {
-    const page = src("SourcedPage.tsx");
-    expect(page).toContain("agentApi.unshortlist(campaignId, [id])");
-    expect(page).toContain('if (v === "rejected") { setPassing(id); return; }');
-    expect(page).toContain("putSet({ ...s, decisions: withoutDecision(s.decisions, id) })");
-    expect(page).toContain('setVerdict(id, "shortlisted");');
+    const decisions = src("sourcingSection/hooks/useDecisions.ts");
+    expect(decisions).toContain(".unshortlist(campaignId, [id])");
+    expect(src("sourcingSection/SourcingPage.tsx")).toContain('else if (verdict === "rejected") decisions.askReject(id);');
+    expect(decisions).toContain("putSet({ ...s, decisions: withoutDecision(s.decisions, id) })");
+    expect(decisions).toContain('mark([id], "shortlisted");');
     expect(src("api/agent.ts")).toContain("/matches/unshortlist");
   });
 });

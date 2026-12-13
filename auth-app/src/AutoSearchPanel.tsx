@@ -1,8 +1,8 @@
 import { CaretDown, Funnel, X } from "@phosphor-icons/react";
-import { useCallback, useEffect, useState } from "react";
-import { AUTO_LIMITS, type AutoSearchSettings, type AutoSearchView, actOnAutoSearch, readAutoSearch, saveAutoSearch } from "./api/autoSearch";
+import { type CSSProperties, useCallback, useEffect, useState } from "react";
+import { AUTO_LIMITS, MONTHLY_PROFILES, NO_DAY_MAX, type AutoSearchSettings, type AutoSearchView, actOnAutoSearch, readAutoSearch, saveAutoSearch } from "./api/autoSearch";
 import { type FrontierView, frontierApi, type TreeGroup } from "./api/frontier";
-import { onOpenAutoSearch, openFiltersAt } from "./autoSearchOpen";
+import { type AutoSearchAnchor, onOpenAutoSearch, openFiltersAt } from "./autoSearchOpen";
 import { Segmented, Stepper, Switch } from "./autoControls";
 import { creditWords } from "./autoSearchWords";
 import { Loader } from "./components/Loader";
@@ -22,13 +22,27 @@ import "./autoSearchPanel.css";
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
 export function AutoSearchHost() {
-  const [open, setOpen] = useState<{ campaignId: string; key: number } | null>(null);
-  useEffect(() => onOpenAutoSearch(({ campaignId }) => setOpen({ campaignId, key: Date.now() })), []);
+  const [open, setOpen] = useState<{ campaignId: string; anchor?: AutoSearchAnchor; key: number } | null>(null);
+  useEffect(() => onOpenAutoSearch(({ campaignId, anchor }) => setOpen({ campaignId, anchor, key: Date.now() })), []);
   if (!open) return null;
-  return <AutoSearchPanel key={open.key} campaignId={open.campaignId} onClose={() => setOpen(null)} />;
+  return <AutoSearchPanel key={open.key} campaignId={open.campaignId} anchor={open.anchor} onClose={() => setOpen(null)} />;
 }
 
-function AutoSearchPanel({ campaignId, onClose }: { campaignId: string; onClose: () => void }) {
+const PANEL_W = 360;
+const EDGE = 12;
+
+/** Opened from a button: right under it, its right edge lined up with the button's, kept on screen (owner, 10 Dec: "open near
+ *  the Settings button, not at the top left"). Without a button it keeps its place beside the sidebar (the CSS default). */
+function placeUnder(a: AutoSearchAnchor | undefined): CSSProperties | undefined {
+  if (!a) return undefined;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const left = Math.min(Math.max(EDGE, a.right - PANEL_W), vw - PANEL_W - EDGE);
+  const top = Math.min(a.bottom + 8, vh - 240);
+  return { top, left, maxHeight: vh - top - EDGE, maxWidth: vw - 2 * EDGE };
+}
+
+function AutoSearchPanel({ campaignId, anchor, onClose }: { campaignId: string; anchor?: AutoSearchAnchor; onClose: () => void }) {
   const row = useCampaignRow(campaignId);
   const filters = useCampaignFilters(campaignId);
   const [view, setView] = useState<AutoSearchView | null>(null);
@@ -103,7 +117,8 @@ function AutoSearchPanel({ campaignId, onClose }: { campaignId: string; onClose:
   });
 
   const set = (patch: Partial<AutoSearchSettings>) => setDraft((d) => (d ? { ...d, ...patch } : d));
-  const weekCredits = draft ? Math.max(1, Math.round(draft.dayMax * (draft.days === "weekdays" ? 5 : 7) * 0.03)) : 0;
+  const unlimited = !!draft && draft.dayMax >= NO_DAY_MAX;
+  const weekCredits = draft ? Math.max(1, Math.round(draft.dayMax * 7 * 0.03)) : 0;
   const locked = readOnly || busy !== null;
 
   const settings = draft && (
@@ -111,26 +126,25 @@ function AutoSearchPanel({ campaignId, onClose }: { campaignId: string; onClose:
       <h3 className="asx-h" id="asx-set-h">Settings</h3>
       {(<>
       <div className="asx-rows">
+        {/* No days or hours to choose (owner, 11 Dec 2026): it looks at any time, every day. Per day can be left open. */}
         <div className="asx-row">
           <span className="asx-k">Per day</span>
-          <span className="asx-v"><Stepper value={draft.dayMax} range={AUTO_LIMITS.dayMax} label="New people a day at most" disabled={locked} onChange={(n) => set({ dayMax: n })} /></span>
-        </div>
-        <div className="asx-row">
-          <span className="asx-k">When</span>
-          <span className="asx-v">
-            <Segmented value={draft.pace} label="When it looks" disabled={locked} onChange={(v) => set({ pace: v })}
-              options={[["day", "Through the day"], ["morning", "Each morning"]]} />
-          </span>
-        </div>
-        <div className="asx-row">
-          <span className="asx-k">Days</span>
-          <span className="asx-v">
-            <Segmented value={draft.days} label="Which days" disabled={locked} onChange={(v) => set({ days: v })}
-              options={[["daily", "Every day"], ["weekdays", "Mon–Fri"]]} />
+          <span className="asx-v asx-perday">
+            <Segmented value={unlimited ? "none" : "set"} label="A daily limit" disabled={locked}
+              onChange={(v) => set({ dayMax: v === "none" ? NO_DAY_MAX : 20 })}
+              options={[["none", "None"], ["set", "Up to"]]} />
+            {!unlimited && (
+              <Stepper value={draft.dayMax} range={AUTO_LIMITS.dayMax} label="New people a day at most" disabled={locked} onChange={(n) => set({ dayMax: n })} />
+            )}
           </span>
         </div>
       </div>
-      <p className="asx-cost">{creditWords(weekCredits)}</p>
+      <p className="asx-cost">
+        Looks any time, every day.{" "}
+        {unlimited
+          ? `No daily limit: it stops at ${MONTHLY_PROFILES.toLocaleString("en-IN")} people a month (about ${Math.round(MONTHLY_PROFILES * 0.03)} credits).`
+          : creditWords(weekCredits)}
+      </p>
       </>)}
     </section>
   );
@@ -138,7 +152,7 @@ function AutoSearchPanel({ campaignId, onClose }: { campaignId: string; onClose:
   return (
     <>
       <div className="asx-scrim" onClick={onClose} aria-hidden="true" />
-      <aside className="asx" role="dialog" aria-label={`Automated search for ${row?.name ?? "this campaign"}`}>
+      <aside className="asx" style={placeUnder(anchor)} role="dialog" aria-label={`Automated search for ${row?.name ?? "this campaign"}`}>
         <header className="asx-top">
           <div className="asx-top-t">
             <h2 className="asx-title">Automated search</h2>

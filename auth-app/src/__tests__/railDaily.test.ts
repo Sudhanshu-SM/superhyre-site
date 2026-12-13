@@ -121,8 +121,9 @@ describe("the line on the page", () => {
 describe("the automated search block's words", () => {
   const settings = { pace: "day", keepReady: 40, dayMax: 10, days: "weekdays", from: "09:00", to: "19:00", notify: "each" } as const;
   it("says what turning it on will do in one line", () => {
-    expect(planWords(settings)).toBe("Up to 10 new people a day, through the day, Monday to Friday.");
-    expect(planWords({ ...settings, dayMax: 1, pace: "morning", days: "daily" })).toBe("Up to 1 new person a day, each morning, every day.");
+    expect(planWords(settings)).toBe("Up to 10 new people a day, any time of day.");
+    expect(planWords({ ...settings, dayMax: 1, pace: "morning", days: "daily" })).toBe("Up to 1 new person a day, any time of day.");
+    expect(planWords({ ...settings, dayMax: 1000 })).toBe("No daily limit, any time of day.");
   });
   const walk = (over: Partial<FrontierView>): FrontierView => ({
     state: "walking", enabled: true, where: { industries: [], countries: [], sizes: [], cities: [], named: [] },

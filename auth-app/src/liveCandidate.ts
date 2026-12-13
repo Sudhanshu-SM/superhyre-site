@@ -196,6 +196,7 @@ export function glanceOf(g: NonNullable<Match["glance"]>): Glance {
 
 /** The sentence on why a person ranks where they do: the judge's strongest point, else their role. */
 export function reasonOf(m: Match): string {
+  if (m.knockedOut) return `Doesn't meet: ${m.knockedOut}`;
   const role = [m.currentTitle, m.currentCompanyName].filter(Boolean).join(" at ");
   return reasonLine(resultOf(m), m.judgement?.strengths[0] ?? role);
 }
@@ -211,9 +212,11 @@ export function setFromMatches(
   spec: RoleSpec | null | undefined,
   now = new Date(),
   decided: readonly Match[] = [],
+  /** Keep the people a rule ruled out (listed last, with the reason), as the Sourcing page does: nobody found is hidden. */
+  keepRuledOut = false,
 ): CandidateSet {
   const criteria = criteriaOf(spec);
-  const waiting = matches.filter((m) => !m.knockedOut);
+  const waiting = keepRuledOut ? [...matches] : matches.filter((m) => !m.knockedOut);
   const all = [...waiting, ...decided.filter((d) => !waiting.some((m) => m.personId === d.personId))];
   const decisions = Object.fromEntries(
     decided.flatMap((m) =>

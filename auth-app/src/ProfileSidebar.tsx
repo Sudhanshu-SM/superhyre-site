@@ -40,10 +40,14 @@ export type ProfileSidebarProps = {
   onNext?: () => void;
   /** "3 of 12" beside the arrows. Omitted when there is no list to walk. */
   position?: { index: number; total: number };
+  /** Jump to the next person not opened yet, with how many are left. Omitted when none is. */
+  nextNew?: { left: number; go: () => void };
   verdict?: Verdict;
   onVerdict: (id: string, v: Verdict | null) => void;
   /** Dim and block the page behind. Off when the opener stays interactive. */
   scrim?: boolean;
+  /** Sits in the page's own column (the Sourcing page's right column) instead of floating over it. */
+  docked?: boolean;
   /** What this person was ranked on, when it isn't the demo's three. */
   criteria?: { text: readonly string[]; short: readonly string[] };
   /** False for someone who belongs to no campaign here, where shortlisting and passing have no meaning. */
@@ -97,7 +101,7 @@ function useWorkspaceRow(id: string, inWorkspace: boolean, refresh = 0): Candida
 }
 
 export function ProfileSidebar({
-  candidate, onClose, onPrev, onNext, position, verdict, onVerdict, scrim = true, criteria, canDecide = true, extra, campaignId = null, refresh = 0,
+  candidate, onClose, onPrev, onNext, position, nextNew, verdict, onVerdict, scrim = true, docked = false, criteria, canDecide = true, extra, campaignId = null, refresh = 0,
 }: ProfileSidebarProps): JSX.Element | null {
   /* The last candidate stays rendered through the exit animation. */
   const [shown, setShown] = useState<Candidate | null>(candidate);
@@ -156,8 +160,8 @@ export function ProfileSidebar({
 
   if (!shown) return null;
 
-  return createPortal(
-    <div className={`ps${leaving ? " is-leaving" : ""}${scrim ? " has-scrim" : ""}`}>
+  const sheet = (
+    <div className={`ps${leaving ? " is-leaving" : ""}${scrim ? " has-scrim" : ""}${docked ? " is-docked" : ""}`}>
       {scrim && <div className="ps-scrim" onClick={onClose} aria-hidden="true" />}
       <aside
         ref={panelRef}
@@ -177,6 +181,12 @@ export function ProfileSidebar({
               </>
             )}
           </div>
+          {nextNew && (
+            <button type="button" className="ps-next-new" onClick={nextNew.go} title="Next new (N)">
+              Next new
+              <span className="ps-next-new-n">{nextNew.left}</span>
+            </button>
+          )}
           <IconBtn label="Close (Esc)" onClick={onClose}><X size={16} weight="bold" /></IconBtn>
         </div>
 
@@ -193,9 +203,10 @@ export function ProfileSidebar({
           refresh={refresh}
         />
       </aside>
-    </div>,
-    document.body,
+    </div>
   );
+  /* Floating, it sits over everything at the top of the page; docked, it stays in the column its opener gave it. */
+  return docked ? sheet : createPortal(sheet, document.body);
 }
 
 /* ── the profile ─────────────────────────────────────────────────────────── */

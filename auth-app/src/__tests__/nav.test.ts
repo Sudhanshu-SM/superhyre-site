@@ -69,7 +69,9 @@ describe("nav tree", () => {
     // The other half of the contract: a page nothing links to is dead code.
     // (Support is reached through Settings, not the sidebar.)
     // (Support is reached through Settings, and Clients through the profile menu.)
-    const declared = (Object.keys(ROUTES) as RouteId[]).filter((id) => id !== "support" && id !== "clients");
+    // (Agent and Candidates are out of the sidebar for now, owner 10 Dec 2026: their pages still open by link.)
+    const hidden = new Set<RouteId>(["support", "clients", "agent", "contacts"]);
+    const declared = (Object.keys(ROUTES) as RouteId[]).filter((id) => !hidden.has(id));
     expect([...reachable].sort()).toEqual([...declared].sort());
   });
 

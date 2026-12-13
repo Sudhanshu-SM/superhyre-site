@@ -17,3 +17,61 @@
 .shy-label { color: var(--ink-2); }
 .shy-note { color: var(--ink-2); }
 .shy-undo:disabled { cursor: default; opacity: 0.6; }
+
+/* ── 11 Dec 2026: one card per search, and the filter changes as cards with a real Undo button (no underlined links) ── */
+.shy-h { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.shy-body { padding-top: 4px; }
+.shy-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.shy-card {
+  display: grid; gap: 12px; min-width: 0; padding: 16px 18px;
+  border: 1px solid var(--hairline); border-radius: 12px; background: var(--card, transparent);
+}
+.shy-card.is-failed { border-color: color-mix(in srgb, var(--danger, #c0392b) 35%, var(--hairline)); }
+.shy-card-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.shy-card-icon {
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink-2);
+}
+.shy-card-icon.is-person { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent-text, var(--accent)); }
+.shy-card-icon.is-automated { background: color-mix(in srgb, #23864a 14%, transparent); color: #23864a; }
+.shy-card-who { flex: 1 1 auto; min-width: 0; font: 600 14px/20px var(--ui); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shy-card-when { flex: none; font: 400 13px/18px var(--ui); color: var(--ink-2); white-space: nowrap; }
+
+.shy-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 20px; margin: 0; }
+.shy-facts > div { display: grid; gap: 2px; min-width: 0; }
+.shy-facts dt { font: 500 12px/16px var(--ui); color: var(--ink-2); }
+.shy-facts dd { margin: 0; font: 400 14px/20px var(--ui); color: var(--ink); }
+.shy-facts dd b { font-weight: 600; }
+.shy-dim { color: var(--ink-2); font-weight: 400; }
+.shy-looked { margin: 0; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 4%, transparent); font: 400 13px/19px var(--ui); color: var(--ink-2); }
+.shy-state { margin: 0; font: 500 13px/18px var(--ui); color: var(--ink-2); }
+.shy-state.is-problem { color: var(--danger, #c0392b); }
+
+.shy-people { display: flex; align-items: center; gap: 12px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--hairline); }
+.shy-faces { flex: none; display: flex; }
+.shy-face {
+  display: grid; place-items: center; width: 28px; height: 28px; margin-left: -8px; border-radius: 14px; object-fit: cover;
+  border: 2px solid var(--card, var(--surface, #fff)); background: color-mix(in srgb, var(--accent) 14%, var(--card, #fff));
+  font: 600 10.5px/1 var(--ui); color: var(--accent-text, var(--accent));
+}
+.shy-face:first-child { margin-left: 0; }
+.shy-names { min-width: 0; font: 400 13px/18px var(--ui); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.shy-changes { display: grid; gap: 6px; }
+.shy-card-foot { display: flex; justify-content: flex-end; }
+.shy-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
+  border: 1px solid var(--hairline); border-radius: 8px; background: var(--card, transparent);
+  box-shadow: 0 1px 1px rgba(26, 22, 20, 0.05); font: 500 13px/1 var(--ui); color: var(--ink); cursor: pointer;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out;
+}
+.shy-btn svg { color: var(--ink-2); }
+.shy-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 5%, var(--card, transparent)); border-color: color-mix(in srgb, var(--ink) 24%, transparent); }
+.shy-btn:hover:not(:disabled) svg { color: var(--accent-text, var(--accent)); }
+.shy-btn:active:not(:disabled) { background: color-mix(in srgb, var(--ink) 9%, var(--card, transparent)); box-shadow: none; }
+.shy-btn:disabled { opacity: 0.6; cursor: default; }
+.shy-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* The popup is tall: the cards scroll in the middle and Close stays at the foot. */
+.rl-dlg.shy { height: 100%; max-height: none; min-height: 0; display: flex; flex-direction: column; }
+.shy .shy-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.shy-facts { grid-template-columns: repeat(auto-fill, minmax(140px, max-content)); column-gap: 56px; }

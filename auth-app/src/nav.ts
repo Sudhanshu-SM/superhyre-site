@@ -1,6 +1,6 @@
 import {
-  MagnifyingGlass, UsersThree, ChartLineUp, ClipboardText, Gear, House,
-  Folders, FunnelSimple, PaperPlaneTilt, Robot, SquaresFour, Star, UsersFour,
+  MagnifyingGlass, ChartLineUp, ClipboardText, Gear, House,
+  Folders, FunnelSimple, PaperPlaneTilt, SquaresFour, Star, UsersFour,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import type { Standing } from "./can";
@@ -38,7 +38,7 @@ export type RouteId =
   | "analytics-pipeline"
   | "analytics-campaigns"
   | "campaign-overview"
-  | "campaign-sourced"
+  | "campaign-sourcing"
   | "campaign-candidates"
   | "campaign-forms"
   | "campaign-calls"
@@ -139,8 +139,8 @@ export const ROUTES: Record<RouteId, Route> = {
     backing: "campaigns, org_candidates",
     blurb: "This campaign at a glance: the roles it is filling, who is in the pipeline and what the agent is working on.",
   },
-  "campaign-sourced": {
-    id: "campaign-sourced", path: "/campaign/sourced", title: "Sourced",
+  "campaign-sourcing": {
+    id: "campaign-sourcing", path: "/campaign/sourcing", title: "Sourcing",
     backing: "matches",
     blurb: "The people found for this campaign, ranked, to review: shortlist the ones worth contacting.",
   },
@@ -204,12 +204,17 @@ export const NAV: NavSection[] = [
     id: "main",
     items: [
       { kind: "leaf", id: "home", label: "Home", Icon: House },
+      /* Sourcing sits right under Home (owner, 11 Dec 2026): the page has its own campaign picker, so it is a place of its own,
+         not one of a campaign's tabs. It keeps the campaign-sourcing route, so every campaign check and old link still holds. */
+      { kind: "leaf", id: "campaign-sourcing", label: "Sourcing", Icon: MagnifyingGlass },
       /* Second, directly under Home. The agent is where the work is done, so
          it sits at the top of the list rather than among the places you go to
          look something up. */
-      { kind: "leaf", id: "agent", label: "Agent", Icon: Robot },
+      /* Hidden from the sidebar for Sourcing-page testing (10 Dec 2026). The route still works by link.
+      { kind: "leaf", id: "agent", label: "Agent", Icon: Robot }, */
       { kind: "leaf", id: "campaigns", label: "Campaigns", Icon: Folders },
-      { kind: "leaf", id: "contacts", label: "Candidates", Icon: UsersThree },
+      /* Hidden from the sidebar for Sourcing-page testing (10 Dec 2026). The route still works by link.
+      { kind: "leaf", id: "contacts", label: "Candidates", Icon: UsersThree }, */
       /* The work lists together: campaigns, the people on them, the emails, chats and calls made to them.
          (Clients is in the profile menu, beside Sign out: it is looked up, not worked in.) */
       { kind: "leaf", id: "calls", label: OUTREACH_LABEL, Icon: PaperPlaneTilt },
@@ -274,7 +279,8 @@ export const CAMPAIGN_NAV: NavLeaf[] = [
   /* The campaign's name row opens its Overview, which also holds where people
      come from and recent searches; the pages below are the working views. */
   { kind: "leaf", id: "campaign-overview", label: "Overview", Icon: SquaresFour },
-  { kind: "leaf", id: "campaign-sourced", label: "Sourced", Icon: MagnifyingGlass },
+  /* Sourcing moved to the main list, under Home (11 Dec 2026).
+  { kind: "leaf", id: "campaign-sourcing", label: "Sourcing", Icon: MagnifyingGlass }, */
   { kind: "leaf", id: "campaign-candidates", label: "Pipeline", Icon: FunnelSimple },
   { kind: "leaf", id: "campaign-forms", label: "Forms & responses", Icon: ClipboardText },
   { kind: "leaf", id: "campaign-calls", label: OUTREACH_LABEL, Icon: PaperPlaneTilt },
@@ -386,6 +392,8 @@ export function redirectedHash(hash: string): string | null {
   // There is no dialer page: calls are placed with the Chrome extension and kept under Outreach, so an old link to one lands there.
   if (path === "/dialer" || path?.startsWith("/dialer/")) return "#/outreach";
   if (path === "/campaign/calls") return query ? `#/campaign/outreach?${query}` : "#/campaign/outreach";
+  // The Sourced page became Sourcing (9 Dec): chat posts, notifications and bookmarks that link the old page land on the new one.
+  if (path === "/campaign/sourced") return query ? `#/campaign/sourcing?${query}` : "#/campaign/sourcing";
   return null;
 }
 

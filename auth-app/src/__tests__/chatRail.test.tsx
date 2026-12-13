@@ -310,11 +310,12 @@ describe("controls that are shown work", () => {
     expect(read("candidates.css")).toContain(".cb-v:disabled:not(.is-on) { opacity: 0.4; }");
   });
   it("Score the rest says it began, shows it is reading, and reads the list again until it is done", () => {
-    const page = read("SourcedPage.tsx");
-    expect(page).toContain("Reading ${r.people}");
-    expect(page).toContain("setReload((n) => n + 1);\n    }, 4000)");
-    expect(page).toContain('toast("Couldn\'t start reading them. Try again.", "error")');
-    expect(page).toContain("scoring={scoring || reading}");
+    const run = read("sourcingSection/hooks/useSearchRun.ts");
+    expect(run).toContain("Reading ${r.people}");
+    expect(run).toContain('scoring: running?.kind === "rescore"');
+    expect(run).toMatch(/window\.setInterval\(\(\) => \{\s*changed\.current\(\);/);
+    expect(run).toContain('toast("Couldn\'t start reading them. Try again.", "error")');
+    expect(read("sourcingSection/SourcingPage.tsx")).toContain('{search.scoring ? "Scoring…"');
   });
 });
 

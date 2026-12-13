@@ -11,7 +11,7 @@ export type UndoNote = { text: string; toPipeline: boolean };
 export function undoNote(was: Verdict | undefined): UndoNote {
   return was === "rejected"
     ? { text: "A rejection can't be taken back from here. Shortlist them to bring them back.", toPipeline: false }
-    : { text: "Take them off the shortlist from the campaign's Sourced list or its pipeline.", toPipeline: true };
+    : { text: "Take them off the shortlist from the campaign's Sourcing page or its pipeline.", toPipeline: true };
 }
 
 /** What a shortlist taken back says: done, or why the person stayed (already contacted: rejecting them still works). */
