@@ -17,17 +17,16 @@ describe("the tab title", () => {
     expect(pageTitle({ route: "support" })).toBe("Support · SuperHyre");
   });
 
-  it("names every Settings section, and the analytics pages by what they are called in the sidebar", () => {
+  it("names every Settings section, and Analytics by what it is called in the sidebar", () => {
     expect(pageTitle({ route: "teams" })).toBe("Teams · SuperHyre");
     expect(pageTitle({ route: "settings", section: "connections" })).toBe("Connections · Settings · SuperHyre");
     expect(pageTitle({ route: "settings", section: null })).toBe("Profile · Settings · SuperHyre");
-    expect(pageTitle({ route: "analytics-overview" })).toBe("Overview · Analytics · SuperHyre");
-    expect(pageTitle({ route: "analytics-campaigns" })).toBe("Campaigns · Analytics · SuperHyre");
-    expect(pageTitle({ route: "analytics-pipeline" })).toBe("Pipeline · Analytics · SuperHyre");
-    expect(pageTitle({ route: "analytics-outreach" })).toBe("Outreach · Analytics · SuperHyre");
-    // The people page is "Recruiters" to a team lead and "My work" to someone on their own, in the tab as in the sidebar.
+    // One page now, so the tab says just "Analytics".
+    expect(pageTitle({ route: "analytics-overview" })).toBe("Analytics · SuperHyre");
+    expect(pageTitle({ route: "analytics-campaigns" })).toBe("Campaigns analytics · SuperHyre");
     expect(pageTitle({ route: "analytics-recruiters" })).toBe("Recruiters · Analytics · SuperHyre");
-    expect(pageTitle({ route: "analytics-recruiters", mine: true })).toBe("My work · Analytics · SuperHyre");
+    expect(pageTitle({ route: "analytics-person", detail: "Meera Nair" })).toBe("Meera Nair · Recruiters · Analytics · SuperHyre");
+    expect(pageTitle({ route: "analytics-person", mine: true })).toBe("My work · Analytics · SuperHyre");
   });
 
   it("leads a campaign's own page with its name, and a working page with the page and then whose it is", () => {

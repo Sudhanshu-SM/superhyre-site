@@ -35,7 +35,11 @@ export type AutoSearchView = {
 };
 
 /** The ranges the server holds the numbers to (shared/auto-search.ts). */
-export const AUTO_LIMITS = { keepReady: [3, 100], dayMax: [1, 30] } as const;
+export const AUTO_LIMITS = { keepReady: [3, 100], dayMax: [1, 200] } as const;
+/** "No limit" a day: the server's top of the range (shared AUTO_SEARCH.noDayMax). Only the monthly ceiling holds it then. */
+export const NO_DAY_MAX = 1000;
+/** The most automated search buys in a month, whatever the daily setting (shared DAILY_SEARCH.monthlyProfiles). */
+export const MONTHLY_PROFILES = 3000;
 
 const path = (id: string) => `/v1/campaigns/${id}/auto-search`;
 export const readAutoSearch = (campaignId: string) => api<AutoSearchView>("GET", path(campaignId));

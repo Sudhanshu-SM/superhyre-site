@@ -18,7 +18,7 @@ const { server, follows, connections } = vi.hoisted(() => ({
   connections: { reloaded: 0 },
 }));
 
-vi.mock("../api/agent", () => ({
+vi.mock("../api/agent", () => ({ onDecision: () => () => {},
   agentApi: {
     conversation: async (id: string) => ({
       conversation: { id, title: "t", campaignId: null, focusCampaignId: null, createdAt: "2026-10-15T10:00:00Z", updatedAt: "2026-10-15T10:00:00Z" },

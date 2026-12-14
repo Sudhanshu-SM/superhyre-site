@@ -1,5 +1,5 @@
-/* Analytics: Overview, Recruiters, Outreach, Pipeline, Campaigns share one template (title, line, filter bar,
-   figures, one chart, then a table or list). The dormant Usage page keeps its own rules at the bottom of this file. */
+/* Analytics: one page (title, line, filter bar, figures, one chart, then a table). The dormant Usage page's rules
+   are the older ones at the top of this file. */
 
 .an-head { margin-bottom: 24px; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
 .an-head .con-lede { margin-bottom: 0; }
@@ -89,12 +89,11 @@
 }
 
 /* ══ the dashboard ═══════════════════════════════════════════════════════════
-   Overview, Recruiters, Outreach, Pipeline and Campaigns share one plain template: a title, one factual line, a
-   slim row of filters, three figures in one card, then one chart and one short table (or the one table the page's
-   first question needs). Cards are content-sized with 24 px of padding and 24 px between them; a page is shorter
+   One plain template: a title, one factual line, a slim row of filters, three figures in one card, then one chart
+   and one short table. Cards are content-sized with 24 px of padding and 24 px between them; a page is shorter
    than a laptop window and, when it is not, it scrolls in the main column and nothing is cut.
    Only tokens are used, so the light and the dark theme are one stylesheet. Every mark is a warm neutral; brand
-   orange is used once on a page, for the thing that matters (the hired step, the hires column, the hired bar).
+   orange is used once on the page, for the thing that matters (the hired step).
    A card has two text sizes: its title (14) and everything else (13); a figure is 28. */
 
 /* The page scrolls in the main column, like Campaigns and Contacts do; the console locks its frame to the window
@@ -104,7 +103,7 @@
   .con-main:has(> .an-page) { min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
 }
 
-.con-page.an-page, .anm, .and {
+.con-page.an-page, .anm {
   --an-card: var(--nav-surface);
   --an-edge: color-mix(in srgb, var(--nav-edge-panel) 60%, var(--an-card));
   --an-grid: var(--hairline);
@@ -116,14 +115,13 @@
 
 .an-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .an-muted { color: var(--ink-2); }
-.an-accent { color: var(--accent-text); font-weight: 600; }
 .an-cut { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .an-link {
-  all: unset; cursor: pointer; border-radius: 4px; white-space: nowrap;
+  all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px;
+  cursor: pointer; white-space: nowrap; border: 1px solid var(--an-edge); border-radius: 8px; background: var(--an-card);
   font: var(--type-body-sm); letter-spacing: var(--track-body-sm); color: var(--ink-2);
-  text-decoration: underline; text-decoration-color: var(--an-edge); text-underline-offset: 3px;
 }
-.an-link:hover { color: var(--ink); text-decoration-color: var(--ink-2); }
+.an-link:hover { color: var(--ink); background: var(--sub); }
 .an-link:focus-visible { outline: 2px solid var(--accent-fill); outline-offset: 2px; }
 
 /* ── header: the title and one factual line ── */
@@ -136,10 +134,13 @@
 .an-tool-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .an-tool-row + .an-tool-row { margin-top: 8px; }
 .an-clear {
-  height: 32px; padding: 0 8px; border: 0; background: none; cursor: pointer; border-radius: 8px;
-  font: var(--type-body-sm); letter-spacing: var(--track-body-sm); color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px;
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 10px; cursor: pointer;
+  border: 1px solid var(--an-edge); border-radius: 10px; background: var(--an-card);
+  font: var(--type-body-sm); letter-spacing: var(--track-body-sm); color: var(--ink-2);
+  transition: color 120ms var(--ease-out), background-color 120ms var(--ease-out);
 }
-.an-clear:hover { color: var(--ink); }
+.an-clear svg { flex: none; }
+.an-clear:hover { color: var(--ink); background: var(--sub); }
 .an-clear:focus-visible { outline: 2px solid var(--accent-fill); outline-offset: 1px; }
 
 /* The active button's fill is a mark that slides to the next one (switchMotion.css: .sw-ind); until it is measured
@@ -157,8 +158,6 @@
 .an-seg button:hover { color: var(--ink); }
 .an-seg button[aria-pressed="true"] { background: var(--an-plane); color: var(--ink); }
 .an-seg button:focus-visible { outline: 2px solid var(--accent-fill); outline-offset: 1px; }
-.an-seg-n { margin-left: 6px; color: var(--ink-3); font-variant-numeric: tabular-nums; transition: color 180ms var(--ease-out); }
-.an-seg button[aria-pressed="true"] .an-seg-n { color: var(--ink-2); }
 
 .an-sel {
   display: inline-flex; align-items: center; gap: 6px; height: 32px; min-width: 0; padding: 0 4px 0 10px;
@@ -178,7 +177,7 @@
 .an-body { transition: opacity 0.15s ease; }
 .an-body.is-busy { opacity: 0.55; }
 @media (prefers-reduced-motion: reduce) {
-  .an-seg button, .an-seg-n, .an-body { transition: none; }
+  .an-seg button, .an-body { transition: none; }
 }
 
 /* ── three figures in one card ── */
@@ -203,10 +202,6 @@
 .an-dash { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--an-gap); align-items: stretch; }
 .an-dash > * { min-width: 0; }
 .an-dash.is-overview { grid-template-areas: "fn fn fn fn fn fn fn wk wk wk wk wk"; }
-.an-dash.is-outreach { grid-template-areas: "tc tc tc tc bc bc bc bc bc bc bc bc"; }
-.an-chan { margin: 0 0 var(--an-gap); }
-.an-dash.is-pipeline { grid-template-areas: "ln ln ln ln ln ln wl wl wl wl wl wl"; }
-.an-dash.is-single { grid-template-areas: "pp pp pp pp pp pp pp pp pp pp pp pp"; }
 
 .an-card {
   min-width: 0; display: flex; flex-direction: column; padding: 24px;
@@ -222,11 +217,8 @@
 .an-card-f { flex: none; margin: 16px 0 0; font: var(--type-body-sm); letter-spacing: var(--track-body-sm); color: var(--ink-2); }
 .an-card.is-ghost { padding: 16px 24px; justify-content: center; }
 .an-card.is-ghost .gh { flex: 1 1 auto; min-height: 0; }
-.an-more { margin: 12px 0 0; }
-.an-more:empty { display: none; }
-.an-retry { margin: 16px 0 0; }
 
-/* ── the banner of a page with nothing to measure yet ── */
+/* ── the banner of the page with nothing to measure yet ── */
 .an-banner, .an-banner.es {
   display: flex; align-items: center; justify-content: flex-start; justify-items: start; gap: 20px; text-align: left; margin: 0 0 var(--an-gap); padding: 16px 24px;
   background: var(--an-card); border: 1px solid var(--an-edge); border-radius: 16px;
@@ -252,20 +244,13 @@
 .an-tbl tbody tr:hover > * { background: var(--nav-hover); }
 .an-tbl tbody tr.is-open { cursor: pointer; }
 .an-tbl tfoot th, .an-tbl tfoot td { border-top: 1px solid var(--an-edge); border-bottom: 0; font-weight: 500; }
-.an-tbl a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--an-edge); text-underline-offset: 3px; }
+.an-tbl a { color: var(--ink); text-decoration: none; }
 .an-tbl a:hover { text-decoration-color: var(--ink-2); }
 .an-tbl a:focus-visible { outline: 2px solid var(--accent-fill); outline-offset: 2px; border-radius: 3px; }
 .an-tbl thead th button { all: unset; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font: inherit; color: inherit; border-radius: 4px; }
 .an-tbl thead th button:hover { color: var(--ink); }
 .an-tbl thead th button:focus-visible { outline: 2px solid var(--accent-fill); outline-offset: 2px; }
 .an-tbl thead th[aria-sort="ascending"], .an-tbl thead th[aria-sort="descending"] { color: var(--ink); }
-.an-name { all: unset; display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; cursor: pointer; font: inherit; color: var(--ink); border-radius: 4px; }
-.an-name:hover { text-decoration: underline; text-underline-offset: 3px; }
-.an-name:focus-visible { outline: 2px solid var(--accent-fill); outline-offset: 2px; }
-.an-two { display: grid; min-width: 0; }
-.an-prog { display: grid; gap: 6px; min-width: 9rem; }
-.an-thin { display: block; height: 4px; border-radius: 2px; background: var(--an-plane); overflow: hidden; }
-.an-thin i { display: block; height: 100%; border-radius: 2px; background: var(--accent-fill); }
 
 /* ── the one chart ── */
 .anc-hb { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -283,16 +268,11 @@
 .anc-hb.is-stack .anc-hb-track { grid-column: 1 / -1; grid-row: 2; }
 .anc-hb.is-stack .anc-hb-n { min-width: 0; }
 
-/* ── Worth a look, facts, definitions ── */
+/* ── Worth a look ── */
 .an-look { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font: var(--type-body-sm); letter-spacing: var(--track-body-sm); }
-.an-look a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--an-edge); text-underline-offset: 3px; }
+.an-look a { color: var(--ink); text-decoration: none; }
 .an-look a:hover { text-decoration-color: var(--ink-2); }
 .an-look a:focus-visible { outline: 2px solid var(--accent-fill); outline-offset: 2px; border-radius: 3px; }
-.an-facts { margin: 0; display: grid; }
-.an-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 8px 0; border-bottom: 1px solid var(--an-grid); font: var(--type-body-sm); letter-spacing: var(--track-body-sm); }
-.an-facts > div:last-child { border-bottom: 0; }
-.an-facts dt { color: var(--ink-2); }
-.an-facts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
 
 /* ── the window of a full list, and Details ── */
 .anm { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; color: var(--ink); }
@@ -315,26 +295,6 @@
 .anm-sec p { margin: 0; font: var(--type-body-sm); letter-spacing: var(--track-body-sm); color: var(--ink-2); }
 .anm-sec h3 { margin: 0 0 4px; font: 600 13px/20px var(--ui); color: var(--ink); }
 .anm-defs { margin: 0; padding: 0 0 0 18px; display: grid; gap: 8px; font: var(--type-body-sm); letter-spacing: var(--track-body-sm); color: var(--ink-2); }
-
-/* ── the drawer for one person ── */
-.and { position: fixed; inset: 0; z-index: var(--z-sheet, 60); }
-.and-scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--ink) 30%, transparent); }
-.and-panel {
-  position: absolute; top: 0; right: 0; bottom: 0; width: min(440px, 100%); display: flex; flex-direction: column; outline: none;
-  background: var(--an-card); border-left: 1px solid var(--an-edge); box-shadow: var(--shadow-modal);
-}
-.and-head { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 24px 24px 16px; }
-.and-head h2 { margin: 0; font: 600 14px/20px var(--ui); color: var(--ink); overflow-wrap: anywhere; }
-.and-head p { margin: 2px 0 0; font: var(--type-body-sm); letter-spacing: var(--track-body-sm); color: var(--ink-2); }
-.and-x { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); cursor: pointer; }
-.and-x:hover { background: var(--nav-hover); color: var(--ink); }
-.and-x:focus-visible { outline: 2px solid var(--accent-fill); outline-offset: 1px; }
-.and-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 24px 24px; }
-.and-sec { padding: 16px 0 0; }
-.and-sec p { margin: 0; font: var(--type-body-sm); letter-spacing: var(--track-body-sm); color: var(--ink-2); }
-.and-sec h3 { margin: 0 0 4px; font: 600 13px/20px var(--ui); color: var(--ink); }
-.and-body .an-scroll { margin: 0; padding: 0; }
-.and-body .an-tbl th:first-child, .and-body .an-tbl td:first-child { max-width: 9rem; }
 
 /* ── narrower ── */
 @media (max-width: 1100px) {

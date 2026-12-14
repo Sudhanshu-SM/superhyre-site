@@ -43,7 +43,7 @@ describe("who has everyone's calls", () => {
   });
 
   it("is an entry in quick find for those three, and for a recruiter only the campaign's own", () => {
-    // Calls became Outreach; the Analytics page of that name is "Outreach results" in the sidebar and in quick find.
+    // Calls became Outreach (the Analytics page that was "Outreach results" is gone).
     const calls = (s: Standing) => buildEntries("Senior Backend", s).filter((e) => e.label === "Outreach").map((e) => `${e.group}:${e.id}`);
     expect(calls("owner")).toEqual(["Navigate:calls", "Senior Backend:campaign-calls"]);
     expect(calls("admin")).toEqual(["Navigate:calls", "Senior Backend:campaign-calls"]);
@@ -83,7 +83,7 @@ describe("a link to everyone's calls, for a recruiter", () => {
     // The top-level page itself draws nothing, and reads nothing, for a recruiter.
     const page = src("OutreachPage.tsx");
     expect(page).toContain('if (!can(standing, "calls.all")) return null;');
-    expect(page.indexOf('if (!can(standing, "calls.all")) return null;')).toBeLessThan(page.indexOf("<OutreachList standing={standing} onSummary={setCounts} onAgent={onAgent} />"));
+    expect(page.indexOf('if (!can(standing, "calls.all")) return null;')).toBeLessThan(page.indexOf("<OutreachList standing={standing} onAgent={onAgent} />"));
   });
 
   it("is a page of its own with a name in the tab: Outreach, then the campaign", () => {

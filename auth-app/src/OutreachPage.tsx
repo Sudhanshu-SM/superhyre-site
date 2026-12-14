@@ -1,4 +1,4 @@
-import { ArrowRight, CaretRight, MagnifyingGlass, PaperPlaneTilt, PhoneCall, X } from "@phosphor-icons/react";
+import { ArrowDown, CaretRight, MagnifyingGlass, PaperPlaneTilt, PhoneCall, X } from "@phosphor-icons/react";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { ActivityFilters, ActivityRow, Channel } from "./api/outreachActivity";
@@ -42,7 +42,8 @@ import type { LogCallForm, PersonPick } from "./logCallView";
 import { useToast } from "./toast";
 import { Dialog, LoadFailed } from "./ui";
 import { SwitchPane, useHeldView, useSlide } from "./switchMotion";
-import { activityKey, activitySettled, useOutreachActivity, visibleActivity } from "./useOutreachActivity";
+import { activityKey, activitySettled, FIRST_ROWS, MAX_ROWS, useOutreachActivity, visibleActivity } from "./useOutreachActivity";
+import { Loader } from "./components/Loader";
 import "./calls.css";
 import "./outreachActivity.css";
 
@@ -151,6 +152,15 @@ export type ToolbarProps = {
 /** Search, status, dates and (for an owner or admin) person; and the pager, when the list has more than a page. */
 export function OutreachToolbar(p: ToolbarProps) {
   const bar = useStuckBar<HTMLDivElement>();
+  /* Where the bar ends when it is pinned: an open campaign's header pins just under it (outreachActivity.css). */
+  useEffect(() => {
+    const el = bar.current;
+    const page = el?.parentElement;
+    if (!el || !page || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => page.style.setProperty("--ko-bar-h", `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [bar]);
   return (
     <div ref={bar} className="kl-bar" role="search">
       <label className="kl-search">
@@ -201,10 +211,12 @@ export function OutreachToolbar(p: ToolbarProps) {
 }
 
 /** The channel switch: All, Email, WhatsApp, Calls, each with how many the filters leave. */
-export function ChannelSwitch({ value, onChange, counts }: {
+export function ChannelSwitch({ value, onChange, counts, campaigns }: {
   value: ChannelTab;
   onChange: (v: ChannelTab) => void;
   counts: Parameters<typeof tabCount>[1] | null;
+  /** How many campaigns the list holds: the line under All. */
+  campaigns?: number | null;
 }) {
   // A radio group's own keys: Left and Right move the choice (and focus) one step, around.
   const step = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -233,11 +245,51 @@ export function ChannelSwitch({ value, onChange, counts }: {
           className={value === t.value ? "is-on" : ""}
           onClick={() => onChange(t.value)}
         >
-          {t.value !== "" && <ChannelMark channel={t.value as Channel} />}
-          <span>{t.label}</span>
-          {counts && <span className="ko-switch-n kl-num">{tabCount(t.value, counts).toLocaleString("en-IN")}</span>}
+          <span className="ko-tile-top">
+            {t.value !== "" && <ChannelMark channel={t.value as Channel} />}
+            <span>{t.label}</span>
+          </span>
+          <span className="ko-switch-n kl-num">{counts ? tabCount(t.value, counts).toLocaleString("en-IN") : "–"}</span>
+          <span className="ko-tile-sub">{counts ? tileLine(t.value, counts, campaigns ?? null) : ""}</span>
         </button>
       ))}
+    </div>
+  );
+}
+
+const CAMPAIGNS_AT_ONCE = 100;
+
+/** The figure under a channel's number: how many campaigns for All, how many answered for Calls. */
+function tileLine(tab: ChannelTab, c: Parameters<typeof tabCount>[1], campaigns: number | null): string {
+  if (tab === "" && campaigns) return `in ${campaigns.toLocaleString("en-IN")} ${campaigns === 1 ? "campaign" : "campaigns"}`;
+  if (tab === "call" && c.call > 0) return `${c.callsConnected.toLocaleString("en-IN")} answered, ${Math.round((c.callsConnected / c.call) * 100)}%`;
+  return "";
+}
+
+/** Reads a campaign's next lines when the end of the ones on screen comes near (well before it is in view). */
+function MoreRows({ onMore, active }: { onMore: () => void; active: boolean }) {
+  const el = useRef<HTMLDivElement>(null);
+  const call = useRef(onMore);
+  call.current = onMore;
+  useEffect(() => {
+    const node = el.current;
+    if (!node || !active || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) call.current(); }, { rootMargin: "600px 0px" });
+    io.observe(node);
+    return () => io.disconnect();
+  }, [active]);
+  return <div ref={el} className="ko-more-at" aria-hidden="true" />;
+}
+
+/** The columns of a campaign's lines, named once above them. */
+function ColumnNames({ showBy }: { showBy: boolean }) {
+  return (
+    <div className="ko-cols" aria-hidden="true">
+      <span />
+      <span>{showBy ? "Person and who reached out" : "Person"}</span>
+      <span>Status</span>
+      <span className="is-end">Length</span>
+      <span className="is-end">When</span>
     </div>
   );
 }
@@ -464,14 +516,17 @@ function OutreachList({ campaignId, campaignName, standing, onSummary, onAgent }
   const [paged, setPaged] = useState<{ key: string; offset: number }>({ key: viewKey, offset: start.offset });
   const wanted = paged.key === viewKey ? paged.offset : 0;
   /* As many lines (or campaigns) as fit under the list's top; a remembered offset lands on the page that holds its first row. */
-  const autoSize = usePageSize(flat ? 59 : 80, { fallback: start.size, rowSelector: flat ? ".kl-row" : undefined, gap: 1, reserve: 40 + PAGER_FOOT });
+  const fitted = usePageSize(flat ? 59 : 80, { fallback: start.size, rowSelector: flat ? ".kl-row" : undefined, gap: 1, reserve: 40 + PAGER_FOOT });
+  /* The list scrolls rather than pages: up to a hundred campaigns at once, each one's lines read as they come into view. */
+  const autoSize = flat ? fitted : CAMPAIGNS_AT_ONCE;
   /* The size the window fits is "Auto"; the person may choose a fixed one that suits how many there are (25 to 1,000). */
   const [knownTotal, setKnownTotal] = useState<number | null>(null);
   const { size, picker } = usePageSizeChoice("outreach", autoSize, knownTotal);
-  const data = useOutreachActivity({ campaignId, filters, open: openSet, offset: flat ? wanted : 0, pageSize: size });
+  /* Lines are read as the list scrolls (useOutreachActivity: FIRST_ROWS, then MORE_ROWS), so a campaign's own page has no
+     pages; the top-level list still pages its campaigns. */
+  const data = useOutreachActivity({ campaignId, filters, open: openSet, offset: 0, pageSize: MAX_ROWS });
   const liveGroups = useMemo(() => data.groups.filter((g) => g.count > 0), [data.groups]);
-  const ownTotal = flat && data.phase === "ready" ? data.groups[0]?.count ?? 0 : null;
-  const listTotal = flat ? ownTotal : data.phase === "ready" ? liveGroups.length : null;
+  const listTotal = flat ? null : data.phase === "ready" ? liveGroups.length : null;
   useEffect(() => { if (listTotal !== null) setKnownTotal(listTotal); }, [listTotal]);
   /* A remembered page is held inside the list only once the list's total is known: before that it is left exactly as it was. */
   const { offset, fix } = settledOffset(wanted, listTotal, size);
@@ -531,7 +586,7 @@ function OutreachList({ campaignId, campaignName, standing, onSummary, onAgent }
   /* A line opened from the "view all" dialog: where the dialog was, so closing the sheet brings it back there. */
   const [back, setBack] = useState<{ group: ModalGroup; q: string; id: string } | null>(null);
   const view = useRef<{ q: string }>({ q: "" });
-  const rows = useMemo(() => visibleActivity(v.data, shownSet, flat, flat ? undefined : GROUP_ROWS), [v.data, shownSet, flat]);
+  const rows = useMemo(() => visibleActivity(v.data, shownSet, flat), [v.data, shownSet, flat]);
 
   const list = useRef<HTMLDivElement>(null);
   const focusRow = useCallback((id: string) => {
@@ -642,7 +697,7 @@ function OutreachList({ campaignId, campaignName, standing, onSummary, onAgent }
   return (
     <>
       {(v.data.phase !== "ready" || !nothingAtAll || v.narrowed) && (
-        <ChannelSwitch value={tab} onChange={pickTab} counts={v.data.phase === "ready" ? v.data.channels : null} />
+        <ChannelSwitch value={tab} onChange={pickTab} counts={v.data.phase === "ready" ? v.data.channels : null} campaigns={flat ? null : heldGroups.length} />
       )}
 
       {(v.data.phase !== "ready" || v.data.channels.all > 0 || v.narrowed) && (
@@ -702,9 +757,15 @@ function OutreachList({ campaignId, campaignName, standing, onSummary, onAgent }
                   {/* What is on no campaign comes last whatever its date, so it takes the divider without a word. */}
                   {newBand && <li className="kl-band" role="presentation">{g.campaign && <span>{BAND_LABEL[band]}</span>}</li>}
                   <li className={`kl-group${isOpen ? " is-open" : ""}`}>
+                    <div className="ko-gtop">
                     {!flat && (
                       <h2 className="kl-ghead">
-                        <button type="button" className="kl-gbtn" aria-expanded={isOpen} aria-controls={`ko-g-${key}`} onClick={() => toggle(key)}>
+                        <button type="button" className="kl-gbtn" aria-expanded={isOpen} aria-controls={`ko-g-${key}`} onClick={(e) => {
+                          // Closed from its pinned header far down its lines: the campaign comes back into view.
+                          const card = e.currentTarget.closest("li");
+                          toggle(key);
+                          if (isOpen && card) window.requestAnimationFrame(() => { if (card.getBoundingClientRect().top < 0) card.scrollIntoView({ block: "start" }); });
+                        }}>
                           <span className="kl-gchip" aria-hidden="true">
                             {g.campaign ? campaignInitials(g.campaign.name) : <PaperPlaneTilt size={16} weight="bold" />}
                           </span>
@@ -720,6 +781,8 @@ function OutreachList({ campaignId, campaignName, standing, onSummary, onAgent }
                         </button>
                       </h2>
                     )}
+                    {isOpen && rowsOf && rowsOf.items.length > 0 && <ColumnNames showBy={everyone} />}
+                    </div>
                     {isOpen && (
                       <div id={`ko-g-${key}`} className="kl-gbody">
                         {!rowsOf || (rowsOf.phase === "loading" && rowsOf.items.length === 0) ? (
@@ -731,26 +794,35 @@ function OutreachList({ campaignId, campaignName, standing, onSummary, onAgent }
                         ) : (
                           <>
                             <ul className="kl-rows">
-                              {(flat ? rowsOf.items : rowsOf.items.slice(0, GROUP_ROWS)).map((r) => (
+                              {rowsOf.items.map((r) => (
                                 <li key={r.id}>
                                   <OutreachLine r={r} on={r.id === openRow?.id} showBy={everyone} hit={v.hit} onOpen={(row) => { setBack(null); setOpenRow(row); }} />
                                 </li>
                               ))}
                             </ul>
-                            {!flat && g.count > GROUP_ROWS && (
-                              <div className="kl-gfoot">
-                                <span className="kl-gfoot-note">Latest {GROUP_ROWS} shown</span>
-                                <button
-                                  type="button"
-                                  className="kl-all"
-                                  onClick={() => setAll({ id: key, name: g.campaign?.name ?? "Not on a campaign", client: g.campaign?.client ?? null, count: g.count })}
-                                  aria-haspopup="dialog"
-                                >
-                                  View all {g.count}
-                                  <ArrowRight size={14} weight="bold" aria-hidden="true" />
-                                </button>
-                              </div>
-                            )}
+                            {(() => {
+                              const total = rowsOf.total ?? g.count;
+                              const left = rowsOf.items.length < Math.min(total, MAX_ROWS);
+                              return (
+                                <>
+                                  <MoreRows active={left && !rowsOf.growing} onMore={() => data.more(key)} />
+                                  {(left || total > FIRST_ROWS) && (
+                                    <div className="kl-gfoot ko-gfoot" aria-live="polite">
+                                      <span className="kl-gfoot-note">
+                                        {rowsOf.growing ? <><Loader size="sm" tone="inherit" /> Loading more</> : left
+                                          ? `${rowsOf.items.length.toLocaleString("en-IN")} of ${total.toLocaleString("en-IN")} shown, more as you scroll`
+                                          : `All ${total.toLocaleString("en-IN")} shown`}
+                                      </span>
+                                      {left && !rowsOf.growing && (
+                                        <button type="button" className="kl-btn" onClick={() => data.more(key)}>
+                                          <ArrowDown size={14} aria-hidden="true" /> Show more
+                                        </button>
+                                      )}
+                                    </div>
+                                  )}
+                                </>
+                              );
+                            })()}
                           </>
                         )}
                       </div>
@@ -806,14 +878,12 @@ function OutreachList({ campaignId, campaignName, standing, onSummary, onAgent }
 
 /* ═════════════════════════ the pages ═════════════════════════ */
 
-/** The title and one plain muted line of figures: "412 emails, 31 WhatsApp chats, 96 calls, 38% of calls answered". */
-export function OutreachHead({ counts }: { counts?: Summary | null }) {
-  const line = counts ? summaryLine(counts) : "";
+/** The title. The figures are the channel tiles under it (ChannelSwitch), each one a number and a way in. */
+export function OutreachHead() {
   return (
     <header className="kl-head">
       <div className="kl-head-t">
         <h1 className="kl-h1">Outreach</h1>
-        <p className="kl-lede">{line || "Emails, WhatsApp chats and calls, by campaign."}</p>
       </div>
     </header>
   );
@@ -826,12 +896,11 @@ export function OutreachHead({ counts }: { counts?: Summary | null }) {
  */
 export function OutreachPage({ onAgent }: { onAgent?: (prompt: string) => void }) {
   const standing = standingOf(useSession());
-  const [counts, setCounts] = useState<Summary | null>(null);
   if (!can(standing, "calls.all")) return null;
   return (
     <div className="kl ko">
-      <OutreachHead counts={counts} />
-      <OutreachList standing={standing} onSummary={setCounts} onAgent={onAgent} />
+      <OutreachHead />
+      <OutreachList standing={standing} onAgent={onAgent} />
     </div>
   );
 }

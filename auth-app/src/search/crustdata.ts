@@ -341,6 +341,11 @@ export function toCrustdataQuery(values: Values, opts: QueryOptions = {}): Crust
     { field: "basic_profile.headline", type: "(.)", value: k },
     { field: "basic_profile.summary", type: "(.)", value: k },
   ])!)));
+  // Words to leave out: none of them in the headline or the summary (the server also checks titles and skills on each profile).
+  push(all(list(v.excludeKeywords).flatMap((k) => [
+    { field: "basic_profile.headline", type: "(!)", value: k },
+    { field: "basic_profile.summary", type: "(!)", value: k },
+  ])));
 
   /* Location */
   const cities = list(v.cities);
@@ -400,6 +405,12 @@ export function toCrustdataQuery(values: Values, opts: QueryOptions = {}): Crust
   if (past.length) push({ field: `${P}.past.company_name`, type: "in", value: past });
   const excludeCo = list(v.excludeCo);
   if (excludeCo.length) push({ field: `${P}.current.company_name`, type: "not_in", value: excludeCo });
+  // Companies to leave out for anyone who ever worked there: not there now, and not there before.
+  const excludePastCo = list(v.excludePastCo);
+  if (excludePastCo.length) {
+    push({ field: `${P}.current.company_name`, type: "not_in", value: excludePastCo });
+    push({ field: `${P}.past.company_name`, type: "not_in", value: excludePastCo });
+  }
   // Titles and industries to leave out: what someone is now, never their past.
   const excludeTitles = list(v.excludeTitles);
   if (excludeTitles.length) push(all(excludeTitles.map((t) => ({ field: `${P}.current.title`, type: "(!)", value: t }))));
@@ -542,7 +553,7 @@ export const FILTER_KIND: Record<string, Kind> = {
   years: "direct", currentRole: "direct", tenure: "derived", recentMove: "direct",
   must: "direct", nice: "derived", exclude: "direct", skillMatch: "direct", inRole: "derived",
   exactTitles: "unsupported", excludeTitles: "direct", excludePlaces: "unsupported", excludeIndustry: "direct", verifiedEmail: "unsupported",
-  current: "direct", past: "direct", excludeCo: "direct", size: "direct", stage: "derived", industry: "direct", model: "direct", type: "direct",
+  current: "direct", past: "direct", excludeCo: "direct", excludePastCo: "direct", excludeKeywords: "direct", size: "direct", stage: "derived", industry: "direct", model: "direct", type: "direct",
   degree: "direct", field: "direct", tier: "direct", schools: "direct", gradYear: "derived",
   ctc: "own", expected: "own", notice: "own",
   openToWork: "direct", likelihood: "derived", active: "direct",

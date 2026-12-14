@@ -84,14 +84,14 @@ describe("the loader for a whole page", () => {
     expect(page).toMatch(/HANDOVER_MS/);
   });
 
-  it("is what the console shows while a page's file arrives and what the Sourced page shows while its people are read", () => {
+  it("is what the console shows while a page's file arrives; the Sourcing page shows shimmer cards while its people are read", () => {
     expect(src("consolePages.tsx")).toMatch(/export function PageFallback\(\): JSX\.Element \{\s*return <PageLoader \/>;/);
-    const sourced = src("SourcedPage.tsx");
-    expect(sourced).toMatch(/if \(LIVE && state === "loading" && !set\) return <PageLoader label="Reading the people found" \/>;/);
-    // The early return comes after every hook, never between two of them.
-    const before = sourced.slice(0, sourced.indexOf("return <PageLoader"));
-    const after = sourced.slice(sourced.indexOf("return <PageLoader"));
-    expect(after).not.toMatch(/\buse(State|Effect|Callback|Memo|Ref)\(/);
-    expect(before).toMatch(/useEffect\(/);
+    const sourcing = src("sourcingSection/SourcingPage.tsx");
+    expect(sourcing).toContain('const firstRead = found.state === "loading" && !found.set;');
+    expect(sourcing).toMatch(/firstRead \? \(\s*<SkeletonList count=\{5\} label="Reading the people found" \/>/);
+    // The header's total shimmers while it is read (the people-found control, 13 Dec 2026).
+    expect(src("sourcingSection/components/controls/FoundControl.tsx")).toContain('aria-label="Reading the people found"');
+    // The page and its bar stay while the people are read: no early return between hooks.
+    expect(sourcing).not.toMatch(/if \([^)]*\) return </);
   });
 });

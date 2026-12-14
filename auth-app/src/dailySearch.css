@@ -27,7 +27,7 @@
   display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 0 12px; height: 38px;
   border: 1px solid #e6dfd8; border-radius: 10px; background: #fff; color: var(--ink-3);
 }
-.ds-find:focus-within { border-color: rgba(234, 90, 30, 0.5); box-shadow: 0 0 0 3px rgba(234, 90, 30, 0.1); }
+.ds-find:focus-within { border-color: rgba(217, 80, 26, 0.5); box-shadow: 0 0 0 3px rgba(217, 80, 26, 0.1); }
 .ds-find input {
   flex: 1; min-width: 0; border: 0; outline: none; background: none; font: var(--type-body); letter-spacing: var(--track-body); color: var(--ink);
 }

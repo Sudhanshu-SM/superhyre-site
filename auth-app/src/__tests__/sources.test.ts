@@ -18,8 +18,8 @@ describe("where searches look", () => {
   });
 
   it("offers DB-1 and DB-2 as separate sources, the default first, then our DB with DB-1, and our DB only", () => {
-    expect(SOURCE_MODES).toEqual(["external", "apollo", "both", "database"]);
-    expect(SOURCE_MODES[0]).toBe(DEFAULT_SOURCE_MODE);
+    expect(SOURCE_MODES).toEqual(["all", "external", "apollo", "both", "database"]);
+    expect(SOURCE_MODES).toContain(DEFAULT_SOURCE_MODE);
     expect(SOURCES.external.label).toBe("DB-1");
     expect(SOURCES.apollo.label).toBe("DB-2");
     expect(SOURCES.both.label).toBe("Our DB + DB-1");

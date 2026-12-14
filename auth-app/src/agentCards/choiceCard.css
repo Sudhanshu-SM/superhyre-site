@@ -23,7 +23,7 @@
   transition: border-color var(--t), box-shadow var(--t);
 }
 .ch-input::placeholder { color: var(--ink-3); }
-.ch-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(234, 90, 30, 0.15); }
+.ch-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(217, 80, 26, 0.15); }
 .ch-input:disabled { background: var(--sub); color: var(--ink-2); }
 
 .ch-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }

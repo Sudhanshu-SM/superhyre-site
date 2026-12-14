@@ -1,7 +1,8 @@
 import type { AutoSearchSettings, AutoSearchStatus } from "./api/autoSearch";
+import type { SceneState } from "./AutoSearchScene";
 
 /**
- * Automated search in words: the mark's hover text, the Sourced page's status line, the header chip's "8 found today", and the
+ * Automated search in words: the mark's hover text, the Sourcing page's status line, the header chip's "8 found today", and the
  * settings' cost line. Pure, so each state is a line in a test (docs/plans/automated-search.md).
  */
 
@@ -82,7 +83,7 @@ export function hoursWords(s: Pick<AutoSearchSettings, "days" | "from" | "to">):
 /** Where a person on the Sourced page came from, for the card's caption: "Found on its own · DB-1". Null for a search a person ran. */
 export function foundWords(row: { foundOnOwn?: boolean; source?: string }): string | null {
   if (!row.foundOnOwn) return null;
-  const where = row.source === "apollo" ? "DB-2" : row.source === "ours" ? "our pool" : row.source === "crustdata" ? "DB-1" : null;
+  const where = row.source === "apollo" ? "DB-2" : row.source === "apify" ? "DB-3" : row.source === "ours" ? "our pool" : row.source === "crustdata" ? "DB-1" : null;
   return where ? `Found on its own · ${where}` : "Found on its own";
 }
 
@@ -127,7 +128,7 @@ export function markLooked(userId: string, campaignId: string, at = Date.now()):
   }
 }
 
-const placeOf = (source: string) => (source === "apollo" ? "DB-2" : source === "ours" ? "our pool" : source === "crustdata" ? "DB-1" : "elsewhere");
+const placeOf = (source: string) => (source === "apollo" ? "DB-2" : source === "apify" ? "DB-3" : source === "ours" ? "our pool" : source === "crustdata" ? "DB-1" : "elsewhere");
 
 /** The Overview's "Found on its own this week" lines, one per place it looked, biggest first; empty when it found nobody. */
 export function foundOnOwnLines(rows: readonly { source: string; found: number; strong: number }[] | undefined): string[] {
@@ -151,4 +152,18 @@ export function shortWords(s: AutoSearchStatus | null | undefined, now: Date = n
   }
   if (s.state === "exhausted") return "Used every search";
   return "Paused";
+}
+
+/**
+ * Which picture automated search's scene plays for a status (the sidebar's and the Sourcing page's). People already waiting come
+ * first: a company list still being made behind them is no reason to say "Getting ready" (owner, 8 Dec). `mapping`: the company
+ * walk is still making its list.
+ */
+export function sceneOf(status: AutoSearchStatus | null | undefined, mapping = false): SceneState {
+  if (!status || status.state === "off") return "off";
+  if (status.state === "searching") return "looking";
+  if (status.state === "paused") return "paused";
+  if (status.state === "resting") return "ready";
+  if (status.state === "exhausted") return "done";
+  return mapping ? "looking" : "waiting";
 }

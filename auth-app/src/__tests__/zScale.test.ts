@@ -46,9 +46,9 @@ describe("the z-index scale", () => {
     expect(t.scrim).toBeLessThan(t.dialog);
   });
 
-  it("puts the person's sheet and drawer on the sheet tier and the ranked-matches panel under them", () => {
+  it("puts the person's sheet on the sheet tier and the ranked-matches panel under it", () => {
+    // (Analytics' drawer for one person went with the Recruiters page, 14 Dec 2026.)
     expect(zOf(".ps", "candidates.css")).toBe(token("--z-sheet"));
-    expect(zOf(".and", "analytics.css")).toBe(token("--z-sheet"));
     expect(zOf(".rm", "candidates.css")).toBe(token("--z-panel"));
   });
 

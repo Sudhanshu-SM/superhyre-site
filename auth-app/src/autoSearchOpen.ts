@@ -4,10 +4,14 @@
  */
 const EVENT = "sh:auto-search";
 
-export type AutoSearchOpen = { campaignId: string; startOn?: boolean };
+/** Where the panel was opened from, so it can open right under that button. Without one it opens beside the sidebar. */
+export type AutoSearchAnchor = { top: number; bottom: number; left: number; right: number };
+export type AutoSearchOpen = { campaignId: string; startOn?: boolean; anchor?: AutoSearchAnchor };
 
-export function openAutoSearch(campaignId: string, startOn = false): void {
-  window.dispatchEvent(new CustomEvent<AutoSearchOpen>(EVENT, { detail: { campaignId, startOn } }));
+export function openAutoSearch(campaignId: string, startOn = false, from?: Element | null): void {
+  const r = from?.getBoundingClientRect();
+  const anchor = r ? { top: r.top, bottom: r.bottom, left: r.left, right: r.right } : undefined;
+  window.dispatchEvent(new CustomEvent<AutoSearchOpen>(EVENT, { detail: { campaignId, startOn, anchor } }));
 }
 
 export function onOpenAutoSearch(handler: (open: AutoSearchOpen) => void): () => void {

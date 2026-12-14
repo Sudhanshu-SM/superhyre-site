@@ -650,8 +650,18 @@ function glanceFor(c: Candidate): Glance {
 }
 
 /** Their photo when the source has one that loads; their initials otherwise. */
-export function Face({ c, size }: { c: Candidate; size: number }) {
-  const [broken, setBroken] = useState(false);
+/** Photos that would not load this session: not asked for again, so a row scrolled back into view (or re-mounted)
+    draws its initials straight away instead of trying, failing and redrawing. */
+const brokenPhotos = new Set<string>();
+
+export function Face({ c, size, eager = false }: {
+  c: Candidate;
+  size: number;
+  /** Load now rather than when scrolled near (lists people scroll through fast: a photo arriving mid-scroll redraws the
+      list under the wheel). Faces are small; a list's worth is cheap. */
+  eager?: boolean;
+}) {
+  const [broken, setBroken] = useState(() => Boolean(c.photo && brokenPhotos.has(c.photo)));
   if (!c.photo || broken) return <Avatar name={c.name} hue={c.hue} size={size} />;
   return (
     <img
@@ -660,9 +670,13 @@ export function Face({ c, size }: { c: Candidate; size: number }) {
       alt=""
       width={size}
       height={size}
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
       referrerPolicy="no-referrer"
-      onError={() => setBroken(true)}
+      onError={() => {
+        brokenPhotos.add(c.photo!);
+        setBroken(true);
+      }}
     />
   );
 }
@@ -681,9 +695,6 @@ export function requirementLabel(text: string): string {
   }
   const range = t.match(/(\d+)\s*(?:to|-|–)\s*(\d+)\s*\+?\s*(?:years?|yrs?)/i);
   const atLeast = t.match(/(\d+)\s*(\+)?\s*(?:years?|yrs?)/i);
-  const terms = (t.match(/\b(?:[A-Z][A-Za-z0-9+#./-]*|[a-z]+[A-Z][A-Za-z0-9]*)\b/g) ?? []).filter(
-    (w) => !/^(Strong|Proven|Good|Deep|Solid|Hands|Experience|Knowledge|Working|Ability|Excellent|Familiarity|Must|Should|Based|In|At|Of|With|The|A|An|And|Or|Years?)$/i.test(w),
-  );
   if (range || atLeast) {
     const span = range ? `${range[1]}–${range[2]} yrs` : `${atLeast?.[1]}${atLeast?.[2] ? "+" : ""} yrs`;
     const after = t.slice((range ?? atLeast)!.index! + (range ?? atLeast)![0].length);
@@ -691,10 +702,27 @@ export function requirementLabel(text: string): string {
       ?? after.replace(/^[^a-z]*(?:of|in|as|at|with)?\s*(?:hands-on|professional|relevant|total)?\s*/i, "").split(/[\s,;]+/)[0];
     return [span, what && !/^(experience|exp)$/i.test(what) ? what : ""].filter(Boolean).join(" ");
   }
-  if (terms.length) return terms.slice(0, 2).join(" / ");
-  const words = t.split(" ").filter((w) => !/^(strong|proven|good|deep|solid|experience|knowledge|working|of|in|with|the|a|an)$/i.test(w));
-  return words.slice(0, 3).join(" ");
+  // "On-page SEO: keyword research, ..." is "On-page SEO": a short lead before a colon names the requirement.
+  const lead = t.split(":")[0]!;
+  if (lead !== t && lead.split(" ").length <= 4) return lead;
+  // The filler a requirement opens with ("Hands-on with", "Strong working knowledge of") is not its name.
+  const body = t.replace(FILLER, "");
+  // Names: runs of capitalised words ("Google Search Console", "SEMrush", "GA4"). A long sentence's own first word is only
+  // capitalised for being first ("Managing freelancers or agencies, ..."); a short requirement's is a name ("Kotlin in production").
+  const sentence = body.split(" ").length > 3;
+  const names = [...body.matchAll(/\b[A-Z][A-Za-z0-9+#./-]*(?:\s+[A-Z][A-Za-z0-9+#./-]*)*/g)]
+    .filter((m) => m.index !== 0 || !sentence || /^[A-Z0-9+#./-]{2,}\b/.test(m[0]))
+    .map((m) => m[0])
+    .filter((w) => !/^(Experience|Knowledge|Ability|Familiarity|Must|Should|Years?)$/.test(w));
+  if (names.length) return names.slice(0, 2).join(" / ");
+  // Otherwise its first clause, in at most four words ("Managing freelancers or agencies, giving briefs" is "Managing freelancers or agencies").
+  const clause = body.split(/,|;|\s(?:for|with|without|giving|including|such as|like|to)\s/i)[0]!.trim();
+  const words = clause.split(" ");
+  return words.length <= 4 ? clause : words.slice(0, 3).join(" ");
 }
+
+const FILLER =
+  /^(?:(?:strong|proven|good|deep|solid|excellent|working|hands-on|practical|demonstrated|prior|professional|relevant)\s+)*(?:(?:knowledge|experience|familiarity|understanding|expertise|proficiency|ability)\s+(?:of|with|in|to)\s+|(?:with|in)\s+)?/i;
 
 /**
  * One person, in two columns that end level.

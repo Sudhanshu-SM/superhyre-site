@@ -40,10 +40,14 @@ export type ProfileSidebarProps = {
   onNext?: () => void;
   /** "3 of 12" beside the arrows. Omitted when there is no list to walk. */
   position?: { index: number; total: number };
+  /** Jump to the next person not opened yet, with how many are left. Omitted when none is. */
+  nextNew?: { left: number; go: () => void };
   verdict?: Verdict;
   onVerdict: (id: string, v: Verdict | null) => void;
   /** Dim and block the page behind. Off when the opener stays interactive. */
   scrim?: boolean;
+  /** Sits in the page's own column (the Sourcing page's right column) instead of floating over it. */
+  docked?: boolean;
   /** What this person was ranked on, when it isn't the demo's three. */
   criteria?: { text: readonly string[]; short: readonly string[] };
   /** False for someone who belongs to no campaign here, where shortlisting and passing have no meaning. */
@@ -57,6 +61,7 @@ export type ProfileSidebarProps = {
 };
 
 const EXIT_MS = 240;
+const DOCKED_EXIT_MS = 400;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STAGE_LABEL: Readonly<Record<string, string>> = {
@@ -97,7 +102,7 @@ function useWorkspaceRow(id: string, inWorkspace: boolean, refresh = 0): Candida
 }
 
 export function ProfileSidebar({
-  candidate, onClose, onPrev, onNext, position, verdict, onVerdict, scrim = true, criteria, canDecide = true, extra, campaignId = null, refresh = 0,
+  candidate, onClose, onPrev, onNext, position, nextNew, verdict, onVerdict, scrim = true, docked = false, criteria, canDecide = true, extra, campaignId = null, refresh = 0,
 }: ProfileSidebarProps): JSX.Element | null {
   /* The last candidate stays rendered through the exit animation. */
   const [shown, setShown] = useState<Candidate | null>(candidate);
@@ -128,7 +133,8 @@ export function ProfileSidebar({
       setShown(null);
       setLeaving(false);
       restoreFocus(returnTo.current as HTMLElement | null);
-    }, EXIT_MS);
+      /* Docked, the column folds away under it (the Sourcing page): it stays drawn until the fold has finished. */
+    }, docked ? DOCKED_EXIT_MS : EXIT_MS);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [candidate]);
@@ -156,8 +162,8 @@ export function ProfileSidebar({
 
   if (!shown) return null;
 
-  return createPortal(
-    <div className={`ps${leaving ? " is-leaving" : ""}${scrim ? " has-scrim" : ""}`}>
+  const sheet = (
+    <div className={`ps${leaving ? " is-leaving" : ""}${scrim ? " has-scrim" : ""}${docked ? " is-docked" : ""}`}>
       {scrim && <div className="ps-scrim" onClick={onClose} aria-hidden="true" />}
       <aside
         ref={panelRef}
@@ -177,6 +183,12 @@ export function ProfileSidebar({
               </>
             )}
           </div>
+          {nextNew && (
+            <button type="button" className="ps-next-new" onClick={nextNew.go} title="Next new (N)">
+              Next new
+              <span className="ps-next-new-n">{nextNew.left}</span>
+            </button>
+          )}
           <IconBtn label="Close (Esc)" onClick={onClose}><X size={16} weight="bold" /></IconBtn>
         </div>
 
@@ -193,9 +205,10 @@ export function ProfileSidebar({
           refresh={refresh}
         />
       </aside>
-    </div>,
-    document.body,
+    </div>
   );
+  /* Floating, it sits over everything at the top of the page; docked, it stays in the column its opener gave it. */
+  return docked ? sheet : createPortal(sheet, document.body);
 }
 
 /* ── the profile ─────────────────────────────────────────────────────────── */
@@ -266,15 +279,21 @@ function Profile({
   const mayEdit = row?.canEdit !== false;
   const email = row ? row.candidate.primaryEmail ?? row.candidate.workEmail ?? row.candidate.email2 : null;
   const phone = row ? row.candidate.primaryPhone ?? row.candidate.phone2 : null;
-  const [active, setActive] = useState<SectionId>("overview");
-  const [dock, setDock] = useState(false);
+  /* The tab bar keeps its own highlighted tab, and the docked actions their own on/off: both change while the details
+     scroll, and changing them here redrew the whole profile each time (about 50ms, a visible catch in the scroll). */
+  const setActive = useRef<((id: SectionId) => void) | null>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  const mayDock = useRef(canDecide);
+  mayDock.current = canDecide;
+  const spyFrame = useRef(0);
   /* Set while a tab press is scrolling, so the spy does not flicker through
      every section the scroll passes on its way. */
   const jumping = useRef<number | null>(null);
 
   /* The active tab is the last section whose top has passed the tab bar; the
      last section wins at the end of the scroll, or a short one never could. */
-  const spy = useCallback(() => {
+  const spyNow = useCallback(() => {
+    spyFrame.current = 0;
     const body = bodyRef.current;
     if (!body || jumping.current !== null) return;
     const line = body.getBoundingClientRect().top + 72;
@@ -284,8 +303,13 @@ function Profile({
       if (el && el.getBoundingClientRect().top <= line) hit = s.id;
     }
     if (body.scrollTop + body.clientHeight >= body.scrollHeight - 4) hit = "skills";
-    setActive(hit);
+    setActive.current?.(hit);
   }, []);
+  /* Once a frame at most, after the scroll has moved: reading positions inside the scroll event forced a layout each time. */
+  const spy = useCallback(() => {
+    if (!spyFrame.current) spyFrame.current = window.requestAnimationFrame(spyNow);
+  }, [spyNow]);
+  useEffect(() => () => window.cancelAnimationFrame(spyFrame.current), []);
 
   /* Once the header's actions scroll away, the same two buttons dock at the
      foot of the sheet. */
@@ -293,7 +317,7 @@ function Profile({
     const body = bodyRef.current;
     const acts = actsRef.current;
     if (!body || !acts) return;
-    const io = new IntersectionObserver(([e]) => setDock(!e!.isIntersecting), { root: body, threshold: 0 });
+    const io = new IntersectionObserver(([e]) => dockRef.current?.classList.toggle("is-on", !e!.isIntersecting && mayDock.current), { root: body, threshold: 0 });
     io.observe(acts);
     return () => io.disconnect();
   }, []);
@@ -302,7 +326,7 @@ function Profile({
     const body = bodyRef.current;
     const el = body?.querySelector<HTMLElement>(`[data-sec="${id}"]`);
     if (!body || !el) return;
-    setActive(id);
+    setActive.current?.(id);
     if (jumping.current) window.clearTimeout(jumping.current);
     body.scrollTo({ top: id === "overview" ? 0 : el.offsetTop - 52, behavior: "smooth" });
     jumping.current = window.setTimeout(() => { jumping.current = null; }, 600);
@@ -348,7 +372,7 @@ function Profile({
         <div className="ps-tabs-wrap">
           <Tabs
             tabs={SECTIONS.filter((s) => s.id === "overview" || (s.id === "match" ? !!c.result : s.id === "experience" ? c.jobs.length > 0 : s.id === "education" ? c.schools.length > 0 : Object.keys(c.skills).length > 0 || !!c.github))}
-            active={active}
+            control={setActive}
             onPick={jump}
             label="Profile sections"
           />
@@ -484,7 +508,7 @@ function Profile({
         </section>
       </div>
 
-      <div className={`ps-dock${dock && canDecide ? " is-on" : ""}`}>
+      <div className="ps-dock" ref={dockRef}>
         <span className="ps-dock-who">
           <Avatar name={c.name} hue={c.hue} size={28} />
           <b>{plainText(c.name)}</b>
@@ -583,13 +607,16 @@ export function IconBtn({
  * active button so tab widths can be anything.
  */
 function Tabs<T extends string>({
-  tabs, active, onPick, label,
+  tabs, control, onPick, label,
 }: {
   tabs: ReadonlyArray<{ id: T; label: string }>;
-  active: T;
+  /** Filled with this bar's own setter, for the scroll spy to call without redrawing the profile. */
+  control: React.MutableRefObject<((id: T) => void) | null>;
   onPick: (id: T) => void;
   label: string;
 }) {
+  const [active, setActiveTab] = useState<T>(tabs[0]!.id);
+  control.current = setActiveTab;
   const ref = useRef<HTMLDivElement>(null);
   const [bar, setBar] = useState<{ x: number; w: number } | null>(null);
 

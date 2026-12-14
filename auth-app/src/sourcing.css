@@ -636,3 +636,6 @@
 
 /* a picture standing in an empty result (EmptyArt) */
 .src-art { display: grid; justify-items: center; padding: 4px 0 8px; }
+
+/* "New" beside a name the person has not opened (moved from the old Sourced page's stylesheet, 9 Dec). */
+.src-new { margin-left: 8px; font: 600 12px/1 var(--ui); color: var(--accent); }

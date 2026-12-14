@@ -17,7 +17,7 @@ const { server, follows } = vi.hoisted(() => ({
   follows: [] as { id: string; stopped: boolean; gone: ((why: "missing" | "moved") => void) | undefined }[],
 }));
 
-vi.mock("../api/agent", () => ({
+vi.mock("../api/agent", () => ({ onDecision: () => () => {},
   agentApi: {
     conversation: (id: string) => server.conversation(id),
     createConversation: (c?: string) => server.createConversation(c),

@@ -10,7 +10,7 @@ import {
 } from "./api/autoSearch";
 import { AutoSearchMark } from "./AutoSearchMark";
 import { openAutoSearch } from "./autoSearchOpen";
-import { creditWords, markWords, shortWords, statusLine } from "./autoSearchWords";
+import { creditWords, markWords, shortWords } from "./autoSearchWords";
 import { refreshCampaign, useCampaignRow } from "./campaignStore";
 import { SOURCES, type SourceMode, sourceModeOf } from "./sources";
 import "./autoSearch.css";
@@ -418,52 +418,6 @@ export function AutoSearchSwitch({ campaignId, campaignName, sourceMode, mayChan
         />
       )}
     </div>
-  );
-}
-
-/**
- * The Sourced page's line under the title: the mark and the state in words with Settings; "Widen the search" when it has searched
- * everywhere the filters allow; and, while it is off, only a quiet "Search on its own" link that opens the settings.
- */
-export function SourcedAutoLine({ campaignId, campaignName, may, onWiden }: { campaignId: string; campaignName: string; may: boolean; onWiden: () => void }) {
-  const row = useCampaignRow(campaignId);
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const [startOn, setStartOn] = useState(false);
-  if (!row) return null;
-  const status = row.autoSearch ?? null;
-  const line = statusLine(status);
-  // The set-up is one panel beside the sidebar (AutoSearchPanel.tsx).
-  const open = (_el: HTMLElement, on: boolean) => openAutoSearch(campaignId, on);
-  void setStartOn;
-  void setAnchor;
-  return (
-    <p className="sal t-body-sm">
-      {line ? (
-        <>
-          <AutoSearchMark status={status} />
-          <span className="sal-words">{line}</span>
-          {status?.state === "exhausted" && may && (
-            <button type="button" className="asp-link" onClick={onWiden}>
-              Widen the search
-            </button>
-          )}
-          {may && <button type="button" className="asp-link sal-quiet" onClick={(e) => open(e.currentTarget, false)}>Settings</button>}
-        </>
-      ) : (
-        may && <button type="button" className="asp-link sal-quiet" onClick={(e) => open(e.currentTarget, true)}>Turn on automated search</button>
-      )}
-      {anchor && (
-        <AutoSearchPopover
-          campaignId={campaignId}
-          campaignName={campaignName}
-          sourceMode={sourceModeOf(row.setup)}
-          anchor={anchor}
-          startOn={startOn}
-          open
-          onClose={() => setAnchor(null)}
-        />
-      )}
-    </p>
   );
 }
 

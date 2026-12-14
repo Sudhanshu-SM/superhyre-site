@@ -1,5 +1,5 @@
 import type { Icon } from "@phosphor-icons/react";
-import { Briefcase, Buildings, DotsThree, EnvelopeSimple, Factory, GraduationCap, Hourglass, Lightning, ListChecks, MagnifyingGlass, MapPin, Stairs, Timer, Wallet } from "@phosphor-icons/react";
+import { Briefcase, Buildings, DotsThree, EnvelopeSimple, Factory, GraduationCap, Hourglass, Lightning, ListChecks, MagnifyingGlass, MapPin, Prohibit, Stairs, Timer, Wallet } from "@phosphor-icons/react";
 import type { Control, FilterDef, Value, Values } from "./filters";
 import { ALL_FILTERS, CATEGORIES, isActive } from "./filters";
 import type { SourceMode } from "./sources";
@@ -35,21 +35,31 @@ export type PanelGroup = {
  *          are read from each profile.
  */
 
+/**
+ * Everyone to keep off the list, in one place (owner, 11 Dec 2026, as Naukri has it): titles, companies now or ever, industries,
+ * places, skills and words. Every source honours each one: the server leaves out anyone a found profile shows them on, whatever the
+ * source could be asked (sourcing/exclusions.ts).
+ */
+const EXCLUDE_GROUP: PanelGroup = {
+  id: "exclude", label: "Exclude", Icon: Prohibit,
+  filters: ["excludeTitles", "excludeCo", "excludePastCo", "excludeIndustry", "excludePlaces", "exclude", "excludeKeywords"],
+  controls: { excludeIndustry: { kind: "tags", suggestions: [], placeholder: "Add an industry" } },
+};
 const DB1_GROUPS: readonly PanelGroup[] = [
-  { id: "titles", label: "Job titles", Icon: Briefcase, filters: ["titles", "pastTitles", "excludeTitles"] },
+  { id: "titles", label: "Job titles", Icon: Briefcase, filters: ["titles", "pastTitles"] },
   { id: "level", label: "Seniority and function", Icon: Stairs, filters: ["seniority", "function"] },
   { id: "years", label: "Experience", Icon: Timer, filters: ["years", "currentRole"] },
   { id: "location", label: "Location", Icon: MapPin, filters: ["cities", "countries", "workMode"] },
   { id: "skills", label: "Skills", Icon: Lightning, filters: ["must", "nice"] },
   {
-    id: "companies", label: "Companies", Icon: Buildings, filters: ["current", "past", "excludeCo", "size", "type"],
+    id: "companies", label: "Companies", Icon: Buildings, filters: ["current", "past", "size", "type"],
   },
   {
-    id: "industry", label: "Industry", Icon: Factory, filters: ["industry", "excludeIndustry"],
-    controls: { excludeIndustry: { kind: "tags", suggestions: [], placeholder: "Add an industry" } },
+    id: "industry", label: "Industry", Icon: Factory, filters: ["industry"],
   },
   { id: "colleges", label: "Education", Icon: GraduationCap, filters: ["schools", "tier", "degree", "field"] },
   { id: "keywords", label: "Keywords", Icon: MagnifyingGlass, filters: ["keywords"] },
+  EXCLUDE_GROUP,
 ];
 
 const DB2_LEVELS: Control = {
@@ -57,19 +67,20 @@ const DB2_LEVELS: Control = {
   options: ["Intern", "Entry level", "Senior", "Manager", "Head", "Director", "VP", "C-level", "Partner", "Founder", "Owner"],
 };
 const DB2_GROUPS: readonly PanelGroup[] = [
-  { id: "titles", label: "Job titles", Icon: Briefcase, filters: ["titles", "exactTitles", "excludeTitles"] },
+  { id: "titles", label: "Job titles", Icon: Briefcase, filters: ["titles", "exactTitles"] },
   { id: "level", label: "Seniority", Icon: Stairs, filters: ["seniority"], controls: { seniority: DB2_LEVELS } },
   { id: "years", label: "Experience", Icon: Timer, filters: ["years"] },
-  { id: "location", label: "Location", Icon: MapPin, filters: ["cities", "countries", "excludePlaces"] },
+  { id: "location", label: "Location", Icon: MapPin, filters: ["cities", "countries"] },
   {
-    id: "companies", label: "Company", Icon: Buildings, filters: ["industry", "excludeIndustry", "size"],
+    id: "companies", label: "Company", Icon: Buildings, filters: ["industry", "size"],
     controls: {
       industry: { kind: "tags", suggestions: ["Computer Software", "Internet", "Financial Services", "Information Technology & Services"], placeholder: "Add an industry" },
     },
   },
   { id: "contact", label: "Contact", Icon: EnvelopeSimple, filters: ["verifiedEmail"] },
   { id: "skills", label: "Skills", Icon: Lightning, filters: ["must", "nice"] },
-  { id: "read", label: "Background", Icon: ListChecks, filters: ["current", "past", "excludeCo", "schools", "keywords"] },
+  { id: "read", label: "Background", Icon: ListChecks, filters: ["current", "past", "schools", "keywords"] },
+  EXCLUDE_GROUP,
 ];
 
 const DB_GROUPS: readonly PanelGroup[] = [
@@ -77,26 +88,27 @@ const DB_GROUPS: readonly PanelGroup[] = [
   { id: "years", label: "Total experience", Icon: Timer, filters: ["years"] },
   { id: "location", label: "Location", Icon: MapPin, filters: ["cities", "countries", "workMode"] },
   { id: "skills", label: "Skills", Icon: Lightning, filters: ["must", "nice"] },
-  { id: "companies", label: "Companies", Icon: Buildings, filters: ["current", "past", "excludeCo", "model"] },
+  { id: "companies", label: "Companies", Icon: Buildings, filters: ["current", "past", "model"] },
   { id: "industry", label: "Industry", Icon: Factory, filters: ["industry"] },
   { id: "colleges", label: "Colleges", Icon: GraduationCap, filters: ["tier", "schools"] },
   { id: "keywords", label: "Keywords", Icon: MagnifyingGlass, filters: ["keywords"] },
   { id: "salary", label: "Salary", Icon: Wallet, filters: ["ctc", "expected"] },
   { id: "notice", label: "Notice period", Icon: Hourglass, filters: ["notice"] },
+  EXCLUDE_GROUP,
 ];
 
 /** Filters only one source understands, kept out of the others' "More filters". */
-const DB2_ONLY = new Set(["exactTitles", "verifiedEmail", "excludePlaces"]);
+const DB2_ONLY = new Set(["exactTitles", "verifiedEmail"]);
 const OWN_DB_ONLY = new Set(["ctc", "expected", "notice"]);
 /** What DB-1's "More filters" holds: what its search reads beyond the main groups. */
-const DB1_MORE = ["openToWork", "recentMove", "active", "radius", "certs", "spoken", "tenure", "model", "exclude", "inRole", "skillMatch", "gradYear", "timezones"];
+const DB1_MORE = ["openToWork", "recentMove", "active", "radius", "certs", "spoken", "tenure", "model", "inRole", "skillMatch", "gradYear", "timezones"];
 
 /** The groups for a campaign that searches `mode`, "More filters" last where the source reads more than the main groups. */
 export function panelGroups(mode: SourceMode): PanelGroup[] {
   if (mode === "apollo") return [...DB2_GROUPS];
   if (mode === "database") {
     const inMain = new Set(DB_GROUPS.flatMap((g) => g.filters));
-    const rest = CATEGORIES.flatMap((c) => c.filters.map((f) => f.id)).filter((id) => !inMain.has(id) && !DB2_ONLY.has(id) && id !== "excludeIndustry");
+    const rest = CATEGORIES.flatMap((c) => c.filters.map((f) => f.id)).filter((id) => !inMain.has(id) && !DB2_ONLY.has(id));
     return [...DB_GROUPS, { id: "more", label: "More filters", Icon: DotsThree, filters: rest }];
   }
   const inMain = new Set(DB1_GROUPS.flatMap((g) => g.filters));

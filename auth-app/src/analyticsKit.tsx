@@ -1,17 +1,14 @@
-import { MagnifyingGlass, X } from "@phosphor-icons/react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { useFocusTrap } from "./components/focusTrap";
+import { MagnifyingGlass } from "@phosphor-icons/react";
+import { useMemo, useState } from "react";
 import { download, toCSV } from "./exportTable";
 import { GhostChart, type GhostAction, type GhostKind } from "./GhostChart";
-import { useSlide } from "./switchMotion";
 import { Dialog } from "./ui";
 import type { Table } from "./xlsx";
 
 /**
- * The few parts the five Analytics pages are made of: three figures in one card, a card with a title, a plain
- * table that sorts, the window of a full list, a drawer for one person, and "Details" for everything that is not
- * the first answer. No icons, no chips, no colour but the one orange mark a page may have.
+ * The few parts the Analytics page is made of: three figures in one card, a card with a title, a plain table
+ * that sorts, the window of a full list, and "Details" for everything that is not the first answer. No icons,
+ * no chips, no colour but the one orange mark a page may have.
  */
 
 /* ── three figures ── */
@@ -76,28 +73,6 @@ export function Panel({ area, title, sub, action, ghost, foot, children, classNa
 
 /* ── small things ── */
 
-export function Segmented<T extends string | number>({ label, value, options, onChange }: {
-  label: string;
-  value: T;
-  /** `count` is written after the name, muted; leave it out where a count would be zero. */
-  options: ReadonlyArray<{ id: T; name: string; count?: number | null }>;
-  onChange: (v: T) => void;
-}): JSX.Element {
-  // The fill of the pressed button is a mark that slides to the next one (switchMotion.tsx).
-  const slide = useSlide<HTMLDivElement>('[aria-pressed="true"]');
-  return (
-    <div className="an-seg sw-host" role="group" aria-label={label} {...slide.host}>
-      {slide.mark}
-      {options.map((o) => (
-        <button key={String(o.id)} type="button" aria-pressed={value === o.id} onClick={() => onChange(o.id)}>
-          {o.name}
-          {o.count ? <span className="an-seg-n">{o.count.toLocaleString("en-IN")}</span> : null}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /** The download of a card with a table, built in the browser from the rows on the page. */
 export function Export({ table, file }: { table: Table | undefined; file: string }): JSX.Element | null {
   if (!table || table.rows.length === 0) return null;
@@ -116,17 +91,6 @@ export function ViewAll({ count, shown, onOpen }: { count: number; shown: number
       View all {count}
     </button>
   );
-}
-
-/** A name or a label that is cut with an ellipsis when it is long, and whole in the tooltip. */
-export function Cut({ text, className = "" }: { text: string; className?: string }): JSX.Element {
-  return <span className={`an-cut ${className}`} title={text}>{text}</span>;
-}
-
-/** A thin bar for one row of a table: the share of a plan that is done, never above full. */
-export function Thin({ share }: { share: number }): JSX.Element {
-  const w = Math.min(100, Math.max(0, share * 100));
-  return <span className="an-thin" aria-hidden="true">{w > 0 && <i style={{ width: `${Math.max(4, w)}%` }} />}</span>;
 }
 
 /* ── a table that sorts ── */
@@ -281,48 +245,6 @@ function ModalBody<T>({ title, sub, rows, cols, rowKey, searchOf, tableOf, file,
   );
 }
 
-/* ── a drawer for one thing ── */
-
-/** A panel from the right edge: Esc and the scrim close it, Tab stays inside it, focus goes back where it was. */
-export function Drawer({ open, onClose, title, sub, children }: {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  sub?: string | null;
-  children: React.ReactNode;
-}): JSX.Element | null {
-  const panel = useRef<HTMLDivElement>(null);
-  useFocusTrap(panel, open);
-  useEffect(() => {
-    if (open) panel.current?.focus({ preventScroll: true });
-  }, [open]);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { e.preventDefault(); onClose(); }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-  if (!open || typeof document === "undefined") return null;
-  return createPortal(
-    <div className="and">
-      <div className="and-scrim" onClick={onClose} aria-hidden="true" />
-      <div ref={panel} className="and-panel" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
-        <header className="and-head">
-          <div>
-            <h2>{title}</h2>
-            {sub && <p>{sub}</p>}
-          </div>
-          <button type="button" className="and-x" aria-label="Close (Esc)" title="Close (Esc)" onClick={onClose}><X size={14} weight="bold" /></button>
-        </header>
-        <div className="and-body">{children}</div>
-      </div>
-    </div>,
-    document.body,
-  );
-}
-
 /* ── everything that is not the first answer ── */
 
 export type DetailSection = { heading: string; body: React.ReactNode };
@@ -353,14 +275,5 @@ export function Details({ sections, how, window: against }: { sections: readonly
         )}
       </Dialog>
     </>
-  );
-}
-
-/** Label and value in rows, for the details of one thing. */
-export function Facts({ rows }: { rows: ReadonlyArray<readonly [string, React.ReactNode]> }): JSX.Element {
-  return (
-    <dl className="an-facts">
-      {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-    </dl>
   );
 }

@@ -1,4 +1,5 @@
 import { agentApi, specApi } from "../api/agent";
+import { draftSpec } from "../specDraft";
 import { standingOf } from "./specView";
 import type { Standing } from "./specView";
 import type { RoleSpec, SpecRow } from "../api/agent";
@@ -34,7 +35,7 @@ export async function approveAndFind(campaignId: string, specId: string | null, 
 }
 
 /** Reads the job description saved on the campaign again. */
-export const draftAgain = (campaignId: string): Promise<SpecRow> => specApi.draft(campaignId);
+export const draftAgain = (campaignId: string): Promise<SpecRow> => draftSpec(campaignId);
 
 /** Scores the found people who have not been read closely yet: a run of its own, which the card follows. */
 export async function scoreRest(campaignId: string): Promise<{ runId: string }> {

@@ -1,4 +1,4 @@
-import { CaretRight, FunnelSimple, MagnifyingGlass, MinusCircle, PlusCircle, Sparkle } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, CaretRight, FunnelSimple, MagnifyingGlass, MinusCircle, PlusCircle, Sparkle } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ControlView } from "./FilterControls";
 import type { Value, Values } from "./filters";
@@ -35,7 +35,8 @@ type Props = {
   mayChange: boolean;
   loading: boolean;
   folded: boolean;
-  onFold: (folded: boolean) => void;
+  /** Folds or opens the panel; without it the panel has no fold arrow and always stays open (the Sourcing page). */
+  onFold?: (folded: boolean) => void;
   /** Saves the filters and starts the search; rejects with what failed. */
   onSearch: (values: Values, line: string) => Promise<void>;
   /** Opens at this group ("Searched for" in the chat); `n` changes each time. */
@@ -108,7 +109,9 @@ export function FiltersPanel(p: Props) {
   const prevApplied = useRef<{ id: string; values: Values } | null>(null);
   useEffect(() => {
     const prev = prevApplied.current;
-    prevApplied.current = { id: campaignId, values: applied };
+    /* Values seen while the filters are still loading are not a starting point: the JD's values replacing the stand-in
+       ones as loading ends is the panel arriving, not the agent changing anything (it used to flash three groups). */
+    prevApplied.current = p.loading ? null : { id: campaignId, values: applied };
     if (!prev || prev.id !== campaignId || p.loading) return;
     const keys = changedKeys(prev.values, applied);
     if (!keys.length) return;
@@ -118,7 +121,7 @@ export function FiltersPanel(p: Props) {
     const t = window.setTimeout(() => setFlash(new Set()), 1200);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [applied]);
+  }, [applied, p.loading]);
 
   /* Each edit is kept on the server 600ms after the last one; a draft that matches what was searched is taken away. */
   const changes = useMemo(() => changesOf(applied, working), [applied, working]);
@@ -171,7 +174,7 @@ export function FiltersPanel(p: Props) {
   if (p.folded) {
     return (
       <aside className="fp is-folded" aria-label="Filters">
-        <button type="button" className="fp-strip" onClick={() => p.onFold(false)} aria-label={`Open filters${count ? `, ${count} set` : ""}`} title="Filters">
+        <button type="button" className="fp-strip" onClick={() => p.onFold?.(false)} aria-label={`Open filters${count ? `, ${count} set` : ""}`} title="Filters">
           <FunnelSimple size={18} aria-hidden="true" />
           {count > 0 && <span className="fp-strip-n">{count}</span>}
         </button>
@@ -184,15 +187,21 @@ export function FiltersPanel(p: Props) {
       <header className="fp-head">
         <div className="fp-head-row">
           <h2 className="fp-title">Filters</h2>
-          <button type="button" className="fp-fold" onClick={() => p.onFold(true)} aria-label="Fold the filters" title="Fold">
-            <CaretRight size={16} aria-hidden="true" />
-          </button>
+          {p.onFold && (
+            <button type="button" className="fp-fold" onClick={() => p.onFold?.(true)} aria-label="Fold the filters" title="Fold">
+              <CaretRight size={16} aria-hidden="true" />
+            </button>
+          )}
         </div>
         <p className="fp-campaign" title={p.campaignName}>{p.campaignName}</p>
         {anyFromJd && (
           <p className="fp-jd">
             <Sparkle size={11} weight="fill" aria-hidden="true" />From the JD
-            {mayChange && offJd && <> · <button type="button" className="fp-link" onClick={reset}>Reset</button></>}
+            {mayChange && offJd && (
+              <button type="button" className="fp-link" onClick={reset}>
+                <ArrowCounterClockwise size={12} weight="bold" aria-hidden="true" />Reset
+              </button>
+            )}
           </p>
         )}
       </header>

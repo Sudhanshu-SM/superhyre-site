@@ -10,7 +10,7 @@
   --ink-3: #776d66;
   --hairline: #edeae6;
   --sub: #f3f2f0;
-  --focus: #ea5a1e;
+  --focus: #d9501a;
   --page-2: #f7f7f5;
   --card: #ffffff;
   --accent-fill: #cc4d17;
@@ -46,7 +46,7 @@
   transition: border-color 150ms, box-shadow 150ms;
 }
 .rv-in::placeholder { color: var(--ink-3); }
-.rv-in:focus { border-color: var(--focus); box-shadow: 0 0 0 3px rgba(234, 90, 30, 0.14); }
+.rv-in:focus { border-color: var(--focus); box-shadow: 0 0 0 3px rgba(217, 80, 26, 0.14); }
 
 .rv-list { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
 

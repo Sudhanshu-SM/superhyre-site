@@ -1,37 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { toCSV } from "../exportTable";
-import { campaignsFixture, overviewFixture, pipelineFixture, recruitersFixture } from "../analyticsFixtures";
+import { overviewFixture } from "../analyticsFixtures";
 import { DEFAULT_FILTERS } from "../analyticsFilters";
 import type { OverviewAnalytics } from "../api/analytics";
 import {
-  campaignKpis,
-  callsByCampaignTable,
-  campaignsTable,
   changeLine,
-  clientsTable,
   csvName,
-  daysToFillText,
-  emailsByCampaignTable,
   emptyCopy,
   funnelRows,
-  isIdle,
-  leakLine,
-  medianDays,
-  mineTiles,
   biggestDrop,
   stepRate,
-  outcomeBars,
-  peopleTable,
   ratioDetail,
   ratioText,
-  replyTime,
-  sortPeople,
-  sourcesTable,
-  talkTime,
   toRatio,
-  totalOf,
-  typicalLine,
-  waitingTable,
+  weeklyTable,
 } from "../analyticsView";
 
 const f = DEFAULT_FILTERS;
@@ -61,16 +43,6 @@ describe("a share of fewer than 5 is a count, never a percentage", () => {
     expect(ratioDetail(toRatio(9, 42))).toBe("9 of 42");
     expect(ratioDetail(toRatio(1, 4))).toBe("");
   });
-
-  it("reads a median of fewer than 3 values as not enough yet", () => {
-    expect(medianDays({ days: 6.5, n: 12 })).toBe("6.5 days");
-    expect(medianDays({ days: 1, n: 3 })).toBe("1 day");
-    expect(medianDays({ days: 4, n: 2 })).toBe("Not enough yet");
-    expect(medianDays({ days: null, n: 0 })).toBe("Not enough yet");
-    expect(replyTime({ hours: 19, n: 9 })).toBe("19 hours");
-    expect(replyTime({ hours: 72, n: 9 })).toBe("3 days");
-    expect(replyTime({ hours: 3, n: 1 })).toBe("Not enough yet");
-  });
 });
 
 describe("words for numbers", () => {
@@ -80,43 +52,28 @@ describe("words for numbers", () => {
     expect(changeLine(4, 4, { days: 90 })).toBe("Same as the 90 days before");
     expect(changeLine(4, 1, { kind: "custom", from: "2026-09-01", to: "2026-09-30" })).toBe("3 more than the 30 days before");
   });
-
-  it("says talk time the way a person would", () => {
-    expect(talkTime(0)).toBe("–");
-    expect(talkTime(40)).toBe("1 min");
-    expect(talkTime(3120)).toBe("52 min");
-    expect(talkTime(8100)).toBe("2 h 15 min");
-  });
 });
 
 describe("empty states are calm and say what to do", () => {
-  const pages = ["overview", "recruiters", "outreach", "pipeline", "campaigns"] as const;
   const reasons = ["no_campaigns", "no_activity", null] as const;
 
   it("never says No data, never apologises, and always has a sentence", () => {
-    for (const page of pages) {
-      for (const reason of reasons) {
-        for (const mine of [true, false]) {
-          const c = emptyCopy(page, reason, { days: 30, mine });
-          const all = `${c.head} ${c.text}`;
-          expect(all, `${page}/${reason}`).not.toMatch(/no data|sorry|oops|error|failed|empty/i);
-          expect(c.head.length).toBeGreaterThan(3);
-          expect(c.text.length).toBeGreaterThan(20);
-        }
-      }
+    for (const reason of reasons) {
+      const c = emptyCopy(reason, { days: 30 });
+      const all = `${c.head} ${c.text}`;
+      expect(all, String(reason)).not.toMatch(/no data|sorry|oops|error|failed|empty/i);
+      expect(c.head.length).toBeGreaterThan(3);
+      expect(c.text.length).toBeGreaterThan(20);
     }
   });
 
   it("uses the spec's own sentences", () => {
-    expect(emptyCopy("overview", "no_campaigns", { days: 30 }).text).toBe("Start a campaign and this page fills in as people move through it.");
-    expect(emptyCopy("overview", "no_campaigns", { days: 30 }).action?.label).toBe("Start a campaign");
-    expect(emptyCopy("overview", "no_activity", { days: 30 }).head).toBe("A quiet stretch");
-    expect(emptyCopy("overview", "no_activity", { days: 30 }).text).toContain("Nothing moved in the last 30 days.");
-    expect(emptyCopy("recruiters", "no_campaigns", { days: 30, mine: false }).head).toBe("It's just you so far");
-    expect(emptyCopy("recruiters", "no_activity", { days: 30, mine: true }).text).toBe("Send an email, place a call or move someone forward and your week shows up here.");
-    expect(emptyCopy("outreach", "no_activity", { days: 30 }).head).toBe("No emails sent in the last 30 days");
-    expect(emptyCopy("pipeline", "no_campaigns", { days: 30 }).head).toBe("No one is in a pipeline yet");
-    expect(emptyCopy("campaigns", "no_campaigns", { days: 30 }).head).toBe("No campaigns yet");
+    expect(emptyCopy("no_campaigns", { days: 30 }).head).toBe("Nothing to measure yet");
+    expect(emptyCopy("no_campaigns", { days: 30 }).text).toBe("Start a campaign and this page fills in as people move through it.");
+    expect(emptyCopy("no_campaigns", { days: 30 }).action?.label).toBe("Start a campaign");
+    expect(emptyCopy("no_activity", { days: 30 }).head).toBe("A quiet stretch");
+    expect(emptyCopy("no_activity", { days: 30 }).text).toContain("Nothing moved in the last 30 days.");
+    expect(emptyCopy("no_activity", { days: 30 }).action).toBeNull();
   });
 });
 
@@ -211,120 +168,16 @@ describe("the funnel", () => {
   });
 });
 
-describe("the people table never ranks", () => {
-  const people = recruitersFixture(f, "admin").people!;
-
-  it("sorts by any column, with name as the tie-break so equal rows hold still", () => {
-    const byName = sortPeople(people, "name", "asc").map((p) => p.name);
-    expect(byName).toEqual([...byName].sort((a, b) => a.localeCompare(b)));
-    const byEmails = sortPeople(people, "emails", "desc");
-    expect(byEmails[0]!.emails.sent).toBeGreaterThanOrEqual(byEmails[1]!.emails.sent);
-    // A person with nothing sorts to the end of a descending sort, not out of the table.
-    expect(byEmails).toHaveLength(people.length);
-    const a = sortPeople(people, "hires", "asc");
-    const b = sortPeople([...people].reverse(), "hires", "asc");
-    expect(a.map((p) => p.userId)).toEqual(b.map((p) => p.userId));
-  });
-
-  it("keeps a person with no activity, muted", () => {
-    const idle = people.find((p) => isIdle(p));
-    expect(idle?.name).toBe("Arjun Rao");
-    expect(sortPeople(people, "name", "asc").some((p) => p.name === "Arjun Rao")).toBe(true);
-  });
-
-  it("totals what the rows say, so they reconcile", () => {
-    const t = totalOf(people);
-    expect(t.sent).toBe(people.reduce((n, p) => n + p.emails.sent, 0));
-    expect(t.hires).toBe(people.reduce((n, p) => n + p.moves.hires, 0));
-  });
-});
-
-describe("a recruiter's own tiles", () => {
-  const me = recruitersFixture(f, "recruiter");
-
-  it("compares with the period before and shows the nameless team typical when the API sent one", () => {
-    const tiles = mineTiles(me.me!, me.typical);
-    expect(tiles.map((t) => t.label)).toEqual(["Emails sent", "Replies", "Calls placed", "Talk time", "Moved to interview", "Hires"]);
-    const emails = tiles.find((t) => t.id === "emails")!;
-    expect(emails.prev).not.toBeNull();
-    expect(typicalLine(emails)).toMatch(/^Team typical \d+$/);
-  });
-
-  it("shows no team typical when there is none (fewer than 3 others)", () => {
-    const tiles = mineTiles(me.me!, null);
-    for (const t of tiles) expect(typicalLine(t)).toBeNull();
-  });
-
-  it("is never given anyone else's name or id in the typical row", () => {
-    expect(me.people).toBeNull();
-    expect(me.typical).not.toBeNull();
-    expect(me.typical).not.toHaveProperty("name");
-    expect(me.typical).not.toHaveProperty("userId");
-  });
-});
-
-describe("pipeline and campaign wording", () => {
-  it("names the weakest step in words, and not when it is a small count", () => {
-    const p = pipelineFixture(f);
-    expect(leakLine(p)).toContain("replied");
-    expect(leakLine({ ...p, weakestStep: null })).toBeNull();
-    const small = { ...p, conversion: p.conversion.map((c) => (c.id === "replied" ? { ...c, ...toRatio(1, 4) } : c)) };
-    expect(leakLine(small)).toBeNull();
-  });
-
-  it("lists the five call outcomes in a steady order", () => {
-    expect(outcomeBars([{ outcome: "voicemail", n: 3 }, { outcome: "connected", n: 11 }]).map((o) => o.label)).toEqual([
-      "Connected", "Voicemail", "No answer", "Call back", "Not interested",
-    ]);
-  });
-
-  it("says days to fill, or that it is not filled yet", () => {
-    const rows = campaignsFixture(f, "all").campaigns;
-    expect(daysToFillText(rows.find((c) => c.campaignId === "c4")!)).toBe("44 days");
-    expect(daysToFillText(rows.find((c) => c.campaignId === "c1")!)).toBe("Not filled yet");
-  });
-});
-
 describe("CSV from the rows on the page", () => {
-  it("is the people table, with a count where a share is small and no formula that a spreadsheet would run", () => {
-    const people = recruitersFixture(f, "admin").people!.slice(0, 2);
-    people[0] = { ...people[0]!, name: "=HYPERLINK(\"http://x\")", emails: { sent: 4, replied: 1, reply: toRatio(1, 4) } };
-    const csv = toCSV(peopleTable(people));
-    const lines = csv.replace(/^﻿/, "").split("\r\n");
-    expect(lines[0]).toBe("Person,Emails sent,Replies,Reply rate,Calls placed,Connected,Talk time (minutes),Added to shortlists,Moved to interview,Hires,Tasks due,Done on time,Overdue now,In progress,Waiting too long,Campaigns");
-    // The leading = is guarded, and the quotes inside are doubled.
-    expect(lines[1]).toMatch(/^"'=HYPERLINK\(""http:\/\/x""\)",4,1,1 of 4,/);
-    expect(lines).toHaveLength(4); // header, two rows, trailing newline
-  });
-
-  it("carries the by-campaign, waiting, sources and client tables", () => {
-    expect(emailsByCampaignTable([{ campaignId: "c", name: "Backend", drafted: 3, sent: 4, replied: 1, awaiting: 2, replyRate: 0.25 }]).rows[0])
-      .toEqual(["Backend", 4, 1, "1 of 4", 2]);
-    expect(callsByCampaignTable([{ campaignId: null, name: "No campaign", placed: 10, connected: 5, talkSeconds: 600 }]).rows[0])
-      .toEqual(["No campaign", 10, 5, "50%", 10]);
-    const p = pipelineFixture(f);
-    expect(waitingTable(p.waitingLongest).rows[0]![0]).toBe("Asha Verma");
-    expect(sourcesTable(p.sources).headers).toEqual(["Source", "Added", "Moved to interview", "Hired"]);
-    const c = campaignsFixture(f, "all");
-    expect(campaignsTable(c.campaigns).rows).toHaveLength(4);
-    expect(clientsTable(c.clients).rows[0]![0]).toBe("Razorpay");
+  it("is the weeks table: moved to interview and hired, by the day each week starts", () => {
+    const t = weeklyTable([{ start: "2026-10-05T00:00:00Z", interviews: 3, hires: 1 }]);
+    expect(t.headers).toEqual(["Starting", "Moved to interview", "Hired"]);
+    expect(t.rows[0]).toEqual(["2026-10-05", 3, 1]);
+    expect(toCSV(t).replace(/^\uFEFF/, "").split("\r\n")[0]).toBe("Starting,Moved to interview,Hired");
   });
 
   it("names the file by page and period", () => {
-    expect(csvName("Recruiters", f)).toBe("recruiters-last-30-days.csv");
+    expect(csvName("overview-trend", f)).toBe("overview-trend-last-30-days.csv");
     expect(csvName("Pipeline: waiting", { period: { kind: "custom", from: "2026-09-01", to: "2026-09-30" } })).toBe("pipeline-waiting-2026-09-01-to-2026-09-30.csv");
-  });
-});
-
-describe("the Campaigns figures follow the tab", () => {
-  const rows = [
-    { status: "active" as const, target: 3, hired: 1, quiet: true },
-    { status: "active" as const, target: 2, hired: 0, quiet: false },
-    { status: "closed" as const, target: 2, hired: 2, quiet: false },
-  ];
-  it("counts a closed campaign under Closed (2 of 2 hired), never under Active", () => {
-    expect(campaignKpis(rows, "active")).toMatchObject({ first: "Active campaigns", count: 2, planned: 5, hired: 1, quiet: 1 });
-    expect(campaignKpis(rows, "closed")).toMatchObject({ first: "Closed campaigns", count: 1, planned: 2, hired: 2, filled: 1, quiet: 0 });
-    expect(campaignKpis(rows, "all")).toMatchObject({ first: "Campaigns", count: 3, planned: 7, hired: 3 });
   });
 });

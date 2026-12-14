@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { type ApiSuggestion, campaignSuggestions } from "./api/campaigns";
 import { LIVE } from "./api/client";
 import { nudgeText, showPhrase } from "./suggestNudge";
+import "./suggestNudge.css";
 
 /** The nudge as one line with Yes / Not now, like the line that offers to reject the others past the years (sp-similar). */
 export function SuggestNudgeLine({ text, onShow, onNotNow }: { text: string; onShow: () => void; onNotNow: () => void }) {

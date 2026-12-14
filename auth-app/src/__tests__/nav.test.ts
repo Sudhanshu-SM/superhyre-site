@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  CAMPAIGN_NAV, COMING_UP_HREF, FOOT_NAV, GROUP_OF, MY_WORK, NAV, ROUTES, clientFromHash, hashAfterWorkspaceChange, isKnownHash, navLabel, redirectedHash, routeFromHash, settingsSectionFromHash,
+  CAMPAIGN_NAV, COMING_UP_HREF, FOOT_NAV, GROUP_OF, MY_WORK_HASH, NAV, ROUTES, clientFromHash, hashAfterWorkspaceChange, hashForStanding, isKnownHash, navRowOf,
+  redirectedHash, routeAllowed, routeFromHash, seesAnalyticsTeam, settingsSectionFromHash,
 } from "../nav";
+import { can } from "../can";
 import type { RouteId } from "../nav";
 
 /* The nav model is the one place a link and a page can disagree, so these
@@ -36,7 +38,7 @@ describe("routeFromHash", () => {
 
   it("tolerates a trailing slash", () => {
     expect(routeFromHash("#/contacts/")).toBe("contacts");
-    expect(routeFromHash("#/analytics/campaigns/")).toBe("analytics-campaigns");
+    expect(routeFromHash("#/analytics/")).toBe("analytics-overview");
   });
 
   it("still resolves root when the trailing slash is the whole path", () => {
@@ -69,7 +71,10 @@ describe("nav tree", () => {
     // The other half of the contract: a page nothing links to is dead code.
     // (Support is reached through Settings, not the sidebar.)
     // (Support is reached through Settings, and Clients through the profile menu.)
-    const declared = (Object.keys(ROUTES) as RouteId[]).filter((id) => id !== "support" && id !== "clients");
+    // (Agent and Candidates are out of the sidebar for now, owner 10 Dec 2026: their pages still open by link.)
+    // (Analytics' detail pages are reached from the Analytics hub, its one sidebar row, 14 Dec 2026.)
+    const hidden = new Set<RouteId>(["support", "clients", "agent", "contacts", "analytics-campaigns", "analytics-sourcing", "analytics-outreach", "analytics-recruiters", "analytics-person", "analytics-campaign"]);
+    const declared = (Object.keys(ROUTES) as RouteId[]).filter((id) => !hidden.has(id));
     expect([...reachable].sort()).toEqual([...declared].sort());
   });
 
@@ -140,9 +145,9 @@ describe("pages that no longer exist", () => {
     const labels = NAV.flatMap((s) => s.items.flatMap((i) => (i.kind === "group" ? i.children.map((c) => c.label) : [i.label])));
     expect(labels).not.toContain("Usage");
     expect(labels).not.toContain("Agent activity");
-    // The five Analytics pages, in the order a question comes up.
-    expect(labels).toEqual(expect.arrayContaining(["Overview", "Recruiters", "Outreach", "Pipeline", "Campaigns"]));
-    expect(labels).not.toContain("Projects");
+    // Analytics is one row; its old pages are not in the sidebar.
+    expect(labels).toContain("Analytics");
+    for (const gone of ["Overview", "Recruiters", "Outreach results", "Pipeline", "Projects"]) expect(labels).not.toContain(gone);
     expect(Object.keys(ROUTES)).not.toContain("analytics-usage");
     expect(Object.keys(ROUTES)).not.toContain("analytics-agent");
     for (const hash of ["#/analytics/usage", "#/analytics/usage/", "#/analytics/agent", "#/analytics/agent?x=1"]) {
@@ -150,7 +155,6 @@ describe("pages that no longer exist", () => {
       expect(routeFromHash(hash), hash).toBe("analytics-overview");
       expect(isKnownHash(hash), hash).toBe(true);
     }
-    expect(redirectedHash("#/analytics/outreach")).toBeNull();
     expect(redirectedHash("#/analytics")).toBeNull();
   });
 
@@ -212,58 +216,70 @@ describe("where a page goes when the workspace changes under it", () => {
   });
 });
 
-describe("the Analytics group", () => {
-  const group = NAV.flatMap((s) => s.items).find((i) => i.kind === "group" && i.id === "analytics");
-  const children = group && group.kind === "group" ? group.children : [];
+describe("Analytics", () => {
+  const item = NAV.flatMap((s) => s.items).find((i) => i.id === "analytics-overview");
 
-  it("is five pages, in the order a question comes up, and nothing else", () => {
-    expect(children.map((c) => c.label)).toEqual(["Overview", "Recruiters", "Outreach results", "Pipeline", "Campaigns"]);
-    expect(children.map((c) => ROUTES[c.id].path)).toEqual([
-      "/analytics", "/analytics/recruiters", "/analytics/outreach", "/analytics/pipeline", "/analytics/campaigns",
+  it("is one plain row in the sidebar, no dropdown, that opens #/analytics", () => {
+    expect(item).toMatchObject({ kind: "leaf", id: "analytics-overview", label: "Analytics" });
+    expect(NAV.flatMap((s) => s.items).some((i) => i.kind === "group")).toBe(false);
+    expect(ROUTES["analytics-overview"]).toMatchObject({ path: "/analytics", title: "Analytics" });
+    expect(GROUP_OF["analytics-overview"]).toBeUndefined();
+    expect(Object.keys(ROUTES).filter((id) => id.startsWith("analytics-"))).toEqual([
+      "analytics-overview", "analytics-campaigns", "analytics-sourcing", "analytics-outreach", "analytics-recruiters", "analytics-campaign", "analytics-person",
     ]);
+    // Every page of the section lights the one row.
+    for (const id of Object.keys(ROUTES) as RouteId[]) if (id.startsWith("analytics-")) expect(navRowOf(id), id).toBe("analytics-overview");
+    expect(navRowOf("campaigns")).toBe("campaigns");
   });
 
-  it("lands on the Overview", () => {
+  it("opens each page of the section at its own address, My work included", () => {
+    expect(routeFromHash("#/analytics/campaigns")).toBe("analytics-campaigns");
+    expect(routeFromHash("#/analytics/sourcing?days=7")).toBe("analytics-sourcing");
+    expect(routeFromHash("#/analytics/outreach")).toBe("analytics-outreach");
+    expect(routeFromHash("#/analytics/recruiters")).toBe("analytics-recruiters");
+    expect(routeFromHash("#/analytics/recruiters/person?userId=u1")).toBe("analytics-person");
+    expect(routeFromHash(MY_WORK_HASH)).toBe("analytics-person");
+    expect(MY_WORK_HASH).toBe("#/analytics/me");
+    for (const h of ["#/analytics/campaigns", "#/analytics/recruiters", "#/analytics/me"]) expect(redirectedHash(h), h).toBeNull();
+  });
+
+  it("shows Recruiters to the people who run the team, and sends anyone else to My work with the filters that still apply", () => {
+    expect(routeAllowed("analytics-recruiters", "owner")).toBe(true);
+    expect(routeAllowed("analytics-recruiters", "admin")).toBe(true);
+    expect(routeAllowed("analytics-recruiters", "recruiter")).toBe(false);
+    expect(routeAllowed("analytics-recruiters", "personal")).toBe(false);
+    for (const s of ["personal", "owner", "admin", "recruiter"] as const) expect(seesAnalyticsTeam(s)).toBe(can(s, "analytics.team"));
+    expect(hashForStanding("#/analytics/recruiters?days=7&show=workload&campaignId=c1", "recruiter", null)).toBe("#/analytics/me?days=7&campaignId=c1");
+    expect(hashForStanding("#/analytics/recruiters?days=7", "admin", null)).toBeNull();
+    expect(routeAllowed("analytics-person", "recruiter")).toBe(true);
+  });
+
+  it("lands on the one page", () => {
     expect(routeFromHash("#/analytics")).toBe("analytics-overview");
     expect(routeFromHash("#/analytics/")).toBe("analytics-overview");
     expect(routeFromHash("#/analytics/overview")).toBe("analytics-overview");
     expect(isKnownHash("#/analytics")).toBe(true);
   });
 
-  it("keeps a page's filters in the address without changing which page it is", () => {
-    for (const [hash, id] of [
-      ["#/analytics?days=90", "analytics-overview"],
-      ["#/analytics/recruiters?days=7&userId=u1", "analytics-recruiters"],
-      ["#/analytics/outreach?from=2026-09-01&to=2026-09-30", "analytics-outreach"],
-      ["#/analytics/pipeline?campaignId=c1", "analytics-pipeline"],
-      ["#/analytics/campaigns?clientId=cl1", "analytics-campaigns"],
-    ] as const) {
-      expect(routeFromHash(hash), hash).toBe(id);
-      expect(redirectedHash(hash), hash).toBeNull();
-    }
+  it("keeps the filters in the address without changing the page", () => {
+    expect(routeFromHash("#/analytics?days=90")).toBe("analytics-overview");
+    expect(redirectedHash("#/analytics?days=90")).toBeNull();
   });
 
-  it("sends the old Projects address to Campaigns, and Usage and Agent activity to the Overview", () => {
-    expect(redirectedHash("#/analytics/projects")).toBe("#/analytics/campaigns");
-    expect(redirectedHash("#/analytics/projects/")).toBe("#/analytics/campaigns");
+  it("sends the old addresses where their content went now, with the filters they carried", () => {
+    expect(redirectedHash("#/analytics/overview")).toBe("#/analytics");
+    expect(redirectedHash("#/analytics/overview?days=7")).toBe("#/analytics?days=7");
+    expect(routeFromHash("#/analytics/overview")).toBe("analytics-overview");
+    for (const page of ["pipeline", "projects"]) {
+      expect(redirectedHash(`#/analytics/${page}`), page).toBe("#/analytics/campaigns");
+      expect(isKnownHash(`#/analytics/${page}`), page).toBe(true);
+    }
+    expect(redirectedHash("#/analytics/pipeline?campaignId=c1")).toBe("#/analytics/campaigns?campaignId=c1");
     expect(redirectedHash("#/analytics/projects?days=7")).toBe("#/analytics/campaigns?days=7");
-    expect(routeFromHash("#/analytics/projects")).toBe("analytics-campaigns");
+    // The pages that are back are left alone.
+    for (const page of ["recruiters", "outreach", "campaigns"]) expect(redirectedHash(`#/analytics/${page}?days=7`), page).toBeNull();
     expect(redirectedHash("#/analytics/usage")).toBe("#/analytics");
     expect(redirectedHash("#/analytics/agent")).toBe("#/analytics");
-  });
-
-  it("opens its group when one of its pages is open", () => {
-    for (const c of children) expect(GROUP_OF[c.id]).toBe("analytics");
-  });
-
-  it("calls the people page My work for a recruiter and for someone on their own, Recruiters for a lead", () => {
-    const id = "analytics-recruiters" as const;
-    expect(navLabel(id, "Recruiters", "owner")).toBe("Recruiters");
-    expect(navLabel(id, "Recruiters", "admin")).toBe("Recruiters");
-    expect(navLabel(id, "Recruiters", "recruiter")).toBe(MY_WORK);
-    expect(navLabel(id, "Recruiters", "personal")).toBe(MY_WORK);
-    // Only that page is renamed.
-    expect(navLabel("analytics-outreach", "Outreach", "recruiter")).toBe("Outreach");
   });
 
   it("does not take over the address a campaign link uses", () => {

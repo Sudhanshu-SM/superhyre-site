@@ -81,12 +81,6 @@ button.asm:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
 .ass-words { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ass-sub .asp-link { flex: none; }
 
-/* The Sourced page's line under its title. */
-.sal { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: var(--ink-2); }
-.sal-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sal .asp-link.sal-quiet { color: var(--ink-3); }
-.sal .asp-link.sal-quiet:hover { color: var(--ink-2); }
-
 /* "8 new since you last looked" and "Earlier" in the Sourced list: full-width lines between the cards. */
 .spc-since { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin: 4px 0 -2px; font: 500 12.5px/18px var(--ui); color: var(--ink-2); list-style: none; }
 .spc-since::after { content: ""; flex: 1; height: 1px; background: var(--hairline); }

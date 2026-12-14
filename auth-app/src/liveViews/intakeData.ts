@@ -1,5 +1,6 @@
 import type { SpecRow } from "../api/agent";
 import { specApi } from "../api/agent";
+import { draftSpec } from "../specDraft";
 
 /**
  * Drafting a role from notes is a model call that costs the workspace a draft, so it is made
@@ -27,7 +28,7 @@ export function draftOnce(campaignId: string, notes: string): Promise<Drafted> {
   const run = (async (): Promise<Drafted> => {
     const { latest, approved } = await specApi.get(campaignId);
     if (latest?.jdText && flat(latest.jdText) === flat(notes)) return { row: latest, approved, reused: true };
-    return { row: await specApi.draft(campaignId, notes), approved, reused: false };
+    return { row: await draftSpec(campaignId, { jdText: notes }), approved, reused: false };
   })();
   // A failed draft is not remembered: trying again must reach the server.
   run.catch(() => inflight.delete(key));

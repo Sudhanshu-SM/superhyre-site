@@ -1,0 +1,159 @@
+/* The Analytics section's pages (docs/plans/analytics-section.md, 12): the frame, the hub's four sections, Recruiters
+   and a person's page. Tokens only. The chart parts are in charts/charts.css; analytics.css still draws the filter bar,
+   the tables and the cards these pages share with the first Analytics page. Desktop only. */
+
+.con-page.an-page.ax { max-width: min(1280px, 100%); }
+
+/* ── the frame ── */
+.ax-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 24px; margin-bottom: 20px; }
+.ax-head-main { min-width: 0; display: grid; justify-items: start; gap: 4px; }
+.ax-back { margin-bottom: 8px; }
+.ax-head-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ax-title { margin: 0; font: var(--type-title-lg); letter-spacing: var(--track-title-lg); color: var(--ink); }
+.ax-sum { margin: 0; max-width: 80ch; font: var(--type-body-lg); letter-spacing: var(--track-body-lg); color: var(--ink-2); }
+.ax-under { margin: 0; font: var(--type-body); letter-spacing: var(--track-body); color: var(--ink-2); }
+.ax-under-same { margin-left: 16px; }
+.ax-head-act { flex: none; display: flex; gap: 8px; padding-top: 4px; }
+.ax-avatar {
+  flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--sub); color: var(--ink-2); font: var(--type-label); letter-spacing: 0.02em;
+}
+.ax-tool .an-tool-row { align-items: center; }
+.ax-against { margin-left: auto; font: var(--type-body-sm); letter-spacing: var(--track-body-sm); color: var(--ink-2); white-space: nowrap; }
+
+.ax-layout { display: block; }
+.ax-body { min-width: 0; transition: opacity 150ms var(--ease-out); }
+.ax-body.is-busy, .ax-dim, .ax-strip.is-dim { opacity: 0.6; }
+.ax-toc { display: none; }
+@media (min-width: 1440px) {
+  .ax-layout.has-toc { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 32px; align-items: start; }
+  .ax-toc { display: block; position: sticky; top: 72px; }
+  .ax-toc p { margin: 0 0 8px; font: var(--type-label); letter-spacing: var(--track-label); color: var(--ink-2); }
+  .ax-toc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .ax-toc button {
+    all: unset; box-sizing: border-box; display: block; width: 100%; padding: 4px 8px; margin-left: -8px; border-radius: 6px; cursor: pointer;
+    font: var(--type-body-sm); letter-spacing: var(--track-body-sm); color: var(--ink-2);
+  }
+  .ax-toc button:hover { background: var(--sub); color: var(--ink); }
+  .ax-toc button.is-on { color: var(--ink); }
+  .ax-toc button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+}
+.ax-foot { display: flex; align-items: center; gap: 12px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--hairline); }
+.ax-asof { font: var(--type-body-sm); color: var(--ink-2); }
+.ax-how { display: grid; gap: 16px; padding: 24px; }
+.ax-how h2 { margin: 0; font: var(--type-title-sm); letter-spacing: var(--track-title-sm); color: var(--ink); }
+.ax-how-rules { margin: 0; padding-left: 18px; display: grid; gap: 6px; font: var(--type-body); color: var(--ink-2); }
+.ax-how dl { margin: 0; display: grid; gap: 12px; }
+.ax-how dt { font: var(--type-body-strong); color: var(--ink); }
+.ax-how dd { margin: 2px 0 0; font: var(--type-body); color: var(--ink-2); }
+
+/* ── the one button ── */
+.ax-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 32px; padding: 0 14px; box-sizing: border-box;
+  border: 1px solid var(--rule); border-radius: 8px; background: var(--card); color: var(--ink);
+  font: var(--type-label); letter-spacing: var(--track-label); white-space: nowrap; text-decoration: none; cursor: pointer;
+  transition: background-color 120ms var(--ease-out), border-color 120ms var(--ease-out);
+}
+.ax-btn svg { color: var(--ink-2); flex: none; }
+.ax-btn:hover { background: var(--sub); border-color: var(--rule-strong); }
+.ax-btn:active { transform: scale(0.98); }
+.ax-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ax-btn.is-quiet { height: 28px; padding: 0 10px; gap: 5px; }
+
+/* ── a named section: a heading and a hairline, not a box ── */
+.ax-sec { margin-top: 40px; scroll-margin-top: 120px; }
+.ax-sec:first-child, .ax-sec.is-lead { margin-top: 24px; }
+.ax-sec-h { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding-bottom: 10px; margin-bottom: 16px; border-bottom: 1px solid var(--hairline); }
+.ax-sec-h h2 { margin: 0; font: var(--type-title); letter-spacing: var(--track-title); color: var(--ink); }
+.ax-sec-act { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ax-sec.is-lead .ax-sec-h { display: none; }
+.ax-sub { margin: 0 0 12px; font: var(--type-title-sm); letter-spacing: var(--track-title-sm); color: var(--ink); }
+.ax-note { margin: 12px 0 0; font: var(--type-body-sm); letter-spacing: var(--track-body-sm); color: var(--ink-2); }
+.ax-one { margin: 0; font: var(--type-body); color: var(--ink-2); }
+.ax-sentence { margin: 0; font: var(--type-body-lg); letter-spacing: var(--track-body-lg); color: var(--ink); }
+.ax-muted { color: var(--ink-2); }
+.ax-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; margin-top: 24px; }
+.ax-pair.is-5-7 { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.ax-panel { min-width: 0; margin-top: 24px; }
+.ax-pair > .ax-panel { margin-top: 0; }
+.ax-lines { margin: 16px 0 0; display: grid; gap: 8px; }
+.ax-lines > div { display: flex; justify-content: space-between; gap: 16px; font: var(--type-body); color: var(--ink); }
+.ax-lines dt { color: var(--ink-2); }
+.ax-lines dd { margin: 0; font-variant-numeric: tabular-nums; }
+.ax-alone { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 24px 0; }
+.ax-alone p { margin: 0; font: var(--type-body-lg); color: var(--ink-2); }
+
+/* ── the hub ── */
+.ax-strip { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px; align-items: start; padding-bottom: 24px; margin-bottom: 8px; border-bottom: 1px solid var(--hairline); transition: opacity 150ms var(--ease-out); }
+.ax-strip:not(:has(> .ax-look)) { grid-template-columns: minmax(0, 1fr); }
+.ax-look h2 { margin: 0 0 8px; font: var(--type-label); letter-spacing: var(--track-label); color: var(--ink-2); }
+.ax-hub { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.ax-door { position: relative; display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 32px; transition: background-color 120ms var(--ease-out); }
+.ax-door:nth-child(1) { grid-column: span 7; padding-left: 0; border-right: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); }
+.ax-door:nth-child(2) { grid-column: span 5; padding-right: 0; border-bottom: 1px solid var(--hairline); }
+.ax-door:nth-child(3) { grid-column: span 5; padding-left: 0; border-right: 1px solid var(--hairline); }
+.ax-door:nth-child(4) { grid-column: span 7; padding-right: 0; }
+.ax-door:hover { background: color-mix(in srgb, var(--sub) 60%, transparent); }
+.ax-door-h { margin: 0; font: var(--type-title); letter-spacing: var(--track-title); }
+.ax-door-link { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; border-radius: 6px; }
+.ax-door-link svg { color: var(--ink-2); transition: transform 120ms var(--ease-out); }
+.ax-door:hover .ax-door-link svg { transform: translateX(2px); }
+.ax-door-link::after { content: ""; position: absolute; inset: 0; }
+.ax-door-link:focus-visible { outline: none; }
+.ax-door:has(> .ax-door-h .ax-door-link:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 8px; }
+.ax-door-b { flex: 1 1 auto; min-width: 0; display: grid; align-content: start; gap: 12px; }
+.ax-door-f { position: relative; z-index: 1; }
+.ax-door-figs { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.ax-door-figs dt { font: var(--type-num-md); letter-spacing: var(--track-num-md); color: var(--ink); font-variant-numeric: tabular-nums; }
+.ax-door-figs dd { margin: 2px 0 0; font: var(--type-body-sm); color: var(--ink-2); }
+.ax-door-sub { margin: 8px 0 0; font: var(--type-label); letter-spacing: var(--track-label); color: var(--ink-2); }
+.ax-door-lead { margin: 0; font: var(--type-body-lg); letter-spacing: var(--track-body-lg); color: var(--ink); }
+.ax-door-lead b { font-weight: 500; }
+.ax-door-lead .is-rise { color: var(--c-sage-text); }
+.ax-door-line { margin: 0; font: var(--type-body); letter-spacing: var(--track-body); color: var(--ink); }
+.ax-door-line.is-muted { color: var(--ink-2); }
+.ax-door-lines { margin: 0; display: grid; gap: 6px; }
+.ax-door-lines > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 12px; font: var(--type-body); }
+.ax-door-lines dt { color: var(--ink-2); }
+.ax-door-lines dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* ── Recruiters ── */
+/* The owner's table (14 Dec): name first, text left, numbers right in tabular figures, 44px rows, a muted small header,
+   hairline dividers only, a hover ground, and a dash that says why on hover. */
+.ax-tbl { font: var(--type-body); letter-spacing: var(--track-body); }
+.ax-tbl tbody th, .ax-tbl tbody td, .ax-tbl tfoot th, .ax-tbl tfoot td { height: 44px; padding-top: 0; padding-bottom: 0; }
+.ax-tbl thead th { font: var(--type-caption); letter-spacing: var(--track-caption); color: var(--ink-2); padding-bottom: 8px; }
+.ax-tbl tbody tr:hover > * { background: var(--sub); }
+.ax-dash { color: var(--ink-2); cursor: help; }
+.ax-tbl .is-quiet > * { color: var(--ink-2); }
+.ax-tbl .ax-teams th, .ax-tbl .ax-teams td { color: var(--ink); }
+.ax-tbl .ax-teams tr:last-child > * { border-bottom: 1px solid var(--rule-strong); }
+.ax-name { color: inherit; text-decoration: none; border-radius: 4px; }
+.ax-name:hover { color: var(--ink); background: var(--sub); }
+.ax-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.an-tbl .ax-name { text-decoration: none; }
+.ax-hired { color: var(--accent-text, var(--ink)); font-weight: 600; }
+.ax-load { display: inline-grid; grid-template-columns: 8rem auto; align-items: center; gap: 10px; }
+.ax-load-n { font-variant-numeric: tabular-nums; }
+.ax-wrap { white-space: normal; max-width: 18rem; }
+
+/* ── a person's page ── */
+.ax-weeks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
+.ax-loadline { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 16px; margin-bottom: 16px; }
+.ax-loadline b { font: var(--type-num-md); letter-spacing: var(--track-num-md); color: var(--ink); font-weight: 500; }
+.ax-meetings { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; font: var(--type-body); color: var(--ink); }
+.ax-meetings .is-muted { color: var(--ink-2); }
+.ax-reason { color: var(--ink-2); }
+.ax-days { display: grid; gap: 20px; }
+.ax-day h3 { margin: 0 0 4px; font: var(--type-label); letter-spacing: var(--track-label); color: var(--ink-2); }
+.ax-work { list-style: none; margin: 0; padding: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ax-body, .ax-door, .ax-door-link svg, .ax-btn, .ax-strip { transition: none; }
+  .ax-btn:active { transform: none; }
+}
+.ax-wait-rows { display: grid; gap: 12px; }
+
+/* Local testing only: the sample-data note under the summary and its switch at the foot. */
+.ax-sample { margin: 6px 0 0; color: var(--accent-text); font: var(--type-body-sm); }
+.ax-sample-btn { margin-left: auto; }

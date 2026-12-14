@@ -21,14 +21,36 @@ export type HBar = {
   /** The one row that is orange. */
   accent?: boolean;
   title?: string;
+  /** The words of its tooltip after the value ("moved to interview"); with one, the row shows it on hover and focus. */
+  tip?: string;
 };
 
-export function HBars({ rows, label, max, stack = false }: { rows: readonly HBar[]; label: string; max?: number; stack?: boolean }): JSX.Element {
+/**
+ * `tone` "blue" draws the bars in the one data colour of the Analytics section (plan 12.3); without it they keep the
+ * warm neutral of the page that came first. `hot` is the row the table beside it is pointing at, and `onHot` says which
+ * row the pointer is on, so a bar and its table row light together.
+ */
+export function HBars({ rows, label, max, stack = false, tone, hot, onHot }: {
+  rows: readonly HBar[];
+  label: string;
+  max?: number;
+  stack?: boolean;
+  tone?: "blue";
+  hot?: string | null;
+  onHot?: (id: string | null) => void;
+}): JSX.Element {
   const top = Math.max(1, max ?? 0, ...rows.map((r) => r.value));
+  const cls = `anc-hb${stack ? " is-stack" : ""}${tone === "blue" ? " is-blue" : ""}`;
   return (
-    <ul className={`anc-hb${stack ? " is-stack" : ""}`} aria-label={label}>
+    <ul className={cls} aria-label={label} onPointerLeave={onHot ? () => onHot(null) : undefined}>
       {rows.map((r) => (
-        <li key={r.id} title={r.title}>
+        <li
+          key={r.id}
+          title={r.title}
+          className={hot === r.id ? "is-hot" : undefined}
+          onPointerEnter={onHot ? () => onHot(r.id) : undefined}
+          {...(r.tip ? { "data-tip-v": r.count ?? fmt(r.value), "data-tip": r.tip, tabIndex: 0 } : {})}
+        >
           <span className="anc-hb-l">
             <span className="an-cut">{r.label}</span>
             {r.note && <span className="anc-hb-note">{r.note}</span>}

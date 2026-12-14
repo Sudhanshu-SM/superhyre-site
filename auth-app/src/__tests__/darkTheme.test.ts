@@ -11,7 +11,7 @@ import { postcssDark } from "../theme/postcssDark";
  * lighter than the card, and the sidebar, buttons and washes keep their jobs.
  */
 
-const CARD = "#171717";
+const CARD = "#070707";
 
 const hexOf = (value: string): string => {
   const c = parseColor(value);
@@ -161,7 +161,7 @@ describe("the stylesheet pass", () => {
     const out = await run(".card { background: #ffffff; color: #312a23; padding: 8px }");
     expect(out).toContain(".card { background: #ffffff; color: #312a23; padding: 8px }");
     expect(out).toContain(`${SCOPE} .card`);
-    expect(out).toMatch(/\.card \{[^}]*padding: 8px[^}]*\}\s*:where\(:root\[data-theme="dark"\]\) \.card \{[^}]*background: #171717/);
+    expect(out).toMatch(/\.card \{[^}]*padding: 8px[^}]*\}\s*:where\(:root\[data-theme="dark"\]\) \.card \{[^}]*background: #070707/);
     // Only what is colour is repeated.
     expect(out.split(`${SCOPE} .card`)[1]).not.toContain("padding");
   });

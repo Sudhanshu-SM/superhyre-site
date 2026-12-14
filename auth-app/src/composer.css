@@ -464,7 +464,7 @@
 }
 .orc .orc-stream:not(.is-live) .orc-composer .orc-composer-field:focus-within {
   box-shadow:
-    0 0 0 4px rgba(234, 90, 30, 0.06),
+    0 0 0 4px rgba(217, 80, 26, 0.06),
     0 10px 24px -10px rgba(26, 22, 20, 0.16),
     0 28px 56px -24px rgba(204, 77, 23, 0.32);
 }
@@ -508,13 +508,13 @@
 }
 .orc-slotrow li.is-on {
   color: var(--accent-text);
-  text-shadow: 0 0 10px rgba(234, 90, 30, 0.35);
+  text-shadow: 0 0 10px rgba(217, 80, 26, 0.35);
   animation: slot-bloom 800ms var(--ease-out);
 }
 @keyframes slot-bloom {
-  0%   { text-shadow: 0 0 0 rgba(234, 90, 30, 0); }
-  35%  { text-shadow: 0 0 14px rgba(234, 90, 30, 0.75); }
-  100% { text-shadow: 0 0 10px rgba(234, 90, 30, 0.35); }
+  0%   { text-shadow: 0 0 0 rgba(217, 80, 26, 0); }
+  35%  { text-shadow: 0 0 14px rgba(217, 80, 26, 0.75); }
+  100% { text-shadow: 0 0 10px rgba(217, 80, 26, 0.35); }
 }
 
 .orc-slotrow-n { flex: none; font: 600 11.5px/1 var(--ui); font-variant-numeric: tabular-nums; color: var(--ink-2); transition: color 260ms var(--ease-out); }

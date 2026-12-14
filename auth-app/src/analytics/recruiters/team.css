@@ -1,0 +1,84 @@
+/* ── Recruiters, the team page (owner, 14 Dec 2026) ──
+   The campaign Overview's section and cards (workspace.css) hold everyone's table, two ranked bar charts and the
+   campaign squares. Tokens only: the dark theme is written from them. */
+
+.axt { display: grid; gap: 14px; }
+.axt-sec .ov4-stats { margin-bottom: 2px; }
+.axt-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.axt-pair.is-wide-first { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+.axt-pair > .axt-card { animation: ov2-in 420ms var(--ease-out) backwards; }
+.axt-pair > .axt-card:nth-child(2) { animation-delay: 60ms; }
+.axt-take { color: var(--ink-2); font: var(--type-body-sm); }
+.axt-none { margin: 0; padding: 14px 16px 18px; color: var(--ink-2); font: var(--type-body-sm); }
+
+/* The table: quiet headers that sort, names with a face, numbers right-aligned with a quieter line under them. */
+.axt-table-wrap { margin: 0 -18px -18px; overflow-x: auto; border-top: 1px solid var(--hairline); }
+.axt-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.axt-table th, .axt-table td { padding: 0 14px; text-align: right; white-space: nowrap; }
+.axt-table .is-name { text-align: left; padding-left: 18px; width: 30%; }
+.axt-table thead th { height: 38px; color: var(--ink-3); font: var(--type-body-sm); font-weight: 500; }
+.axt-table thead button { display: inline-flex; align-items: center; gap: 4px; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.axt-table thead button:hover, .axt-table thead [aria-sort="ascending"] button, .axt-table thead [aria-sort="descending"] button { color: var(--ink); }
+.axt-table thead button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.axt-table tbody tr { border-top: 1px solid var(--hairline); transition: background 140ms; }
+.axt-table tbody tr:hover { background: var(--sub); }
+.axt-table tbody th { font-weight: inherit; }
+.axt-table tbody th a, .axt-row-name { display: flex; align-items: center; gap: 10px; min-height: 58px; color: inherit; text-decoration: none; }
+.axt-table tbody th a:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 8px; }
+.axt-go { color: var(--ink-3); opacity: 0; transition: opacity 140ms; }
+.axt-table tbody tr:hover .axt-go, .axt-table tbody th a:focus-visible .axt-go { opacity: 1; }
+.axt-face { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--sub); color: var(--ink-2); font: 600 11px/1 var(--ui); letter-spacing: 0.02em; }
+.axt-who { display: grid; gap: 1px; min-width: 0; }
+.axt-who b { color: var(--ink); font: var(--type-body-strong); overflow: hidden; text-overflow: ellipsis; }
+.axt-who small { color: var(--ink-3); font: var(--type-body-sm); }
+.axt-n { display: inline-grid; justify-items: end; gap: 1px; color: var(--ink); font: 500 15px/20px var(--ui); }
+.axt-n small { color: var(--ink-3); font: var(--type-body-sm); }
+.axt-zero { color: var(--ink-3); }
+.axt-table tfoot tr { border-top: 1px solid var(--rule-strong, var(--hairline)); }
+.axt-table tfoot th, .axt-table tfoot td { height: 46px; color: var(--ink); font: var(--type-body-strong); }
+
+/* Ranked bars: name, a thin bar, the number. Sourced in blue; calls in violet, picked up solid inside the soft bar. */
+.axt-bars, .axt-squares { margin: 0; padding: 10px 16px 6px; list-style: none; display: grid; gap: 2px; }
+.axt-bars li, .axt-squares li { display: grid; grid-template-columns: minmax(84px, 9.5rem) minmax(0, 1fr) 3.5rem; align-items: center; gap: 12px; min-height: 34px; }
+.axt-bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font: var(--type-body); }
+.axt-bar-track { position: relative; height: 10px; }
+.axt-bar-fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--k, 0) * 100%); min-width: 3px; border-radius: 0 4px 4px 0; overflow: hidden; transform-origin: left center; animation: axt-grow 700ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 50ms + 100ms); }
+.axt-bars.is-sourced .axt-bar-fill { background: var(--c-blue); }
+.axt-bars.is-calls .axt-bar-fill { background: color-mix(in srgb, var(--stage-violet) 32%, transparent); }
+.axt-bar-part { position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 100%); background: var(--stage-violet); }
+.axt-bar-v { text-align: right; color: var(--ink); font: 600 14px/1 var(--ui); font-variant-numeric: tabular-nums; }
+.axt-bar-v.is-zero { color: var(--ink-3); font-weight: 400; }
+@keyframes axt-grow { from { transform: scaleX(0); } to { transform: none; } }
+
+/* The key under a chart: a small swatch before each word. */
+.axt-key { display: flex; align-items: center; gap: 6px; margin: 0; padding: 4px 16px 14px; color: var(--ink-3); font: var(--type-body-sm); }
+.axt-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.axt-key i:not(:first-child) { margin-left: 10px; }
+.axt-key .is-solid { background: var(--stage-violet); }
+.axt-key .is-soft { background: color-mix(in srgb, var(--stage-violet) 32%, transparent); }
+.axt-key .is-own-key { background: var(--accent); }
+.axt-key .is-on-key { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.axt-key .is-warn-key { background: var(--stage-amber); }
+
+/* Active campaigns: one square a campaign, solid for the ones they own, an outline for the ones they are on. */
+.axt-sq-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-height: 18px; }
+.axt-sq-row i { width: 16px; height: 16px; border-radius: 4px; animation: axt-pop 320ms var(--ease-out) backwards; }
+.axt-sq-row i.is-own { background: var(--accent); }
+.axt-sq-row i.is-own.is-warn { background: var(--stage-amber); }
+.axt-sq-row i.is-on { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.axt-sq-none { color: var(--ink-3); font: var(--type-body-sm); }
+.axt-sq-words { text-align: right; color: var(--ink-2); font: var(--type-body-sm); white-space: nowrap; }
+.axt-squares li { grid-template-columns: minmax(84px, 9.5rem) minmax(0, 1fr) 5rem; }
+@keyframes axt-pop { from { opacity: 0; transform: scale(0.6); } }
+
+/* Worth a look: plain lines with a small button. */
+.axt-notes { margin: 0; padding: 4px 16px 12px; list-style: none; }
+.axt-notes li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; color: var(--ink); font: var(--type-body); }
+.axt-notes li + li { border-top: 1px solid var(--hairline); }
+
+@media (prefers-reduced-motion: reduce) {
+  .axt-pair > .axt-card, .axt-bar-fill, .axt-sq-row i { animation: none; }
+}
+@media (max-width: 1100px) {
+  .axt-pair, .axt-pair.is-wide-first { grid-template-columns: minmax(0, 1fr); }
+}

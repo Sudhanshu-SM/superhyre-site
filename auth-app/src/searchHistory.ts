@@ -1,4 +1,4 @@
-import { agoFrom, type ApiSearchChange, searchHistory as readHistory, undoSearchChange } from "./api/campaigns";
+import { agoFrom, type ApiSearchChange, type ApiSearchRun, searchHistory as readHistory, searchRuns, undoSearchChange } from "./api/campaigns";
 import { messageOf } from "./api/client";
 import { ALL_FILTERS } from "./filters";
 import { invalidate } from "./invalidate";
@@ -93,4 +93,50 @@ export async function putBack(
   } catch (err) {
     return { problem: messageOf(err) };
   }
+}
+
+/* ── the searches themselves: one card each ── */
+
+export type SearchRun = ApiSearchRun;
+
+/** A campaign's searches, newest first. */
+export const readSearchRuns = (campaignId: string): Promise<SearchRun[]> => searchRuns(campaignId);
+
+const PLACE: Record<"db1" | "db2" | "ours", string> = { db1: "DB-1", db2: "DB-2", ours: "Our database" };
+
+/** Who or what ran it: "Ana Rao", "Automated search", "Ana Rao, from a chat". */
+export function startedWords(run: Pick<SearchRun, "started" | "by">): string {
+  if (run.started === "automated") return "Automated search";
+  const who = run.by ?? "Someone";
+  return run.started === "chat" ? `${who}, from a chat` : who;
+}
+
+/** Where it looked: "DB-1", "DB-1 and Our database"; from who it found, else from how it searched. */
+export function whereWords(run: Pick<SearchRun, "bySource" | "looked">): string {
+  const from = (Object.keys(PLACE) as Array<keyof typeof PLACE>).filter((k) => (run.bySource[k] ?? 0) > 0);
+  const places = (from.length ? from : run.looked).map((k) => PLACE[k]);
+  return places.length ? places.join(" and ") : "Not recorded";
+}
+
+/** "12 people", "1 person", "No one new". */
+export const foundWords = (n: number): string => (n === 0 ? "No one new" : `${n} ${n === 1 ? "person" : "people"}`);
+
+/** "Today, 16:20", "Yesterday, 09:05", "3 Nov, 14:30". */
+export function whenWords(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((day(now) - day(d)) / 86_400_000);
+  if (days === 0) return `Today, ${time}`;
+  if (days === 1) return `Yesterday, ${time}`;
+  return `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, ${time}`;
+}
+
+/** What happened, in words, when it is worth saying: running, failed, ran out. */
+export function stateWords(run: Pick<SearchRun, "status" | "problem" | "exhausted" | "found">): string | null {
+  if (run.status === "running" || run.status === "queued") return "Still searching";
+  if (run.status === "failed") return run.problem ?? "It stopped before finishing";
+  if (run.status === "cancelled") return "Stopped";
+  if (run.exhausted && run.found === 0) return "Everyone who matches the filters is already on the list. Widen the filters to find more.";
+  return null;
 }

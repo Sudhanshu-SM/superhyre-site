@@ -406,12 +406,11 @@ export const VIEWS_OF_ROUTE: Readonly<Record<string, readonly View[]>> = {
   clients: ["clients", "campaigns"],
   "campaign-overview": ["boards", "campaigns", "week", "specs", "tasks"],
   "campaign-candidates": ["boards", "campaigns", "members"],
-  "campaign-sourced": ["boards", "campaigns"],
+  "campaign-sourcing": ["boards", "campaigns"],
   "campaign-shortlisted": ["boards", "campaigns"],
   "campaign-forms": ["forms", "boards"],
   "campaign-calls": ["boards"],
   settings: ["members", "connections", "memory", "schedules", "clients"],
-  "analytics-outreach": ["campaigns"],
   "analytics-projects": ["campaigns", "boards"],
 };
 

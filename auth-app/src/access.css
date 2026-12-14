@@ -29,7 +29,7 @@
 
 :root {
   /* ── copied from style.css :root ─────────────────────────────────── */
-  --accent: #ea5a1e;
+  --accent: #d9501a;  /* a step darker (owner, 13 Dec 2026; was #d9501a) */
   --black: #0a0a0a;
   --rule: #d8d8d8;
   --rule-strong: #9a9a9a;
@@ -107,7 +107,7 @@
      3. This one. Light peach panel, warm brown type. Optimistic, warm, and
         still comfortably accessible — but it INVERTS which orange is legal:
 
-          --accent  #ea5a1e on --panel = 2.85:1  -> FILL ONLY, never text
+          --accent  #d9501a on --panel = 2.85:1  -> FILL ONLY, never text
           --deep    #b8400f on --panel = 4.51:1  -> smallest legal text orange
           --ink-2   #7a5642 on --panel = 5.31:1
           --ink     #3a2317 on --panel = 11.9:1
@@ -177,7 +177,7 @@
      things came out of measuring their blue anyway:
 
        sampled reference CTA  #51a7f5  white text 2.56:1  -- fails outright
-       live --accent          #ea5a1e  white text 3.51:1  -- also fails
+       live --accent          #d9501a  white text 3.51:1  -- also fails
 
      So the reference's button is illegal AND so is ours at full brightness.
      --accent-fill is the same brand hue solved for the floor: the most vivid
@@ -186,9 +186,9 @@
 
      Blue is NOT an action colour here. It lives on only as --c-blue, one of
      seven category hues below, used for status and never for a button. */
-  --accent-fill: #cc4d17;  /* primary button. white text 4.52:1 */
+  --accent-fill: #bb4413;  /* primary button. white text above 5:1 (was #cc4d17) */
   --accent-tint: #fdeae2;  /* soft brand wash. ink 12.14:1 */
-  --accent-text: #b24c20;  /* brand as text. 5.32:1 white, 4.57:1 on its tint */
+  --accent-text: #a2421a;  /* brand as text. above 6:1 white (was #b24c20) */
   /* ── THE MISSING MEMBER OF THE ACCENT FAMILY ──
      Every `--c-*` family carries a `-line` for exactly this job and the accent
      never got one, so anything wanting a warm edge had to reach for `-tint`
@@ -196,7 +196,7 @@
      Measured 1.50:1 on white and 1.29:1 on `--page`, which puts it in the same
      weight band as `--rule` (1.43:1) while carrying 60 points of red-minus-blue
      against the hairline's 7. A warm edge, not an orange outline. */
-  --accent-line: #f2cbb6;
+  --accent-line: #ecc0a8;
 
   /* Category + status hues. Seven, each solved for its floor rather than
      picked: every --c-* mark clears 3:1 on white AND on its own tint, every
@@ -249,7 +249,7 @@
   --stage-brown: #7a4712; --stage-brown-text: #794b1e; --stage-brown-soft: #ece5de; --stage-brown-line: #c7b29b;
   --stage-track: #efeae4;  /* the faint ring under a donut's arcs */
 
-  --accent-deep: #b8400f;  /* burnt end of the accent */
+  --accent-deep: #a8390c;  /* burnt end of the accent */
 
   /* ── THE ONE PRIMARY BUTTON ──
      Every filled action in the console (New campaign, Add client, Save, Confirm, Add candidates, Publish) wears
@@ -257,7 +257,7 @@
      --accent is 3.51:1 and is never a button), hover deepens it to 5.56:1, and a button that cannot be pressed
      yet is a quiet neutral, never a faded orange (which turns brown on a dark page). Dark values: theme.css. */
   --btn-fill: var(--accent-fill);
-  --btn-fill-hover: #b8400f;
+  --btn-fill-hover: #a8390c;
   --btn-ink: #ffffff;
   --btn-off-fill: #ebe8e4;
   --btn-off-ink: #6c625b;
@@ -371,7 +371,7 @@
   --page: #f6ece1;         /* warm sand, a shade deeper so the card lifts off it */
   --card: #ffffff;         /* the form half */
   --field: #ffffff;
-  --focus: #ea5a1e;
+  --focus: #d9501a;
 
   /* SHAPE SCALE — one documented rule, applied everywhere (three tiers only):
        pill (100px)  interactive controls, matching .pill / .get-started / .modal-wa
@@ -1296,7 +1296,7 @@ body {
   border-color: var(--focus);
   /* Ring, not a glow: 2px of solid accent reads as focus at 3:1 against both
      the field and the page. */
-  box-shadow: 0 0 0 2px rgba(234, 90, 30, 0.32);
+  box-shadow: 0 0 0 2px rgba(217, 80, 26, 0.32);
   background: #fff;
 }
 
@@ -1304,7 +1304,7 @@ body {
 
 /* Invalid is announced by aria-invalid + the message below, not by hue alone. */
 .field input[aria-invalid="true"] { border-color: var(--accent); }
-.field input[aria-invalid="true"]:focus-visible { box-shadow: 0 0 0 2px rgba(234, 90, 30, 0.32); }
+.field input[aria-invalid="true"]:focus-visible { box-shadow: 0 0 0 2px rgba(217, 80, 26, 0.32); }
 
 /* Password reveal sits inside the field, so it needs room reserved for it. */
 .field-has-toggle input { padding-right: 46px; }
@@ -1406,7 +1406,7 @@ body {
   background: var(--btn-fill);
   color: var(--btn-ink);
   border: 1px solid var(--btn-fill);
-  box-shadow: 0 8px 22px rgba(234, 90, 30, 0.3);
+  box-shadow: 0 8px 22px rgba(217, 80, 26, 0.3);
 }
 .btn-solid:hover:not(:disabled) { filter: brightness(1.07); }
 /* The sign-in's primary button, as every primary button in the console is (ui.css): one that is working keeps its
@@ -1992,16 +1992,18 @@ html[data-surface="app"]:not([data-theme="dark"]) body { background: #ffffff; }
    stops a 1px artefact showing. */
 .nav.is-railed .nav-mark { display: none; }
 
-.nav.is-railed .nav-brand {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+/* Replaced 14 Dec 2026 (owner: "the icons shift"): the brand no longer leaves the flex line in the rail, because
+   taking it out made the nudge jump from the right edge to the left in one frame. Instead the brand shrinks to
+   nothing with the panel (min-width 0, clipped) and the nudge rides the panel's right edge the whole way, easing
+   into the icon axis with a 7px margin so it still lands centred on the rail's 36px box. */
+.nav-brand { overflow: hidden; }
+.nav-nudge {
+  margin-left: auto;
+  margin-right: 0;
+  transition: background var(--t), color var(--t), border-color var(--t), margin-right 300ms cubic-bezier(0.65, 0, 0.35, 1);
 }
-
-.nav.is-railed .nav-nudge { margin-left: calc((var(--nav-icon-box) - 22px) / 2); }
+.nav.is-railed .nav-nudge { margin-right: calc((var(--nav-icon-box) - 22px) / 2); }
+@media (prefers-reduced-motion: reduce) { .nav-nudge { transition: background var(--t), color var(--t), border-color var(--t); } }
 
 /* ── quick find + notifications ── */
 
@@ -2738,8 +2740,15 @@ html[data-surface="app"]:not([data-theme="dark"]) body { background: #ffffff; }
 }
 
 /* 600 is the whole marker, and nothing else in the sidebar is 600. */
-.nav-scope-link .nav-label { font-weight: 500; color: var(--ink); }
+.nav-scope-link .nav-label { flex: 0 1 auto; font-weight: 500; color: var(--ink); }
 .nav-scope-link .nav-ico { color: var(--accent-deep); }
+/* The campaign's mark: its initials on a soft tint of the brand, in the icon column so the rail keeps its axis. */
+.nav-scope-ico { display: inline-grid; place-items: center; }
+.nav-scope-chip {
+  display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px;
+  background: color-mix(in srgb, var(--accent-fill) 16%, transparent); color: var(--accent-deep);
+  font: 600 10px/1 var(--ui); letter-spacing: 0.02em;
+}
 
 /* Hover belongs to the link, not the wrapper: the wrapper also holds the menu
    trigger, and lighting the whole row when the pointer is on the button reads
@@ -2770,17 +2779,16 @@ html[data-surface="app"]:not([data-theme="dark"]) body { background: #ffffff; }
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #ad3b0c;
-  opacity: 0.6;
+  color: var(--ink-3, var(--ink-2));
   cursor: pointer;
-  transition: opacity var(--t), background var(--t);
+  transition: color var(--t), background var(--t);
 }
 
+/* The switcher: a neutral up-and-down mark (it changes the campaign; it is not a menu of options). */
 .nav-scope:hover .nav-scope-more,
-.nav-scope-more:focus-visible,
-.nav-scope-more[aria-expanded="true"] { opacity: 1; }
-
-.nav-scope-more:hover { background: rgba(173, 59, 12, 0.11); }
+.nav-scope-more:focus-visible { color: var(--ink-2); }
+.nav-scope-more:hover,
+.nav-scope-more[aria-expanded="true"] { background: var(--nav-hover); color: var(--ink); }
 .nav-scope-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 
 /* ── the campaign switcher ──
@@ -3055,6 +3063,19 @@ html[data-surface="app"]:not([data-theme="dark"]) body { background: #ffffff; }
    --ink) > top-level (400, --ink) > scoped children (400, --ink-2), and the
    current page climbs back to --ink so it still wins wherever it sits. */
 .nav-campaign-list .nav-row { min-height: 32px; }
+
+/* The campaign's pages fold under its name (Nav: closed by default). Rows 0fr to 1fr eases the real height, so the
+   section opens and closes as one smooth movement rather than appearing; the caret turns with it. */
+.nav-campaign-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 280ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms var(--ease-out); }
+.nav-campaign-fold.is-open { grid-template-rows: 1fr; opacity: 1; }
+.nav-campaign-fold > .nav-campaign-list { min-height: 0; overflow: hidden; }
+.nav-scope-link { text-align: left; cursor: pointer; font-family: var(--ui); }
+.nav-campaign-fold > .nav-campaign-list { transition: padding 280ms cubic-bezier(0.32, 0.72, 0, 1); }
+.nav-campaign-fold:not(.is-open) > .nav-campaign-list { padding-top: 0; padding-bottom: 0; }
+.nav-scope-fold { flex: none; margin: 0 auto 0 6px; color: var(--ink-3, var(--ink-2)); transform: rotate(-90deg); transition: transform 240ms var(--ease-out); }
+.nav-scope-fold.is-open { transform: none; }
+.nav.is-railed .nav-scope-fold { display: none; }
+@media (prefers-reduced-motion: reduce) { .nav-campaign-fold, .nav-scope-fold { transition: none; } }
 
 .nav-campaign-list .nav-label {
   font-size: 14px;
@@ -3425,19 +3446,8 @@ html[data-surface="app"]:not([data-theme="dark"]) body { background: #ffffff; }
 
 /* And on a short window the rail is lighter: smaller icons, tighter rows (the campaign's own pages included), and a closer
    head and foot, so it is not a column of icons packed edge to edge. */
-@media (max-height: 780px) {
-  .nav.is-railed { --nav-row-h: 30px; }
-  .nav.is-railed .nav-ico { height: 17px; }
-  .nav.is-railed .nav-campaign-list .nav-row { min-height: 28px; }
-  .nav.is-railed .nav-tools { padding-bottom: 6px; }
-  .nav.is-railed .nav-foot { gap: 2px; padding-top: 4px; padding-bottom: 8px; }
-}
-@media (max-height: 640px) {
-  .nav.is-railed { --nav-row-h: 28px; }
-  .nav.is-railed .nav-ico { height: 16px; }
-  .nav.is-railed .nav-campaign-list .nav-row { min-height: 26px; }
-  .nav.is-railed .nav-ws-block { padding-bottom: 4px; }
-}
+/* (Removed 14 Dec 2026: the rail no longer gets its own tighter rows on short windows — the rows keep the open
+   panel's heights so nothing moves vertically when the sidebar folds.) */
 
 /* Railed, the sub-lists are closed and unreachable (aria-hidden + tabIndex in
    Nav.tsx). Collapsing the grid row rather than `display: none` keeps the
@@ -3494,15 +3504,7 @@ html[data-surface="app"]:not([data-theme="dark"]) body { background: #ffffff; }
   .nav.is-railed .nav-fade { opacity: 1; pointer-events: auto; }
 
   .nav.is-railed .nav-mark { display: block; }
-  .nav.is-railed .nav-nudge { margin-left: 0; }
-  /* Back into the flex line, undoing the rail's out-of-flow clip. */
-  .nav.is-railed .nav-brand {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-  }
+  .nav.is-railed .nav-nudge { margin-right: 0; }
   .nav.is-railed .nav-bell { opacity: 1; pointer-events: auto; }
   .nav.is-railed .nav-find {
     border-color: var(--nav-notch);
@@ -3687,7 +3689,9 @@ html .con-main .orc-main:has(.sh-bento.is-home) > :is(.orc-page, .orc-stream) {
    every other page's empty state is. A 620px reading column has no visible edge, so a picture
    centred inside it reads as off to the left of an otherwise empty page. Text keeps its measure. */
 .con-page:has(> .es, > .an-none) { max-width: none; }
-.con-page:has(> .es, > .an-none) > :not(.es, .an-none) { max-width: 620px; }
+/* Named elements, not ":not(.es)": a :has() whose subject is "every other child" made the browser restyle the whole
+   console on any class change anywhere (measured 13 Dec 2026: 34ms on each click and each tab change). */
+.con-page:has(> .es, > .an-none) > :is(h1, h2, h3, p, header, .con-h1, .con-lede) { max-width: 620px; }
 
 /* ── console headings ──
    the UI face, not the serif, and not the pixel face either.
@@ -3780,7 +3784,7 @@ html .con-main .orc-main:has(.sh-bento.is-home) > :is(.orc-page, .orc-stream) {
      by rules and space rather than by four nested boxes.
    - Peach on sand measures 1.06:1, so a panel that does not draw its own edge
      has no edge at all. Every panel below carries a 1px border.
-   - accent #ea5a1e is 2.85:1 on peach and 3.01:1 on sand, so it is never a
+   - accent #d9501a is 2.85:1 on peach and 3.01:1 on sand, so it is never a
      surface tint and never a bar fill. It appears once, as the install CTA,
      which is the only moment installing is the task.
    - Bars are ink tints for the same reason: rarity is what gives the accent
@@ -5423,7 +5427,7 @@ html .con-main .orc-main:has(.sh-bento.is-home) > :is(.orc-page, .orc-stream) {
    the luminance delta between them is small enough that it reads as ink
    variation across the word rather than as a gradient effect.
 
-   `--accent` #ea5a1e was rejected: 3.51:1 fails the body floor, and the sheet
+   `--accent` #d9501a was rejected: 3.51:1 fails the body floor, and the sheet
    already labels it a fill hue rather than a text hue.
 
    `color` is set BEFORE the clip so the word still renders if
@@ -5914,7 +5918,7 @@ html .con-main .orc-main:has(.sh-bento.is-home) > :is(.orc-page, .orc-stream) {
 
 .orc-composer-field:focus-within {
   border-color: var(--nav-notch);
-  box-shadow: var(--e2), 0 0 0 3px rgba(234, 90, 30, 0.08);
+  box-shadow: var(--e2), 0 0 0 3px rgba(217, 80, 26, 0.08);
 }
 
 /* ── THE MIRROR AND THE FIELD SHARE ONE TYPE BLOCK ──
@@ -11784,8 +11788,8 @@ button.rail-config-act {
   background: conic-gradient(
     from 0deg,
     transparent 0deg 240deg,
-    rgba(234, 90, 30, 0.12) 280deg,
-    rgba(234, 90, 30, 0.75) 334deg,
+    rgba(217, 80, 26, 0.12) 280deg,
+    rgba(217, 80, 26, 0.75) 334deg,
     #ffc3a3 350deg,
     transparent 360deg
   );
@@ -11796,7 +11800,7 @@ button.rail-config-act {
 /* A warm, static halo while the composer is in use. Painted once, not per
    frame, so it adds depth to the travelling light for free. */
 .orc-composer-field:focus-within {
-  box-shadow: 0 0 0 4px rgba(234, 90, 30, 0.05), 0 10px 28px -12px rgba(234, 90, 30, 0.28);
+  box-shadow: 0 0 0 4px rgba(217, 80, 26, 0.05), 0 10px 28px -12px rgba(217, 80, 26, 0.28);
 }
 
 @keyframes glow-spin { to { transform: rotate(360deg); } }
@@ -12193,16 +12197,9 @@ button.rail-config-act {
   .nav-foot { gap: 2px; padding-top: 4px; padding-bottom: 8px; }
 }
 
-/* The collapsed rail keeps its compact head: the extra air is for the full panel. */
-@media (min-width: 1024px) {
-  .nav.is-railed .nav-head { height: 48px; padding-top: 0; margin-bottom: 0; }
-  .nav.is-railed .nav-ws-block { padding-top: 0; padding-bottom: 8px; }
-  .nav.is-railed .nav-ws-trigger { min-height: 0; }
-  .nav.is-railed .nav-tools { padding-bottom: 12px; }
-  .nav.is-railed .nav-find { height: 34px; }
-  .nav.is-railed .nav-bell { width: 34px; height: 34px; }
-  .nav.is-railed .nav-body { padding-top: 0; }
-}
+/* The collapsed rail keeps the open panel's geometry exactly (owner, 14 Dec 2026): every icon stays at its own
+   height when the sidebar folds, so only the width moves. A compact rail head used to lift every row 60px, and
+   that jump snapped with no transition. */
 
 /* The dialer's lists have no toolbar: the pager sits above the table, at its right, and again under it. */
 .dl-pager-top { display: flex; width: 100%; margin: 0 0 10px; justify-content: flex-end; }

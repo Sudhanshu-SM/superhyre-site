@@ -170,7 +170,7 @@ textarea.qa-input.is-doc { overflow: auto; min-height: 132px; max-height: 280px;
 .qa-err { color: #a2552f; }
 .qa-input::placeholder { color: var(--ink-3); }
 .qa-input:hover:not(:disabled) { border-color: #cbc2b9; }
-.qa-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(234, 90, 30, 0.15); }
+.qa-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(217, 80, 26, 0.15); }
 .qa-input:disabled { background: var(--sub); color: var(--ink-2); }
 
 .qa-foot.is-input { justify-content: flex-end; }

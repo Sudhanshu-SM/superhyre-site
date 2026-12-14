@@ -5,10 +5,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/client";
 
 /**
- * The search history popup the Sourced page's header opens: every change to where a campaign looks and to its filters, who and
- * when, each value before and after, and Undo for the people who may put a change back. This file pins the words the lines
- * are said in, what the popup shows and does as the server answers, and where the button sits. The server's side (the lines,
- * the same transaction, Undo putting back exactly) is test/search-history.test.ts.
+ * The search history popup the Sourcing page's header opens: the campaign's searches, one card each (who or what ran it and
+ * when, where, found of asked, the first people). Filter changes are not shown in it (owner, 11 Dec 2026), but their words
+ * stay pinned here for the chat and the API. The server's side is test/sourcing-exclusions-search.test.ts ("a campaign's
+ * searches, one entry each") and test/search-history.test.ts.
  */
 
 type Item = import("../searchHistory").SearchHistoryItem;
@@ -51,13 +51,15 @@ vi.mock("../api/client", async (orig) => ({ ...(await orig<typeof import("../api
 vi.mock("../api/campaigns", async (orig) => ({
   ...(await orig<typeof import("../api/campaigns")>()),
   searchHistory: (campaignId: string) => new Promise((resolve, reject) => { net.reads.push({ campaignId, resolve, reject }); }),
+  searchRuns: (campaignId: string) => new Promise((resolve, reject) => { net.reads.push({ campaignId, resolve, reject }); }),
   undoSearchChange: (campaignId: string, changeId: string) => new Promise((resolve, reject) => { net.undos.push({ campaignId, changeId, resolve, reject }); }),
 }));
 vi.mock("../toast", () => ({ useToast: () => (said: string) => { net.toasts.push(said); } }));
 vi.mock("../invalidate", () => ({ invalidate: (...args: unknown[]) => { net.invalidated.push(args); } }));
 
 const { SearchHistoryFailed, SearchHistoryPanel, SearchHistoryView, SearchHistoryWait } = await import("../SearchHistory");
-const { changesOf, howMade, valueWords, whoWhen } = await import("../searchHistory");
+const { changesOf, foundWords, howMade, startedWords, stateWords, valueWords, whenWords, whereWords, whoWhen } = await import("../searchHistory");
+type Run = import("../searchHistory").SearchRun;
 
 const src = (f: string) => readFileSync(resolve(__dirname, "..", f), "utf8");
 const NOW = new Date(2026, 9, 28, 12).getTime();
@@ -113,45 +115,63 @@ describe("a change, said in the filters dialog's own words", () => {
   });
 });
 
-describe("the popup's lines", () => {
-  const view = (items: Item[], over: { problem?: string; busy?: string | null } = {}) =>
-    renderToStaticMarkup(
-      <SearchHistoryView items={items} problem={over.problem ?? ""} busy={over.busy ?? null} now={NOW} onUndo={() => {}} onClose={() => {}} />,
-    );
+const run = (over: Partial<Run> = {}): Run => ({
+  id: "r1", at: hoursAgo(2), finishedAt: hoursAgo(2), status: "done", started: "person", by: "Ana Rao", asked: 20, found: 7,
+  bySource: { db1: 7 }, looked: ["db1"], excluded: 0, credits: 1.3, exhausted: false,
+  line: "Searched Pune, 2 titles for backend engineers", problem: null,
+  people: ["Asha K", "Ravi M", "Meera P", "Dev S", "Ira T"].map((name, i) => ({ id: `p${i}`, name, title: null, company: null, photo: null })),
+  ...over,
+});
 
-  it("lists each change with who, when and what, the value before an arrow and the value after", () => {
-    const html = view([line(), line({ id: "40", lever: "sources", before: "external", after: "both", via: "chat", at: hoursAgo(30) })]);
-    expect(html).toContain('<h2 class="t-title">Search history</h2>');
-    expect(text(html)).toContain("Ana Rao, 2h ago");
-    expect(text(html)).toContain("Cities Mumbai Pune");
-    expect(text(html)).toContain("Must have Go Go, Kafka");
-    expect(text(html)).toContain("Asked in the chat");
-    expect(html).toContain('aria-label="became"');
+describe("a search, said in plain words", () => {
+  it("says who or what ran it, where it looked, how many it found, and when", () => {
+    expect(startedWords(run())).toBe("Ana Rao");
+    expect(startedWords(run({ started: "chat" }))).toBe("Ana Rao, from a chat");
+    expect(startedWords(run({ started: "automated", by: null }))).toBe("Automated search");
+    expect(whereWords(run({ bySource: { db1: 3, ours: 2 } }))).toBe("DB-1 and Our database");
+    expect(whereWords(run({ found: 0, bySource: {}, looked: ["db2"] }))).toBe("DB-2");
+    expect(foundWords(0)).toBe("No one new");
+    expect(foundWords(1)).toBe("1 person");
+    expect(foundWords(12)).toBe("12 people");
+    const now = new Date(2026, 9, 28, 12);
+    expect(whenWords(new Date(2026, 9, 28, 9, 5).toISOString(), now)).toBe("Today, 09:05");
+    expect(whenWords(new Date(2026, 9, 27, 18, 30).toISOString(), now)).toBe("Yesterday, 18:30");
   });
 
-  it("offers Undo on the lines that may be put back, says a line was put back later, and offers nothing on the rest", () => {
-    const html = view([line({ id: "3", canUndo: true }), line({ id: "2", undone: true }), line({ id: "1" })]);
-    expect(html.match(/>Undo</g)).toHaveLength(1);
-    expect(html.match(/Put back later/g)).toHaveLength(1);
+  it("says why a search found nobody new, or why it stopped, and nothing when it went as asked", () => {
+    expect(stateWords(run())).toBeNull();
+    expect(stateWords(run({ found: 0, exhausted: true }))).toMatch(/already on the list/);
+    expect(stateWords(run({ status: "failed", problem: "DB-1 didn't answer." }))).toBe("DB-1 didn't answer.");
+    expect(stateWords(run({ status: "running" }))).toBe("Still searching");
+  });
+});
+
+describe("the popup's cards", () => {
+  const view = (runs: Run[]) => renderToStaticMarkup(<SearchHistoryView runs={runs} now={NOW} onClose={() => {}} />);
+
+  it("is one card per search, newest first as the server sends them, with the first people and how many more", () => {
+    const html = view([run(), run({ id: "r2", started: "automated", by: null, found: 0, people: [], exhausted: true, line: null })]);
+    expect(html.match(/class="shy-card[ "]/g)).toHaveLength(2);
+    const t = text(html);
+    expect(t).toContain("Ana Rao");
+    expect(t).toContain("Searched DB-1");
+    expect(t).toContain("7 people of 20 asked");
+    expect(t).toContain("Asha K, Ravi M, Meera P, Dev S, Ira T and 2 more");
+    expect(t).toContain("Searched Pune, 2 titles for backend engineers");
+    expect(t).toContain("Automated search");
+    expect(t).toContain("already on the list");
   });
 
-  it("holds every Undo while one is on its way, and says which", () => {
-    const html = view([line({ id: "3", canUndo: true }), line({ id: "2", canUndo: true })], { busy: "3" });
-    expect(html.match(/disabled=""/g)?.length).toBeGreaterThanOrEqual(2);
-    expect(html).toContain("Putting it back");
-    expect(html.match(/aria-busy="true"/g)).toHaveLength(1);
+  it("says when there are no searches yet, and holds no filter changes and no Undo", () => {
+    const html = view([]);
+    expect(text(html)).toContain("No searches yet");
+    expect(html).not.toMatch(/Undo|filter change/i);
   });
 
-  it("says why an Undo was not done, where it is read, and says plainly when nothing has changed", () => {
-    expect(view([line()], { problem: "Undo the newer change first." })).toContain('role="alert"');
-    expect(text(view([]))).toContain("Nothing has changed here yet.");
-  });
-
-  it("is plain text: no badge, no dot, no dash, no ellipsis, and only the console's own type sizes", () => {
-    const html = view([line({ canUndo: true }), line({ id: "2", undone: true }), line({ id: "3", via: "details" })], { problem: "Undo the newer change first." });
-    expect(html).not.toMatch(/pill|badge|dot|chip/i);
-    expect(text(html)).not.toMatch(/ · |—|–|…/);
-    expect(src("searchHistory.css")).not.toMatch(/font-size|border-radius: *99|border-radius: *50%/);
+  it("has no badge, dot or underlined link, and only the console's own type sizes", () => {
+    const html = view([run({ excluded: 3 })]);
+    expect(html).not.toMatch(/pill|badge|dot|chip|hp-link/i);
+    expect(src("searchHistory.css")).not.toMatch(/font-size|border-radius: *99|border-radius: *50%|text-decoration: *underline/);
   });
 });
 
@@ -189,20 +209,20 @@ function panel() {
 beforeEach(() => { net.reads.length = 0; net.undos.length = 0; net.toasts.length = 0; net.invalidated.length = 0; });
 
 describe("the popup, as the server answers", () => {
-  it("waits with the real title while the list is read, then shows it", async () => {
+  it("waits with the real title while the searches are read, then shows them", async () => {
     const p = panel();
     expect(p.el.type).toBe(SearchHistoryWait);
     expect(net.reads.map((r) => r.campaignId)).toEqual(["c1"]);
-    net.reads[0]!.resolve([line({ canUndo: true })]);
+    net.reads[0]!.resolve([run()]);
     await settle();
     expect(p.el.type).toBe(SearchHistoryView);
-    expect(p.el.props.items).toHaveLength(1);
+    expect(p.el.props.runs).toHaveLength(1);
     p.unmount();
   });
 
-  it("says it could not be read, with a way to ask again", async () => {
+  it("says they could not be read, never that there are none, with a way to ask again", async () => {
     const p = panel();
-    net.reads[0]!.reject(new ApiError(503, "unavailable", "Couldn't reach the server."));
+    net.reads[0]!.reject(new ApiError(404, "not_found", "Not found."));
     await settle();
     expect(p.el.type).toBe(SearchHistoryFailed);
     p.el.props.onRetry();
@@ -213,55 +233,22 @@ describe("the popup, as the server answers", () => {
     expect(p.el.type).toBe(SearchHistoryView);
     p.unmount();
   });
-
-  it("puts a change back on Undo: the list becomes the one the server sends, the person is told, and the pages that show the filters read again", async () => {
-    const p = panel();
-    net.reads[0]!.resolve([line({ id: "5", canUndo: true })]);
-    await settle();
-    p.el.props.onUndo(p.el.props.items[0]);
-    await settle();
-    expect(net.undos).toMatchObject([{ campaignId: "c1", changeId: "5" }]);
-    expect(p.el.props.busy).toBe("5");
-    net.undos[0]!.resolve({ lever: "filters", items: [line({ id: "6", undoes: "5" }), line({ id: "5", undone: true })] });
-    await settle();
-    expect(p.el.props.busy).toBeNull();
-    expect(p.el.props.items.map((i: Item) => i.id)).toEqual(["6", "5"]);
-    expect(net.toasts).toEqual(["Put back."]);
-    expect(net.invalidated).toEqual([[["campaign", "sourcing"], { campaignId: "c1" }]]);
-    p.unmount();
-  });
-
-  it("says the server's reason when a change cannot be put back, changes nothing, and reads the list again so it shows what stands", async () => {
-    const p = panel();
-    net.reads[0]!.resolve([line({ id: "5", canUndo: true })]);
-    await settle();
-    p.el.props.onUndo(p.el.props.items[0]);
-    await settle();
-    net.undos[0]!.reject(new ApiError(409, "conflict", "This has been changed since, so putting it back would undo more than this one change. Undo the newer change first."));
-    await settle();
-    expect(p.el.props.problem).toBe("This has been changed since, so putting it back would undo more than this one change. Undo the newer change first.");
-    expect(p.el.props.busy).toBeNull();
-    expect(net.toasts).toEqual([]);
-    expect(net.invalidated).toEqual([]);
-    expect(net.reads).toHaveLength(2);
-    p.unmount();
-  });
 });
 
 describe("where the button sits", () => {
-  it("is in the Sourced page's header beside the other buttons, for a live console, and reads nothing until pressed", () => {
-    const page = src("SourcedPage.tsx");
-    expect(page).toMatch(/\{LIVE && <SearchHistoryButton campaignId=\{campaignId\} \/>\}/);
-    expect(page.indexOf("<SearchHistoryButton")).toBeLessThan(page.indexOf("Find more people</button>"));
+  it("is an icon button at the far right of the Sourcing page's header, and reads nothing until pressed", () => {
+    const page = src("sourcingSection/SourcingPage.tsx");
+    expect(page).toContain("end={<SearchHistoryButton campaignId={campaignId} iconOnly />}");
     const popup = src("SearchHistory.tsx");
-    expect(popup).toContain(">Search history</button>");
+    expect(popup).toContain('aria-label="Search history" title="Search history"');
     // The panel is the dialog's content, so it is made when the popup opens and the list is asked for then.
     expect(popup).toMatch(/<Dialog open=\{open\}[^>]*>\s*<SearchHistoryPanel/);
   });
 
   it("asks the server where the server's routes are", async () => {
     const real = await vi.importActual<typeof import("../api/campaigns")>("../api/campaigns");
-    expect(typeof real.searchHistory).toBe("function");
+    expect(typeof real.searchRuns).toBe("function");
+    expect(src("api/campaigns.ts")).toContain('"GET", `/v1/campaigns/${id}/searches`');
     expect(src("api/campaigns.ts")).toContain('"GET", `/v1/campaigns/${id}/search-history`');
     expect(src("api/campaigns.ts")).toContain('"POST", `/v1/campaigns/${id}/search-history/${changeId}/undo`');
   });

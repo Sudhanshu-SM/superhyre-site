@@ -17,6 +17,7 @@ import {
   sideOfLine, whenLabel,
 } from "./callsView";
 import { fixtureDetail } from "./callsFixtures";
+import { isSampleCall, sampleCallDetail, sampleRecordingLink } from "./analytics/sampleCall";
 import { openerNow, restoreFocus, trapTab } from "./components/focusTrap";
 import { Loader } from "./components/Loader";
 import { Shimmer, ShimmerRegion, ShimmerText } from "./components/Shimmer";
@@ -84,12 +85,13 @@ function useRecording(id: string, available: boolean, knownSeconds: number | nul
   }, [id]);
 
   useEffect(() => {
-    if (!available || !LIVE) return;
+    const sample = isSampleCall(id);
+    if (!available || (!LIVE && !sample)) return;
     let gone = false;
     dispatch({ type: "open" });
     (async () => {
       try {
-        const l = await recordingLink(id);
+        const l = sample ? sampleRecordingLink(id) : await recordingLink(id);
         if (gone) return;
         link.current = l;
         const a = new Audio();
@@ -499,7 +501,8 @@ export function CallBody({ id, hint, campaigns, bare = false, focusNote = 0 }: {
   const read = useCallback(async () => {
     const mine = ++reads.current;
     try {
-      const detail = LIVE ? await getCall(id) : fixtureDetail(id);
+      // A sample row's call (Analytics' sample data) is made here; a real one is read.
+      const detail = isSampleCall(id) ? (fixtureDetail(id) ?? sampleCallDetail(hint)) : LIVE ? await getCall(id) : fixtureDetail(id);
       if (mine !== reads.current) return null;
       if (!detail) { setPhase("failed"); return null; }
       setCall(detail);

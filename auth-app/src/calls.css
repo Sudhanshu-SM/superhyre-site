@@ -64,7 +64,7 @@
   flex: 1 1 200px; max-width: 440px; min-width: 0; height: 38px; padding: 0 10px;
   border: 1px solid var(--hairline); border-radius: 10px; background: var(--card); color: var(--ink-2);
 }
-.kl-search:focus-within { border-color: var(--accent-line, rgba(234, 90, 30, 0.5)); box-shadow: 0 0 0 3px rgba(234, 90, 30, 0.12); }
+.kl-search:focus-within { border-color: var(--accent-line, rgba(217, 80, 26, 0.5)); box-shadow: 0 0 0 3px rgba(217, 80, 26, 0.12); }
 .kl-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: var(--type-body); color: var(--ink); }
 .kl-search input::placeholder { color: var(--ink-3); }
 .kl-search input::-webkit-search-cancel-button { display: none; }

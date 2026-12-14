@@ -213,12 +213,12 @@ describe("the nudge, as the server answers", () => {
 });
 
 describe("where it sits and what it never does", () => {
-  it("is on the Sourced page for those who may change the campaign, after a rejection with a reason, beside the line about years", () => {
-    const page = src("SourcedPage.tsx");
+  it("is on the Sourcing page for those who may change the campaign, after a rejection with a reason, beside the line about years", () => {
+    const page = src("sourcingSection/SourcingPage.tsx");
     expect(page).toContain("<SuggestNudge ");
     expect(page).toContain("{may && <SuggestNudge ");
-    expect(page).toContain("asksAfter(reason, may)");
-    expect(page).toContain("hidden={similar !== null}");
+    expect(src("sourcingSection/hooks/useDecisions.ts")).toContain("asksAfter(reason, may)");
+    expect(page).toContain("hidden={decisions.similar !== null}");
   });
 
   it("changes nothing itself: it reads the waiting changes and sends words to the agent", () => {

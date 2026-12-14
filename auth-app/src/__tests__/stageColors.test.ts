@@ -73,9 +73,9 @@ const THEMES = {
 /** The surfaces a stage word or mark lands on: the card, a hovered row, a chosen row, a plane inside a card, the page. */
 const SURFACES = {
   light: ["#ffffff", "#fcfaf8", "#fff7f1", "#f3f2f0", "#f6ece1"].map(parse),
-  dark: ["#171717", "#1f1f1f", "#262626", "#0f0f0f"].map(parse),
+  dark: ["#070707", "#0f0f0f", "#161616", "#030303"].map(parse),
 } as const;
-const CARD = { light: parse("#ffffff"), dark: parse("#171717") } as const;
+const CARD = { light: parse("#ffffff"), dark: parse("#070707") } as const;
 
 const PARTS = ["", "-text", "-soft", "-line"] as const;
 const tok = (theme: "light" | "dark", hue: StageHue, part: (typeof PARTS)[number] = ""): RGBA => parse(THEMES[theme][`--stage-${hue}${part}`] ?? "");

@@ -1,6 +1,7 @@
 import { ArrowRight, Check, FileText, UploadSimple, X } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { specApi, attachmentApi } from "./api/agent";
+import { attachmentApi } from "./api/agent";
+import { draftSpec } from "./specDraft";
 import { ApiError, LIVE, messageOf } from "./api/client";
 import { jdApi, type LeftOut } from "./api/jdIntake";
 import { ATTACH_ACCEPT, fileRefusal, isPlainText, typeOf } from "./attachments";
@@ -107,7 +108,7 @@ function LeftOutNote({ rows }: { rows: ReadonlyArray<LeftOut & { from: string }>
 type Tab = "upload" | "paste" | "sheet";
 const TABS: ReadonlyArray<readonly [Tab, string]> = [["upload", "Upload files"], ["paste", "Paste text"], ["sheet", "Google Sheet"]];
 
-export function JdIntake({ seed, embedded, onManual, onClose, onFinish }: {
+export function JdIntake({ seed, embedded, onManual, onClose, onFinish, onMade }: {
   /**
    * What the chat handed over (files, job descriptions already read, a Google Sheet's link): they are read at once and
    * the questions start, with nothing more to press. Without it the person adds them here.
@@ -123,8 +124,12 @@ export function JdIntake({ seed, embedded, onManual, onClose, onFinish }: {
    * again would make it twice) and as more are, and when the card comes to its end: so what the chat handed over is let go, and not read again.
    */
   onFinish?: ((made: number, left: number) => void) | undefined;
+  /** Each campaign as the server takes it: a page that opened this (Sourcing) can go to it after. */
+  onMade?: ((c: { id: string; name: string }) => void) | undefined;
 }): JSX.Element {
   const session = useSession();
+  const onMadeRef = useRef(onMade);
+  onMadeRef.current = onMade;
   const { clients } = useClients();
   const team = useTeam();
   const own = standingOf(session) === "recruiter";
@@ -307,9 +312,10 @@ export function JdIntake({ seed, embedded, onManual, onClose, onFinish }: {
       if (!ok) { patch(item.id, { phase: "failed", error: `${final.name} wasn't created.` }); making.current.delete(item.id); return; }
       const real = resolveCampaignId(row.id);
       patch(item.id, { phase: "made", made: { id: real, name: final.name }, spec: "drafting" });
+      onMadeRef.current?.({ id: real, name: final.name });
       // The role spec is drafted in the background, one after another, so a batch does not start a dozen readings at once.
       specs.current = specs.current.then(() =>
-        specApi.draft(real).then(
+        draftSpec(real).then(
           () => patch(item.id, { spec: "drafted" }),
           (err: unknown) => patch(item.id, { spec: "failed", specWhy: messageOf(err) }),
         ).then(() => undefined),

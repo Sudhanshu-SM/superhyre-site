@@ -62,6 +62,7 @@ export const CATEGORIES: readonly Category[] = [
       { id: "seniority", label: "Seniority", hint: "Staff and principal count as Senior. Add the title to be exact", control: { kind: "chips", options: ["Intern", "Entry level", "Senior", "Manager", "Director", "VP", "C-level", "Founder or partner"] } },
       { id: "function", label: "Function", hint: "Data, DevOps, QA and security sit under Engineering", control: { kind: "chips", options: ["Engineering", "Product", "Design", "Research", "Sales", "Marketing", "Customer success", "Operations", "Finance", "HR", "Legal", "Consulting"] } },
       { id: "keywords", label: "Profile mentions", hint: "Words in their headline or summary, such as payments or fintech", control: { kind: "tags", suggestions: ["payments", "fintech", "high scale", "open source", "low latency", "B2B SaaS"], placeholder: "Add a word or phrase" } },
+      { id: "excludeKeywords", label: "Leave out words", hint: "Anyone whose headline, summary, title or skills mention them", control: { kind: "tags", suggestions: ["freelance", "student", "support", "QA", "consultant"], placeholder: "Add a word or phrase" } },
     ],
   },
   {
@@ -90,7 +91,7 @@ export const CATEGORIES: readonly Category[] = [
     filters: [
       { id: "must", label: "Must have", control: { kind: "tags", suggestions: SKILLS, placeholder: "Add a skill" } },
       { id: "nice", label: "Nice to have", hint: "Ranks higher, never filters out", control: { kind: "tags", suggestions: SKILLS, placeholder: "Add a skill" } },
-      { id: "exclude", label: "Exclude", control: { kind: "tags", suggestions: ["PHP", "Cobol", ".NET", "Salesforce"], placeholder: "Add a skill" } },
+      { id: "exclude", label: "Leave out skills", control: { kind: "tags", suggestions: ["PHP", "Cobol", ".NET", "Salesforce"], placeholder: "Add a skill" } },
       { id: "skillMatch", label: "Must-haves match", control: { kind: "segment", options: ["All of them", "Any of them"] } },
       { id: "inRole", label: "Used in a role, not just listed", control: { kind: "toggle", hint: "The skill appears in a job's description, not only the skills section" } },
     ],
@@ -101,6 +102,7 @@ export const CATEGORIES: readonly Category[] = [
       { id: "current", label: "Current company", control: { kind: "tags", suggestions: COMPANIES, placeholder: "Add a company" } },
       { id: "past", label: "Past companies", control: { kind: "tags", suggestions: COMPANIES, placeholder: "Add a company" } },
       { id: "excludeCo", label: "Exclude companies", control: { kind: "tags", suggestions: ["Acme (your company)", "Infosys", "TCS", "Wipro"], placeholder: "Add a company" } },
+      { id: "excludePastCo", label: "Leave out past companies", hint: "Anyone who worked there, now or before", control: { kind: "tags", suggestions: ["Infosys", "TCS", "Wipro", "Accenture"], placeholder: "Add a company" } },
       { id: "size", label: "Company size", hint: "Employees today", control: { kind: "chips", options: ["1–10", "11–50", "51–200", "201–500", "501–1k", "1k–5k", "5k–10k", "10k+"] } },
       { id: "stage", label: "Funding stage", control: { kind: "chips", options: ["Bootstrapped", "Seed", "Series A", "Series B", "Series C+", "Public"] } },
       { id: "industry", label: "Industry", hint: "Of their current employer", control: { kind: "tags", suggestions: ["Fintech", "Software", "E-commerce", "Internet", "Healthcare", "Education", "Logistics", "Gaming", "Telecom", "Manufacturing"], placeholder: "Add an industry" } },

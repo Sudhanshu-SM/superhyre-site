@@ -1,8 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { CampaignsBody, MineBody, OutreachBody, OverviewBody, PipelineBody, TeamBody } from "../AnalyticsPages";
+import { OverviewBody } from "../AnalyticsPages";
 import { DEFAULT_FILTERS } from "../analyticsFilters";
-import { lookedAfterBy, peopleTable, waitingTable } from "../analyticsView";
 import {
   adaptCalls,
   adaptCampaigns,
@@ -167,12 +166,6 @@ describe("Recruiters from the API", () => {
     });
     expect(dev?.emails.reply).toEqual({ n: 1, of: 4, rate: null, smallN: true });
     expect(d.me).toBeNull();
-    const html = renderToStaticMarkup(<TeamBody data={d} filters={f} />);
-    expect(html).toContain("Meera Nair");
-    // a share under 5 sent is a count in the table behind View all, the drawer and the download
-    const csv = peopleTable(d.people ?? []);
-    expect(csv.rows.some((r) => r.includes("1 of 4"))).toBe(true);
-    expect(csv.rows.some((r) => r.includes("25%"))).toBe(false);
   });
 
   it("gives a recruiter their own row and a team typical with no name", () => {
@@ -190,9 +183,6 @@ describe("Recruiters from the API", () => {
     expect(d.typical).not.toHaveProperty("name");
     expect(d.typical).not.toHaveProperty("userId");
     expect(d.waitingLongest[0]).toMatchObject({ name: "Asha Verma", days: 19, stage: "outreach", step: "waiting" });
-    const html = renderToStaticMarkup(<MineBody data={d} filters={f} standing="recruiter" />);
-    expect(html).toContain("Waiting longest");
-    expect(html).toMatch(/Team typical \d+/);
   });
 
   it("has no team typical when the server sent none", () => {
@@ -292,6 +282,7 @@ describe("Outreach by channel from the API", () => {
         name: "Meera Nair",
         email: { sent: 3, replied: 1, reply: { n: 1, of: 3, rate: null, smallN: true } },
         calls: { placed: 2, connected: 1, avgSeconds: 90, connect: { n: 1, of: 2, rate: null, smallN: true } },
+        whatsapp: null,
       },
     ]);
   });
@@ -365,12 +356,6 @@ describe("Outreach from the API", () => {
     expect(d.showByHour).toBe(true);
   });
 
-  it("is drawn", () => {
-    const html = renderToStaticMarkup(<OutreachBody emails={adaptOutreach(emails)} calls={null} filters={f} />);
-    expect(html).toContain("Backend");
-    expect(html).toContain('<td class="is-r">25%</td>');
-  });
-
   it("reads calls: the share of connected, the outcomes, and a row for calls with no campaign", () => {
     const d = adaptCalls({
       ...envelope(),
@@ -388,8 +373,6 @@ describe("Outreach from the API", () => {
     expect(d.totals.connect).toEqual({ n: 11, of: 18, rate: 61, smallN: false });
     expect(d.totals.avgSeconds).toBe(284);
     expect(d.byCampaign[1]).toMatchObject({ campaignId: null, name: "No campaign" });
-    const html = renderToStaticMarkup(<OutreachBody emails={adaptOutreach(emails)} calls={d} filters={f} />);
-    expect(html).toContain("No campaign");
   });
 
   it("reads no calls placed as nothing, with no average", () => {
@@ -434,28 +417,6 @@ describe("Pipeline from the API", () => {
     expect(d.passed).toBeNull();
     expect(d.weakestStep).toBe("interviewing");
   });
-
-  it("is drawn, and hides the reasons block until there is a list", () => {
-    const html = renderToStaticMarkup(<PipelineBody data={adaptPipeline(wire)} filters={f} />);
-    expect(html).toContain("Asha Verma");
-    expect(html).not.toContain("Why people were passed");
-  });
-});
-
-describe("who looks after a person who has waited", () => {
-  const w = (over: Record<string, unknown>) => adaptPipeline({ waitingLongest: [{ ...waitingWire, ...over }] }).waitingLongest[0]!;
-
-  it("names people to an owner or admin, and says Not assigned for nobody", () => {
-    expect(lookedAfterBy(w({ ownerName: "Meera Nair", mine: false }), true)).toBe("Meera Nair");
-    expect(lookedAfterBy(w({ ownerName: null, mine: false }), true)).toBe("Not assigned");
-  });
-
-  it("never gives a recruiter a peer's name, or a made-up 'Not assigned' for a peer's person", () => {
-    expect(lookedAfterBy(w({ ownerName: "Aarav Shah", mine: true }), false)).toBe("You");
-    expect(lookedAfterBy(w({ ownerName: null, mine: false }), false)).toBeNull();
-    const csv = waitingTable([w({ ownerName: null, mine: false })], false).rows[0];
-    expect(csv?.[4]).toBe("");
-  });
 });
 
 describe("Campaigns from the API", () => {
@@ -486,13 +447,5 @@ describe("Campaigns from the API", () => {
   it("caps progress at full when there are more hires than planned", () => {
     const over = { ...wire, campaigns: [{ ...wire.campaigns[0], hired: 7, progress: { hired: 7, target: 5, share: 1.4 } }] };
     expect(adaptCampaigns(over).campaigns[0]?.progress.share).toBe(1);
-  });
-
-  it("is drawn", () => {
-    const html = renderToStaticMarkup(
-      <CampaignsBody data={adaptCampaigns(wire)} filters={f} state="active" setState={() => {}} />,
-    );
-    expect(html).toContain("Backend");
-    expect(html).toContain("Zeta Works");
   });
 });

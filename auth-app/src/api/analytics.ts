@@ -1,4 +1,7 @@
-import { adaptCalls, adaptCampaigns, adaptOutreach, adaptOverview, adaptPipeline, adaptRecruiters, adaptWeekly } from "./analyticsWire";
+import {
+  adaptActivity, adaptCalls, adaptCallsFull, adaptCampaigns, adaptMoves, adaptOutreach, adaptOverview, adaptPerson, adaptPipeline,
+  adaptRecruiters, adaptRecruitersFull, adaptSummary, adaptWeekly, adaptWeeklyFull,
+} from "./analyticsWire";
 import { api } from "./client";
 
 /** GET /v1/analytics/outreach: emails over a period, where replies come and where they stall. */
@@ -262,7 +265,12 @@ export type OutreachHub = {
     name: string;
     email: { sent: number; replied: number; reply: Ratio };
     calls: { placed: number; connected: number; avgSeconds: number | null; connect: Ratio };
+    /** Null until WhatsApp is connected. */
+    whatsapp?: { sent: number; replied: number } | null;
   }> | null;
+  /** Week by week (day by day for 14 days or fewer), each channel sent and answered; WhatsApp null until connected. */
+  weekly?: Array<{ start: string; email: { sent: number; answered: number }; calls: { sent: number; answered: number }; whatsapp: { sent: number; answered: number } | null }>;
+  grain?: "day" | "week";
   email: { timeToFirstReply: Median; bounce: Ratio; bestHour: BestHour | null };
 };
 
@@ -366,3 +374,253 @@ export const getPipeline = (q: AnalyticsQuery) =>
   api<unknown>("GET", `/v1/analytics/pipeline${analyticsQs(q)}`).then(adaptPipeline);
 export const getCampaignsAnalytics = (q: AnalyticsQuery) =>
   api<unknown>("GET", `/v1/analytics/campaigns${analyticsQs(q)}`).then(adaptCampaigns);
+
+/* ══ The Analytics section, phase 1 (docs/plans/analytics-section.md, 16.2, 16.9, 16.10) ══════════════════════
+   The hub's one read, the Recruiters additions and a person's page with its two long lists. Fields the server adds
+   in later phases are optional here and read as "absent" (the block is not drawn), never as a zero. */
+
+/** The constants every number on the page is counted with (16.1), printed in "How this is counted". */
+export type Thresholds = {
+  waitingDays: { shortlisted: number; outreach: number; interviewing: number };
+  quietDays: number;
+  thinPerHire: number;
+  longOpenDays: number;
+  followUpDays: number;
+  unansweredDays: number;
+  conversationSeconds: number;
+  smallN: number;
+  minMedian: number;
+};
+
+/** A count this period and the period before. */
+export type Pair = { n: number; prev: number };
+
+/** A part of a composed read that failed on the server: only its own block says so. */
+export type Failed = { failed: true };
+export const isFailed = (v: unknown): v is Failed => !!v && typeof v === "object" && (v as { failed?: unknown }).failed === true;
+export type Part<T> = T | Failed;
+
+export type LookAt = { kind: string; count: number; text: string; campaignId: string | null; href: string };
+
+/** Touches and what came of them: the four steps of "From effort to outcome". */
+export type Ladder = { touches: Pair; answered: Pair; interviews: Pair; hires: Pair };
+
+export type ChannelFigures = { sent: number; answered: number; answer: Ratio };
+
+/** GET /v1/analytics/summary: the hub, in one request. */
+export type SummaryAnalytics = Envelope & {
+  thresholds: Thresholds | null;
+  asOf: string | null;
+  outcomes: Part<{
+    hires: { n: number; prev: number; planned: number };
+    interviews: Pair;
+    replies: { n: number; prev: number; contacted: number };
+  }>;
+  lookAt: LookAt[];
+  campaigns: Part<{
+    active: number;
+    opened: number;
+    quiet: number;
+    waiting: number;
+    daysToFirstHire: Median;
+    funnel: OverviewAnalytics["funnel"];
+    /** The open campaigns, most recently busy first (up to 6); empty from an older server. */
+    list: HubCampaign[];
+  }>;
+  sourcing: Part<{
+    found: Pair;
+    /** The top three sources and "other", never a vendor's name. */
+    bySource: Array<{ source: string; label: string; found: number }>;
+    shortlisted: Ratio;
+    automated: { found: number; kept: boolean };
+    /** Null for a recruiter: the line is absent. */
+    bought: number | null;
+    /** Found per day, the last 14 days; empty from an older server. */
+    daily: Array<{ day: string; found: number }>;
+  }>;
+  outreach: Part<{
+    all: { sent: number; answered: number; answer: Ratio; previous: { sent: number; answered: number } };
+    channels: {
+      email: ChannelFigures;
+      calls: ChannelFigures;
+      /** Not connected yet: no figures, and a zero is never drawn. */
+      whatsapp: ({ connected: true } & ChannelFigures) | { connected: false };
+    };
+    weekly: Array<{ start: string; email: { sent: number; answered: number }; calls: { sent: number; answered: number }; whatsapp: { sent: number; answered: number } | null }>;
+    timeToFirstReply: Median;
+    waiting: number;
+  }>;
+  /** Owner and admin only; null for everyone else. */
+  team: Part<{
+    active: number;
+    ladder: Ladder;
+    load: number;
+    waiting: number;
+    wins: Array<{ userId: string; name: string }>;
+  }> | null;
+  /** A recruiter and a Personal workspace; null for an owner or admin. */
+  me: Part<{
+    shortlisted: Pair;
+    interviews: Pair;
+    hires: Pair;
+    ladder: Ladder;
+    waitingLongest: Array<{ name: string; days: number; campaignCandidateId: string; candidateId: string }>;
+  }> | null;
+};
+
+export type HubCampaign = {
+  campaignId: string;
+  name: string;
+  client: string | null;
+  found: number;
+  inProgress: number;
+  hired: number;
+  target: number;
+  health: Health | null;
+};
+
+export type HealthWord = "filled" | "not_started" | "no_contact" | "quiet" | "thin" | "long_open" | "moving";
+export type Health = { word: HealthWord; days?: number | null };
+export type StageSplit = { shortlisted: number; outreach: number; interviewing: number };
+export type CampaignRef = { campaignId: string; name: string; health: Health | null; progress?: { hired: number; target: number } | null };
+
+/** What the Recruiters page adds to a person's row (16.9); each is absent from an older server. */
+export type PersonExtras = {
+  /** People found by searches they started, in the period and the period before. */
+  sourced?: number;
+  sourcedPrev?: number;
+  contacted?: number;
+  offers?: number;
+  rejected?: number;
+  meetingsBooked?: number;
+  conversations?: number;
+  loadByStage?: StageSplit;
+  campaigns?: { owned: CampaignRef[]; on: CampaignRef[] };
+  /** Phase 4: found people on their campaigns nobody has looked at yet. */
+  unseen?: number | null;
+  /** Phase 3: from the follow-up gaps read. */
+  gaps?: { noFollowUp: number; unanswered: number } | null;
+  joinedAt?: string | null;
+  teamIds?: string[];
+  weekly?: Array<{ start: string; interviews: number }>;
+  weeklyPrev?: Array<{ start: string; interviews: number }>;
+  prevExtra?: { contacted: number; offers: number; rejected: number; meetingsBooked: number; conversations: number };
+};
+
+/** A person's row with everything phase 1 reads. */
+export type PersonRowFull = PersonRow & PersonExtras;
+
+export type TeamRow = { teamId: string; name: string; members: number; shortlisted: number; interviews: number; hires: number };
+
+/** GET /v1/analytics/recruiters, with the phase 1 additions. */
+export type RecruitersFull = Envelope & {
+  thresholds: Thresholds | null;
+  people: PersonRowFull[] | null;
+  me: PersonRowFull | null;
+  typical: Omit<PersonRowFull, "userId" | "name"> | null;
+  waitingLongest: WaitingPerson[];
+  teams: TeamRow[] | null;
+};
+
+/** GET /v1/analytics/recruiters/:userId */
+export type PersonAnalytics = Envelope & {
+  thresholds: Thresholds | null;
+  person: { userId: string; name: string; role: string; joinedAt: string | null; former: boolean; teams: Array<{ teamId: string; name: string }> };
+  stats: PersonRowFull;
+  /** Only for the person themselves, a recruiter, with 3 or more others active. */
+  typical: Omit<PersonRowFull, "userId" | "name"> | null;
+  moves: {
+    shortlisted: number; contacted: number; interviews: number; offers: number; hires: number; rejected: number;
+    meetingsBooked: number;
+    /** Null until the move into the client's column is recorded (18.1). */
+    sentToClient: number | null;
+    clientApproved: number | null;
+    reviewsOnTheirPeople: { looked: number; approved: number } | null;
+  };
+  meetings: Array<{ at: string; name: string; campaign: string; campaignCandidateId: string }>;
+  /** Phase 4; absent before. */
+  sourcing: {
+    shortlisted: number; rejected: number; shortlistRate: Ratio;
+    reasons: Array<{ reasonClass: string | null; n: number }>; unseenOnTheirCampaigns: number;
+  } | null;
+  loadByStage: StageSplit;
+  waitingLongest: WaitingPerson[];
+  tasks: { due: number; onTime: number; overdue: number; open: Array<{ taskId: string; title: string; dueAt: string | null }> };
+  campaigns: Array<{
+    campaignId: string; name: string; client: string | null; role: "owner" | "member";
+    progress: { hired: number; target: number }; inProgress: number; health: Health | null;
+    mine: { shortlisted: number; emails: number; calls: number; interviews: number; hires: number };
+  }>;
+};
+
+export type MoveRow = {
+  at: string; campaignCandidateId: string; candidateId: string;
+  /** Null when the caller may not see that candidate. */
+  name: string | null;
+  campaignId: string; campaign: string; from: string | null; to: string; step: string | null; reason: string | null;
+};
+
+/** GET /v1/analytics/recruiters/:userId/moves */
+export type MovesPage = { moves: MoveRow[]; nextCursor: string | null };
+
+export type ActivityKind = "call" | "emails" | "reply" | "move" | "shortlist" | "task" | "meeting" | "note" | "export";
+
+export type WorkItem = {
+  kind: ActivityKind;
+  /** Only on calls and meetings: the time is part of that record and of no other. */
+  at: string | null;
+  name: string | null;
+  campaign: string | null;
+  campaignId: string | null;
+  campaignCandidateId: string | null;
+  callId: string | null;
+  seconds: number | null;
+  outcome: string | null;
+  hasRecording: boolean;
+  to: string | null;
+  /** A folded run ("Sent 6 emails on Backend"); 1 for a single item. */
+  count: number;
+  startsAt: string | null;
+  title: string | null;
+};
+
+/** GET /v1/analytics/recruiters/:userId/activity */
+export type ActivityPage = { days: Array<{ day: string; items: WorkItem[] }>; nextCursor: string | null };
+
+/** The weekly read with hires (16.10). */
+export type PersonWeeklyFull = Omit<PersonWeekly, "points" | "previous"> & {
+  points: Array<{ start: string; emails: number; calls: number; interviews: number; hires: number }>;
+  previous: Array<{ start: string; emails: number; calls: number; interviews: number; hires: number }>;
+};
+
+/** Every read here takes an abort signal, so a filter change drops the answer to the old question. */
+type ReadInit = { signal?: AbortSignal };
+
+export const getSummary = (q: AnalyticsQuery, init: ReadInit = {}) =>
+  api<unknown>("GET", `/v1/analytics/summary${analyticsQs(q)}`, undefined, init).then(adaptSummary);
+export const getRecruitersFull = (q: AnalyticsQuery & { team?: string }, init: ReadInit = {}) =>
+  api<unknown>("GET", `/v1/analytics/recruiters${analyticsQs(q)}`, undefined, init).then(adaptRecruitersFull);
+export const getPerson = (userId: string, q: AnalyticsQuery, init: ReadInit = {}) =>
+  api<unknown>("GET", `/v1/analytics/recruiters/${encodeURIComponent(userId)}${analyticsQs(q)}`, undefined, init).then(adaptPerson);
+export const getPersonWeeklyFull = (userId: string, q: AnalyticsQuery, init: ReadInit = {}) =>
+  api<unknown>("GET", `/v1/analytics/recruiters/${encodeURIComponent(userId)}/weekly${analyticsQs(q)}`, undefined, init).then(adaptWeeklyFull);
+export const getPersonMoves = (userId: string, q: AnalyticsQuery & { cursor?: string; limit?: number }, init: ReadInit = {}) =>
+  api<unknown>("GET", `/v1/analytics/recruiters/${encodeURIComponent(userId)}/moves${analyticsQs(q)}`, undefined, init).then(adaptMoves);
+export const getPersonActivity = (
+  userId: string,
+  q: AnalyticsQuery & { kind?: ActivityKind; cursor?: string; day?: string; campaignId?: string },
+  init: ReadInit = {},
+) => api<unknown>("GET", `/v1/analytics/recruiters/${encodeURIComponent(userId)}/activity${analyticsQs(q)}`, undefined, init).then(adaptActivity);
+/** The calls and outreach reads, abortable, for the person's page. */
+export const getCallsFor = (q: AnalyticsQuery, init: ReadInit = {}) =>
+  api<unknown>("GET", `/v1/analytics/calls${analyticsQs(q)}`, undefined, init).then(adaptCallsFull);
+export const getOutreachFor = (q: AnalyticsQuery, init: ReadInit = {}) =>
+  api<unknown>("GET", `/v1/analytics/outreach${analyticsQs(q)}`, undefined, init).then(adaptOutreach);
+
+/** The calls read with the phase 3 additions, each absent from an older server. */
+export type CallsFull = CallsAnalytics & {
+  conversations: number | null;
+  medianSeconds: number | null;
+  lengths: Array<{ id: "under_1" | "m1_5" | "m5_15" | "over_15"; n: number }> | null;
+  byWeekHour: Array<{ dow: number; hour: number; placed: number; connected: number }> | null;
+};

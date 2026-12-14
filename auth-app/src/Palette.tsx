@@ -6,7 +6,7 @@ import { useFocusTrap } from "./components/focusTrap";
 import type { Hit } from "./api/search";
 import { hitsOf, quickFind } from "./api/search";
 import { openChat } from "./liveChat";
-import { CAMPAIGN_NAV, footNavFor, navFor, navLabel, ROUTES } from "./nav";
+import { CAMPAIGN_NAV, footNavFor, navFor, ROUTES, seesAnalyticsTeam } from "./nav";
 import { standingOf } from "./can";
 import type { Standing } from "./can";
 import { useSession } from "./roleStore";
@@ -57,13 +57,18 @@ export function buildEntries(campaignName: string, standing?: Standing | null): 
         out.push({ id: item.id, label: item.label, group: "Navigate", hint: ROUTES[item.id].title });
       } else {
         for (const child of item.children) {
-          /* The Analytics page about people is "My work" for a recruiter; it stays findable as "Recruiters" too. */
-          const label = navLabel(child.id, child.label, standing);
-          out.push({ id: child.id, label, group: item.label, hint: label === child.label ? ROUTES[child.id].title : `${ROUTES[child.id].title} ${ROUTES[child.id].blurb}` });
+          out.push({ id: child.id, label: child.label, group: item.label, hint: ROUTES[child.id].title });
         }
       }
     }
   }
+  /* Analytics' detail pages, so a person who knows where they are going does not pass through the hub. Recruiters is
+     an owner's and admin's; everyone has their own page, My work. */
+  for (const id of ["analytics-campaigns", "analytics-sourcing", "analytics-outreach"] as const) {
+    out.push({ id, label: ROUTES[id].title, group: "Analytics", hint: ROUTES[id].title });
+  }
+  if (seesAnalyticsTeam(standing)) out.push({ id: "analytics-recruiters", label: "Recruiters", group: "Analytics", hint: ROUTES["analytics-recruiters"].title });
+  out.push({ id: "analytics-person", label: "My work", group: "Analytics", hint: "My work" });
   for (const item of CAMPAIGN_NAV) {
     out.push({ id: item.id, label: item.label, group: campaignName, hint: ROUTES[item.id].title });
   }

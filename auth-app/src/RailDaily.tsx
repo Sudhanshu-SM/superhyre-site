@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { dailySearchApi, type DailyRead } from "./api/dailySearch";
 import type { RailChat } from "./chatGroups";
-import { AUTO_LIMITS, type AutoSearchSettings, type AutoSearchStatus, type AutoSearchView, actOnAutoSearch, readAutoSearch, saveAutoSearch } from "./api/autoSearch";
+import { AUTO_LIMITS, NO_DAY_MAX, type AutoSearchSettings, type AutoSearchStatus, type AutoSearchView, actOnAutoSearch, readAutoSearch, saveAutoSearch } from "./api/autoSearch";
 import { type FrontierView, frontierApi } from "./api/frontier";
 import { openAutoSearch } from "./autoSearchOpen";
-import { whenWords } from "./autoSearchWords";
+import { sceneOf, whenWords } from "./autoSearchWords";
 import { Stepper, Switch } from "./autoControls";
 import { InfoTip } from "./components/InfoTip";
 import { CountUp, SearchScene, type SceneState } from "./AutoSearchScene";
@@ -38,9 +38,10 @@ export function railWords(s: AutoSearchStatus | null | undefined): string {
   return s.newToday ? `${s.newToday} found today` : "On";
 }
 
-/** "Up to 10 new people a day, through the day, Monday to Friday": what turning it on will do, in one line. */
+/** "Up to 10 new people a day, any time": what turning it on will do, in one line. It keeps no days or hours (11 Dec 2026). */
 export function planWords(s: AutoSearchSettings): string {
-  return `Up to ${s.dayMax} new ${s.dayMax === 1 ? "person" : "people"} a day, ${s.pace === "day" ? "through the day" : "each morning"}, ${s.days === "weekdays" ? "Monday to Friday" : "every day"}.`;
+  if (s.dayMax >= NO_DAY_MAX) return "No daily limit, any time of day.";
+  return `Up to ${s.dayMax} new ${s.dayMax === 1 ? "person" : "people"} a day, any time of day.`;
 }
 
 /** How far the company walk has got, in one line; null when there is nothing to say (no list, or the walk is off). */
@@ -135,13 +136,7 @@ function CampaignRow({ campaign, refresh }: { campaign: { id: string; name: stri
   const cost = view ? `Up to ${perDay} a day, about ${view.creditsPerWeek} ${view.creditsPerWeek === 1 ? "credit" : "credits"} a week.` : null;
   // Where it stands: a radar that moves for each state, and a word or two; the sentences are in the (i).
   // People already waiting come first: a company list still being made behind them is no reason to say "Getting ready" (owner, 8 Dec).
-  const scene: SceneState = off ? "off"
-    : status.state === "searching" ? "looking"
-    : status.state === "paused" ? "paused"
-    : status.state === "resting" ? "ready"
-    : status.state === "exhausted" ? "done"
-    : mapping ? "looking"
-    : "waiting";
+  const scene: SceneState = sceneOf(status, mapping);
   const words = { off: "", looking: mapping && status?.state !== "searching" ? "Getting ready" : "Looking", waiting: next ? `Next ${next}` : "On", ready: "Ready for you", paused: "Paused", done: "All searched" }[scene];
   const why = { off: "", looking: mapping && status?.state !== "searching" ? "Finding companies to start from. People come next." : "Looking for people now.", waiting: next ? `Next look ${next}.` : "On.", ready: "Waiting for you to review the people it found.", paused: "Paused. Nothing runs until you resume.", done: "Looked at every company it could find." }[scene];
   const progress = part ? `${part.words}: ${part.searched} of ${part.companies} searched.`
@@ -187,8 +182,8 @@ function CampaignRow({ campaign, refresh }: { campaign: { id: string; name: stri
         {!off && status.state === "paused" && mine ? (
           <button type="button" className="hx-as-go" disabled={busy} onClick={() => act("resume")}><Play size={12} weight="fill" aria-hidden="true" />Resume</button>
         ) : !off && unseen > 0 ? (
-          // "New" is the Sourced page's word for people nobody opened yet, so the count here is that one.
-          <a className="hx-as-go" href="#/campaign/sourced">See {unseen} new<ArrowRight size={12} weight="bold" aria-hidden="true" /></a>
+          // "New" is the Sourcing page's word for people nobody opened yet, so the count here is that one.
+          <a className="hx-as-go" href="#/campaign/sourcing">See {unseen} new<ArrowRight size={12} weight="bold" aria-hidden="true" /></a>
         ) : null}
         <button type="button" className="hx-as-gear" onClick={settings} aria-label="Automated search settings" title="Settings">
           <GearSix size={16} aria-hidden="true" />

@@ -13,13 +13,25 @@ const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffe
  */
 
 /** The three choices as a list, for the chip's menu and for the docked bar's. */
-export function SourcesList({ value, onPick }: { value: SourceMode; onPick: (m: SourceMode) => void }) {
+export function SourcesList({ value, onPick, detailed = false }: {
+  value: SourceMode;
+  onPick: (m: SourceMode) => void;
+  /** Each choice with its one line of what it means under it (the Sourcing page's header, where there is room). */
+  detailed?: boolean;
+}) {
   return (
-    <ul className="src-list" role="menu" aria-label="Where to search">
+    <ul className={`src-list${detailed ? " is-detailed" : ""}`} role="menu" aria-label="Where to search">
       {SOURCE_MODES.map((m) => (
         <li key={m}>
           <button type="button" role="menuitemradio" aria-checked={m === value} title={SOURCES[m].hint} className={`src-opt${m === value ? " is-on" : ""}`} onClick={() => onPick(m)}>
-            <span className="src-l">{SOURCES[m].label}</span>
+            {detailed ? (
+              <span className="src-words">
+                <span className="src-l">{SOURCES[m].label}</span>
+                <span className="src-hint">{SOURCES[m].hint}</span>
+              </span>
+            ) : (
+              <span className="src-l">{SOURCES[m].label}</span>
+            )}
             <span className="src-tick" aria-hidden="true">{m === value && <Check size={14} weight="bold" />}</span>
           </button>
         </li>

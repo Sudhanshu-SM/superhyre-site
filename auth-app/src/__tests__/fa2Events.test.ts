@@ -16,6 +16,7 @@ vi.mock("../api/client", () => {
   return {
     ApiError,
     API_URL: "http://api.test",
+    LIVE: true,
     api: async (method: string, path: string) => {
       calls.push(`${method} ${path}`);
       return { ticket: "t" };
