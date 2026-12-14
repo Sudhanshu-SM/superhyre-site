@@ -122,8 +122,19 @@ export const heldFor = (held: HeldJd | null, campaignId: string): JdState => (he
  * there is nothing to read. The Agent page stays mounted as the chat moves from one campaign to another, so what is
  * held is named for the campaign it was read for.
  */
+/* The last description read for each campaign in this tab: a page that opens again draws it on its first frame (and
+   reads it again behind), instead of a shimmer that a line of a different width replaces a moment later (owner,
+   14 Dec 2026: the Sourcing header shifted sideways as the page opened). */
+const lastRead = new Map<string, HeldJd>();
+
 export function useCampaignJd(campaignId: string, signal = ""): JdState & { reload: () => void; rereading: boolean } {
-  const [held, setHeld] = useState<HeldJd | null>(null);
+  const [held, setHeldState] = useState<HeldJd | null>(() => lastRead.get(campaignId) ?? null);
+  const setHeld = (next: HeldJd | null | ((h: HeldJd | null) => HeldJd | null)) =>
+    setHeldState((h) => {
+      const v = typeof next === "function" ? next(h) : next;
+      if (v && v.status === "ready") lastRead.set(v.campaignId, v);
+      return v;
+    });
   const [tick, setTick] = useState(0);
   /* The newest asked-for read (by `tick`) that has answered, either way: a place that has just saved waits for it
      instead of showing the text that was there before. The first read is `status: "loading"`, not this. */

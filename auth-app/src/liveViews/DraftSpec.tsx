@@ -1,13 +1,12 @@
 import { useCallback, useState } from "react";
 import { RoleSpecCard } from "../agentCards/RoleSpecCard";
 import type { RoleSpecCardData } from "../api/agent";
-import { specApi } from "../api/agent";
 import { messageOf } from "../api/client";
 import { setCampaignJd } from "../api/campaigns";
 import { useCampaignRow } from "../campaignStore";
 import { jdQuestion } from "../clarify";
 import { DocumentCard } from "../Clarify";
-import { reloadSpec } from "../specDraft";
+import { draftSpec } from "../specDraft";
 
 /**
  * "Draft the role spec" on a campaign's card, as an action and not a message. With a job description on the campaign
@@ -39,9 +38,9 @@ export function useDraftSpec(campaignId: string | null, jdAtCreation = false) {
   const draft = useCallback((id: string) => {
     setStage("going");
     setWhy("");
-    specApi.draft(id).then(
-      () => { setStage("idle"); void reloadSpec(id); },
-      (err: unknown) => { setWhy(messageOf(err)); setStage("failed"); void reloadSpec(id); },
+    draftSpec(id).then(
+      () => setStage("idle"),
+      (err: unknown) => { setWhy(messageOf(err)); setStage("failed"); },
     );
   }, []);
 

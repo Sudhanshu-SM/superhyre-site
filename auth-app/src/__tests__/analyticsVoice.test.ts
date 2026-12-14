@@ -1,17 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { callsFixture, outreachFixture } from "../analyticsFixtures";
-import { DEFAULT_FILTERS } from "../analyticsFilters";
-import {
-  againstBefore,
-  bestEmailHour,
-  channelCounts,
-  hubOf,
-  outcomesInOrder,
-  parseChannel,
-  shareValue,
-  summaryLine,
-  toRatio,
-} from "../analyticsView";
+import { againstBefore, summaryLine } from "../analyticsView";
 import { nextSort, shapeRows } from "../analyticsKit";
 
 describe("the one line under a page's title is plain and factual", () => {
@@ -82,66 +70,5 @@ describe("a table that sorts, and a list in a window: search and sort", () => {
     expect(nextSort(cols, null, "n")).toEqual({ col: "n", dir: "desc" });
     expect(nextSort(cols, { col: "n", dir: "desc" }, "n")).toEqual({ col: "n", dir: "asc" });
     expect(nextSort(cols, { col: "n", dir: "asc" }, "name")).toEqual({ col: "name", dir: "asc" });
-  });
-});
-
-describe("Outreach by channel", () => {
-  const f = DEFAULT_FILTERS;
-
-  it("reads the channel from the address, and anything else is All", () => {
-    expect(parseChannel("calls")).toBe("calls");
-    expect(parseChannel("whatsapp")).toBe("whatsapp");
-    expect(parseChannel("telegram")).toBe("all");
-    expect(parseChannel(null)).toBe("all");
-  });
-
-  it("puts the two older answers together: touches are emails and calls, answered is replies and connected calls", () => {
-    const e = { ...outreachFixture(f), hub: null };
-    const hub = hubOf(e, callsFixture(f));
-    expect(hub.fromServer).toBe(false);
-    expect(hub.all).toMatchObject({ sent: 58 + 18, answered: 17 + 11 });
-    expect(hub.all.answer).toMatchObject({ n: 28, of: 76, smallN: false });
-    expect(hub.channels.whatsapp).toMatchObject({ connected: false, sent: 0, replied: 0 });
-    // a row for each campaign either channel touched, and one for calls placed outside any
-    const names = hub.campaigns.map((c) => c.name);
-    expect(names).toContain("No campaign");
-    expect(hub.campaigns.reduce((n, c) => n + c.email.sent, 0)).toBe(58);
-    expect(hub.campaigns.reduce((n, c) => n + c.calls.placed, 0)).toBe(18);
-    expect(hub.campaigns.every((c) => c.sent === c.email.sent + c.calls.placed)).toBe(true);
-    // the period before is not known from them, and no list of people can be made
-    expect(hub.channels.email.previous).toEqual({ sent: 0, replied: 0 });
-    expect(hub.byPerson).toBeNull();
-  });
-
-  it("uses the server's own channels when it sends them, and shows people only to an owner or admin", () => {
-    const admin = outreachFixture(f, "admin");
-    expect(hubOf(admin, null)).toBe(admin.hub);
-    expect(admin.hub?.fromServer).toBe(true);
-    expect(admin.hub?.byPerson?.length).toBeGreaterThan(0);
-    expect(outreachFixture(f, "recruiter").hub?.byPerson).toBeNull();
-  });
-
-  it("counts touches on each tab, and none for a channel that is not connected", () => {
-    const hub = hubOf(outreachFixture(f), null);
-    expect(channelCounts(hub)).toEqual({ all: 76, email: 58, calls: 18, whatsapp: null });
-  });
-
-  it("orders how calls ended the way they read, with a missing outcome at zero", () => {
-    const rows = outcomesInOrder([{ outcome: "voicemail", n: 3 }, { outcome: "connected", n: 12 }]);
-    expect(rows.map((r) => [r.label, r.n])).toEqual([
-      ["Connected", 12], ["Call back", 0], ["No answer", 0], ["Voicemail", 3], ["Not interested", 0],
-    ]);
-  });
-
-  it("draws a share as a bar and says the best hour only from five sent", () => {
-    expect(shareValue(toRatio(17, 58))).toBe(29);
-    expect(shareValue(toRatio(0, 0))).toBe(0);
-    const hours = Array.from({ length: 24 }, (_, hour) => ({ hour, sent: 0, replied: 0 }));
-    expect(bestEmailHour(hours)).toBeNull();
-    hours[9] = { hour: 9, sent: 4, replied: 4 }; // under five: not a best hour
-    expect(bestEmailHour(hours)).toBeNull();
-    hours[10] = { hour: 10, sent: 10, replied: 3 };
-    hours[15] = { hour: 15, sent: 8, replied: 5 };
-    expect(bestEmailHour(hours)).toMatchObject({ hour: 15, n: 8, answered: 5 });
   });
 });

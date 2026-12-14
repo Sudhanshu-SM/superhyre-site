@@ -29,7 +29,7 @@ describe("a campaign's client is never taken away", () => {
   });
 
   it("offers no 'No client' choice and no internal hire: not in the form, the intake, the chat's questions or the cards", () => {
-    expect(hits(/["'>`]No client[,"'<`]/)).toEqual(["AnalyticsPages.tsx"]);
+    expect(hits(/["'>`]No client[,"'<`]/)).toEqual([]);
     expect(hits(/internal hire/i)).toEqual([]);
     expect(hits(/\bNO_CLIENT\b/)).toEqual([]);
     expect(hits(/clientId:\s*NO_CLIENT|noClient/)).toEqual([]);

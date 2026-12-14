@@ -109,7 +109,9 @@ export function FiltersPanel(p: Props) {
   const prevApplied = useRef<{ id: string; values: Values } | null>(null);
   useEffect(() => {
     const prev = prevApplied.current;
-    prevApplied.current = { id: campaignId, values: applied };
+    /* Values seen while the filters are still loading are not a starting point: the JD's values replacing the stand-in
+       ones as loading ends is the panel arriving, not the agent changing anything (it used to flash three groups). */
+    prevApplied.current = p.loading ? null : { id: campaignId, values: applied };
     if (!prev || prev.id !== campaignId || p.loading) return;
     const keys = changedKeys(prev.values, applied);
     if (!keys.length) return;
@@ -119,7 +121,7 @@ export function FiltersPanel(p: Props) {
     const t = window.setTimeout(() => setFlash(new Set()), 1200);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [applied]);
+  }, [applied, p.loading]);
 
   /* Each edit is kept on the server 600ms after the last one; a draft that matches what was searched is taken away. */
   const changes = useMemo(() => changesOf(applied, working), [applied, working]);

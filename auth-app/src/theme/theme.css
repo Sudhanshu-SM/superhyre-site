@@ -5,50 +5,57 @@
    orange stays what it is everywhere else in the product, an accent. Surfaces climb as they rise (page, card,
    popover, hovered row); text is three distinct greys; lines keep their weight.
 
-   Contrast, measured on the surfaces they land on (#171717 card, #0f0f0f ground, #1f1f1f plane):
+   Matte black (owner, 13 Dec 2026: darker, a matte black): neutral greys one step deeper than before, no tint, no sheen.
+   Contrast, measured on the surfaces they land on (#070707 card, #030303 ground, #0f0f0f plane), all higher than on the
+   previous #171717 / #0f0f0f / #1f1f1f, so every figure below still holds as a floor:
      --ink       #ececec   15.6 / 17.4 / 14.0
      --ink-2     #b4b4b4    8.6 /  9.6 /  7.7
      --ink-3     #8f8f8f    5.6 /  6.2 /  5.0   (tertiary text only)
-     --accent-text #f0875c  7.0 /  7.8 /  6.3   (the brand as text) */
+     --accent-text #e3794c  (the brand as text; above 6:1 on all three) */
 
 /* `html:root` is one step more specific than the generated rules, so the tokens written here win wherever they
    are defined, whatever order the stylesheets arrive in. */
 html:root[data-theme="dark"] {
   color-scheme: dark;
+  /* Analytics cards: an edge a step above the hairline, and a soft drop that only reads as depth. */
+  --card-edge: #262626;
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 28px -14px rgba(0, 0, 0, 0.7);
 
   --ink: #ececec;
   --ink-2: #b4b4b4;
   --ink-3: #8f8f8f;
   --black: #fafafa;
-  --rule: #2e2e2e;
+  --rule: #1d1d1d;
   --rule-strong: #4f4f4f;
 
-  --page: #171717;
-  --card: #171717;
-  --field: #1b1b1b;
-  --page-2: #0f0f0f;
-  --sub: #1f1f1f;
-  --hairline: #262626;
-  --panel: #1c1c1c;
-  --panel-2: #171717;
+  --page: #070707;
+  --card: #070707;
+  --field: #0b0b0b;
+  --page-2: #030303;
+  --sub: #0f0f0f;
+  --hairline: #161616;
+  --panel: #0b0b0b;
+  --panel-2: #070707;
 
-  /* The brand: the fill stays (white text on it), the text and the line lighten, the wash is not orange. */
-  --accent-fill: #cc4d17;
-  --accent-text: #f0875c;
-  --accent-deep: #f0875c;
-  --accent-tint: #262626;
-  --accent-line: rgba(240, 135, 92, 0.45);
-  --focus: #f26b36;
+  /* The brand: the fill stays (white text on it), the text and the line lighten, the wash is not orange.
+     One step deeper on the matte black (owner, 13 Dec 2026: all the orange slightly darker). */
+  --accent: #d24e16;
+  --accent-fill: #b8430f;
+  --accent-text: #e3794c;
+  --accent-deep: #e3794c;
+  --accent-tint: #161616;
+  --accent-line: rgba(227, 121, 76, 0.45);
+  --focus: #e05e2a;
 
   /* The one primary button (access.css): the fill stays (white text, 4.52:1) and deepens on hover; a button that
      cannot be pressed yet is a quiet grey on the card, not a faded orange (which is brown). */
-  --btn-fill-hover: #b8400f;
-  --btn-off-fill: #2a2a2a;
+  --btn-fill-hover: #a23a0d;
+  --btn-off-fill: #1a1a1a;
   --btn-off-ink: #999999;
 
   /* Category and status hues: the same hue, as a quiet wash with light text. Fills keep white text. */
   /* The brand's own category is the accent, so its wash is neutral: orange is a line and a word, never a surface. */
-  --c-brand-tint: rgba(255, 255, 255, 0.07); --c-brand-line: rgba(255, 255, 255, 0.18); --c-brand-text: #e2a082;
+  --c-brand-tint: rgba(255, 255, 255, 0.07); --c-brand-line: rgba(255, 255, 255, 0.18); --c-brand-text: #d69476;
   --c-amber-tint: rgba(214, 170, 50, 0.15);  --c-amber-line: rgba(214, 170, 50, 0.4);  --c-amber-text: #dfc56e;
   --c-sage-tint: rgba(85, 157, 61, 0.18);    --c-sage-line: rgba(85, 157, 61, 0.42);   --c-sage-text: #8fcf78;
   --c-teal-tint: rgba(52, 156, 152, 0.18);   --c-teal-line: rgba(52, 156, 152, 0.42);  --c-teal-text: #70cdc9;
@@ -77,16 +84,16 @@ html:root[data-theme="dark"] {
   --stage-lime: #a2b86f; --stage-lime-text: #a9be79; --stage-lime-soft: rgba(162, 184, 111, 0.16); --stage-lime-line: rgba(162, 184, 111, 0.4);
   --stage-mint: #88cebb; --stage-mint-text: #92d4c1; --stage-mint-soft: rgba(136, 206, 187, 0.16); --stage-mint-line: rgba(136, 206, 187, 0.4);
   --stage-brown: #9b7048; --stage-brown-text: #b59a84; --stage-brown-soft: rgba(155, 112, 72, 0.16); --stage-brown-line: rgba(155, 112, 72, 0.4);
-  --stage-track: #2b2b2b;
+  --stage-track: #1b1b1b;
 
   /* The sidebar: the page itself, divided by a hairline; the current page is a quiet neutral fill. */
-  --nav-panel: #171717;
-  --nav-surface: #1d1d1d;
+  --nav-panel: #070707;
+  --nav-surface: #0d0d0d;
   --nav-hover: rgba(255, 255, 255, 0.05);
   --nav-cursor: rgba(255, 255, 255, 0.09);
-  --nav-rule: #262626;
-  --nav-edge-panel: #303030;
-  --nav-active: #262626;
+  --nav-rule: #161616;
+  --nav-edge-panel: #202020;
+  --nav-active: #161616;
   --nav-edge: #6c6c6c;
 
   /* Shadows are black, and a little more of it. */
@@ -105,7 +112,7 @@ html:root[data-theme="dark"] {
 html:root[data-theme="light"] { color-scheme: light; }
 
 /* Scrollbars, native controls and selection follow the theme. */
-:root[data-theme="dark"] ::selection { background: rgba(240, 135, 92, 0.35); color: #fff; }
+:root[data-theme="dark"] ::selection { background: rgba(227, 121, 76, 0.35); color: #fff; }
 
 /* ── the appearance choice, in the account menu ── */
 .nav-me-theme {
@@ -167,7 +174,7 @@ html:root[data-theme="light"] { color-scheme: light; }
   --ink-3: #776d66;
   --hairline: #edeae6;
   --sub: #f3f2f0;
-  --focus: #ea5a1e;
+  --focus: #d9501a;
   --c-rose-text: #b84054;
   --c-rose-line: #eac3c9;
   --c-rose-tint: #f9e7ea;
@@ -177,3 +184,9 @@ html:root[data-theme="light"] { color-scheme: light; }
   --fm-dot: #bfb5ac;
 }
 
+
+/* Analytics cards in the light theme (the dark values sit in the dark block above). */
+html:root:not([data-theme="dark"]) {
+  --card-edge: #e2dfdb;
+  --card-shadow: 0 1px 2px rgba(20, 16, 12, 0.04), 0 10px 28px -14px rgba(20, 16, 12, 0.12);
+}

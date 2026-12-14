@@ -23,6 +23,59 @@
 .ko-switch-n { font: var(--type-caption); letter-spacing: 0; color: var(--ink-3); transition: color 180ms var(--ease-out); }
 .ko-switch button.is-on .ko-switch-n { color: var(--ink-2); }
 
+/* ── the channel tiles ──
+   The page's figures and its channel filter in one: four tiles, each a channel's number in large type with its name
+   above and one figure under it (campaigns for All, answered for Calls). The chosen tile wears the sliding fill. */
+.ko-switch {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 0; max-width: none; justify-self: stretch;
+  overflow: visible; border: 0; border-radius: 0; background: none;
+  --sw-bg: var(--card); --sw-shadow: 0 0 0 1px var(--rule), inset 0 -2px 0 var(--accent-fill); --sw-r: 12px;
+}
+.ko-switch button {
+  display: grid; justify-items: start; align-content: start; gap: 6px; height: auto; min-height: 104px; padding: 14px 16px;
+  border: 1px solid var(--hairline); border-radius: 12px; text-align: left;
+}
+.ko-switch button:hover { border-color: var(--rule); }
+/* the chosen tile: the card's own surface, a stronger edge and the brand's thin line along its foot */
+.ko-switch button.is-on { background: var(--card); border-color: var(--rule); box-shadow: inset 0 -2px 0 var(--accent-fill); }
+.ko-tile-top { display: inline-flex; align-items: center; gap: 7px; font: var(--type-label); letter-spacing: var(--track-label); color: var(--ink-2); }
+.ko-switch .ko-switch-n { font: 600 28px/1.1 var(--word); letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ko-switch button:not(.is-on) .ko-switch-n { color: var(--ink-2); }
+.ko-switch button:hover .ko-switch-n, .ko-switch button.is-on .ko-switch-n { color: var(--ink); }
+.ko-tile-sub { min-height: 18px; font: var(--type-caption); letter-spacing: 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* ── an open campaign: its header and the column names stay pinned under the toolbar while its lines scroll ── */
+.ko .kl-group { container: kog / inline-size; }
+.ko .kl-group.is-open > .ko-gtop {
+  position: sticky; top: calc(10px + var(--ko-bar-h, 52px)); z-index: 3; border-radius: 11px 11px 0 0; background: var(--card);
+}
+@media (min-height: 1001px) {
+  .con-main:has(> .kl) .ko .kl-group.is-open > .ko-gtop { top: calc(-12px + var(--ko-bar-h, 52px)); }
+}
+.kl-group.is-open > .ko-gtop > .kl-ghead {
+  border-radius: 11px 11px 0 0; border-bottom: 1px solid var(--kl-line); background: color-mix(in srgb, var(--ink) 3%, var(--card));
+}
+.kl-group.is-open > .ko-gtop > .kl-ghead .kl-gbtn { border-radius: 11px 11px 0 0; }
+.kl-group.is-open > .ko-gtop > .kl-ghead .kl-caret { transform: rotate(90deg); }
+.kl-groups.is-flat .kl-group.is-open > .ko-gtop { border-radius: 11px 11px 0 0; }
+
+/* the column names, once, over the lines: the same grid as a line */
+.ko-cols {
+  display: grid; grid-template-columns: 34px minmax(0, 1fr) 148px 56px 130px; column-gap: 14px; align-items: center;
+  padding: 8px 20px; border-bottom: 1px solid var(--kl-line); background: var(--card);
+  font: var(--type-caption); letter-spacing: 0; color: var(--ink-2); white-space: nowrap;
+}
+.ko-cols .is-end { text-align: right; }
+@container kog (max-width: 917px) {
+  .ko-cols { grid-template-columns: 34px minmax(0, 1fr) 148px 120px; }
+  .ko-cols > :nth-child(4) { display: none; }
+}
+
+/* the foot of an open campaign: how many are shown, and more as the list scrolls */
+.ko-gfoot { padding: 8px 12px 8px 20px; }
+.ko-gfoot .kl-gfoot-note { display: inline-flex; align-items: center; gap: 8px; }
+.ko-more-at { height: 1px; }
+
 /* ── the channel mark ── */
 .chm { display: block; flex: none; }
 .chm.is-email, .chm.is-call { color: currentColor; }

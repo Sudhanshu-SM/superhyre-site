@@ -109,8 +109,9 @@ export function SearchAction({ mode, count, onCount, onSearch, searching, disabl
 /**
  * The one line under the toolbar, there only when it says something: a search under way, how one ended, or why one couldn't.
  */
-export function SearchNote({ searching, problem, outcome }: { searching: boolean; problem: string | null; outcome?: string | null }) {
-  const note = problem ?? (searching ? "Looking now. People appear as they are found." : outcome ?? null);
+export function SearchNote({ problem }: { searching?: boolean; problem: string | null; outcome?: string | null }) {
+  /* Only what went wrong: a running search shows in the list itself, and how it ended is said once as a toast (owner, 14 Dec 2026). */
+  const note = problem;
   if (!note) return null;
   return (
     <p className={`snc-note${problem ? " is-problem" : ""}`} role={problem ? "alert" : "status"}>

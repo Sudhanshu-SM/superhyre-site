@@ -65,6 +65,9 @@ export const CAPABILITIES = {
   "member.setRole": TEAM_MANAGERS,
   /* Taking someone out of the organisation is the owner's alone; an admin takes people off the teams they lead. */
   "member.remove": OWNER,
+  /* Analytics: the Recruiters page and another person's page (nav.ts holds the same two standings; a test keeps them
+     together). Everyone has their own page, My work; the server makes the same check (`viewer.seesTeam`). */
+  "analytics.team": TEAM_MANAGERS,
   /* The Teams page: who sees it at all (nav.ts holds the same two standings; a test keeps them together). */
   "teams.manage": TEAM_MANAGERS,
   /* Making and deleting a team. An admin changes the people and campaigns of the teams they lead. */

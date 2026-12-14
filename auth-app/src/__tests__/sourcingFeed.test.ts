@@ -221,3 +221,25 @@ describe("next new", () => {
     expect(nextNewId(order, "b", new Set())).toBeNull();
   });
 });
+
+describe("the Shortlisted list", () => {
+  const people = [person("a", { tone: "strong" }), person("b", { tone: "good", name: "Bina Rao" }), person("c", { tone: "partial" })];
+  const decisions = { a: "shortlisted", c: "rejected" } as const;
+
+  it("lists only the people shortlisted, whatever the fit tab, and the name box still narrows it", () => {
+    const on = { ...DEFAULT_SHOW, list: "shortlisted" as const, fit: "good" as const, newOnly: true };
+    expect(narrowPeople(people, decisions, new Set(), on).map((c) => c.id)).toEqual(["a"]);
+    expect(narrowPeople(people, decisions, new Set(), { ...on, query: "bina" })).toEqual([]);
+  });
+
+  it("keeps the waiting list as it was", () => {
+    expect(narrowPeople(people, decisions, new Set(), DEFAULT_SHOW).map((c) => c.id)).toEqual(["b"]);
+  });
+
+  it("says nobody is shortlisted yet, instead of 'gone through everyone'", () => {
+    const s = { failed: false, found: 3, waiting: 0, shown: 0, hasJd: true, searching: false, exhausted: false };
+    expect(emptyKindOf({ ...s, list: "shortlisted", shortlisted: 0 })).toBe("no-shortlist");
+    expect(emptyKindOf({ ...s, list: "shortlisted", shortlisted: 2, shown: 2 })).toBeNull();
+    expect(emptyKindOf(s)).toBe("all-reviewed");
+  });
+});

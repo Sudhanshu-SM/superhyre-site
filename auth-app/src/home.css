@@ -908,7 +908,7 @@ a.hm-tl-t { text-decoration: none; }
 .hm-tl-edit-x:focus-visible, .hm-tl-edit-ok:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* tasks handed to teammates: who has what, in the list's own grid */
-.hm-tl-g.is-assigned .hm-tl-gh { --g: #ea5a1e; --gt: #fff4ec; }
+.hm-tl-g.is-assigned .hm-tl-gh { --g: #d9501a; --gt: #fff4ec; }
 .hm-tl-av { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--accent-tint, #fdeae2); color: var(--accent-deep, #b8400f); font: 700 8px/1 var(--ui); letter-spacing: 0.02em; }
 .hm-tl-t.is-plain { cursor: default; }
 .hm-tl-who { display: block; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--ink); }

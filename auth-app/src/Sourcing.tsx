@@ -650,8 +650,18 @@ function glanceFor(c: Candidate): Glance {
 }
 
 /** Their photo when the source has one that loads; their initials otherwise. */
-export function Face({ c, size }: { c: Candidate; size: number }) {
-  const [broken, setBroken] = useState(false);
+/** Photos that would not load this session: not asked for again, so a row scrolled back into view (or re-mounted)
+    draws its initials straight away instead of trying, failing and redrawing. */
+const brokenPhotos = new Set<string>();
+
+export function Face({ c, size, eager = false }: {
+  c: Candidate;
+  size: number;
+  /** Load now rather than when scrolled near (lists people scroll through fast: a photo arriving mid-scroll redraws the
+      list under the wheel). Faces are small; a list's worth is cheap. */
+  eager?: boolean;
+}) {
+  const [broken, setBroken] = useState(() => Boolean(c.photo && brokenPhotos.has(c.photo)));
   if (!c.photo || broken) return <Avatar name={c.name} hue={c.hue} size={size} />;
   return (
     <img
@@ -660,9 +670,13 @@ export function Face({ c, size }: { c: Candidate; size: number }) {
       alt=""
       width={size}
       height={size}
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
       referrerPolicy="no-referrer"
-      onError={() => setBroken(true)}
+      onError={() => {
+        brokenPhotos.add(c.photo!);
+        setBroken(true);
+      }}
     />
   );
 }

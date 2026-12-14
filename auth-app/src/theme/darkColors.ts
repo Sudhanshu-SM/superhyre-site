@@ -108,18 +108,18 @@ function ramp(table: ReadonlyArray<readonly [number, number]>, x: number): numbe
 /* ── the rules ── */
 
 /**
- * Light surface lightness -> dark surface lightness. White is a card (#171717), the near-white grounds are
- * the page behind it (#0f0f0f to #131313), and each step darker in the light theme (a plane inside a card, a
+ * Light surface lightness -> dark surface lightness, matte black (13 Dec 2026). White is a card (#070707), the
+ * near-white grounds are the page behind it (#030303 to #050505), and each step darker in the light theme (a plane inside a card, a
  * hovered row, a pressed one) is a step lighter here.
  */
 const SURFACE: ReadonlyArray<readonly [number, number]> = [
-  [1.0, 0.205], [0.992, 0.2], [0.982, 0.178], [0.972, 0.17], [0.962, 0.225], [0.95, 0.25],
-  [0.93, 0.275], [0.9, 0.305], [0.85, 0.345], [0.8, 0.385],
+  [1.0, 0.129], [0.992, 0.124], [0.982, 0.1], [0.972, 0.095], [0.962, 0.148], [0.95, 0.172],
+  [0.93, 0.197], [0.9, 0.227], [0.85, 0.267], [0.8, 0.307],
 ];
 
 /** Light line lightness -> dark line lightness: faint stays faint, an edge stays findable. */
 const LINE: ReadonlyArray<readonly [number, number]> = [
-  [1.0, 0.22], [0.96, 0.27], [0.93, 0.3], [0.89, 0.345], [0.85, 0.385], [0.8, 0.43],
+  [1.0, 0.155], [0.96, 0.205], [0.93, 0.235], [0.89, 0.28], [0.85, 0.32], [0.8, 0.365],
 ];
 
 /** The hue band of the brand's orange and the browns and creams around it. */
@@ -146,7 +146,7 @@ export function darkSurface(c: Rgba, opts: { lightText?: boolean; veil?: boolean
     // A tinted wash that is not the brand's own family keeps its hue, quietly.
     if (C >= 0.02 && !warm(h)) return fromOklch({ L: 0.27, C: Math.min(C * 0.6, 0.05), h }, c.a);
     // A hovered, selected or current row is a wash over the surface it sits on: one step lighter than that surface.
-    if (opts.state && L >= 0.88) return grey(0.265, c.a);
+    if (opts.state && L >= 0.88) return grey(0.188, c.a);
     return grey(ramp(SURFACE, L), c.a);
   }
   if (L >= 0.55) return c;

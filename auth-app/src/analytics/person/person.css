@@ -1,0 +1,115 @@
+/* ── A person's page (owner, 14 Dec 2026) ──
+   The top is the campaign Overview's section (workspace.css); below it every block sits in the same card, with the
+   same title and thin rule, two to a row where they are short. Tokens only: the dark theme is written from them. */
+
+.axp-sec { margin-top: 18px; }
+.axp-sec .ov4-panel .ov2-funnel { height: 176px; }
+
+/* Calls and emails, a pair of soft columns a week. */
+.axp-weeks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; align-items: end; height: 176px; padding: 26px 2px 0; }
+.axp-week { display: grid; grid-template-rows: 1fr auto; gap: 8px; height: 100%; min-width: 0; }
+.axp-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; align-items: end; height: 100%; max-width: 64px; width: 100%; justify-self: center; }
+.axp-col { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+.axp-col > i { display: block; width: 100%; height: max(3px, calc(var(--k, 0) * 100%)); border-radius: 5px 5px 3px 3px; transform-origin: bottom; animation: axp-rise 620ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 45ms + 80ms); }
+.axp-col.is-calls > i { background: var(--stage-violet); }
+.axp-col.is-emails > i { background: var(--c-blue); }
+.axp-col-n { margin-bottom: 4px; color: var(--ink-2); font: 500 11px/1 var(--ui); font-variant-numeric: tabular-nums; }
+.axp-week-l { text-align: center; color: var(--ink-3); font: var(--type-body-sm); white-space: nowrap; }
+.axp-week.is-last .axp-week-l { color: var(--ink); }
+@keyframes axp-rise { from { transform: scaleY(0); } to { transform: none; } }
+
+.axp-key { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; color: var(--ink-2); font: var(--type-body-sm); }
+.axp-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.axp-key i:not(:first-child) { margin-left: 12px; }
+.axp-key .is-calls { background: var(--stage-violet); }
+.axp-key .is-emails { background: var(--c-blue); }
+
+/* Every block under the overview is a card: the Overview's border, radius and title rule. */
+.axp .ax-sec {
+  margin-top: 14px; padding: 16px 18px 18px;
+  border: 1px solid var(--hairline); border-radius: 14px; background: var(--card);
+  animation: ov2-in 420ms var(--ease-out) backwards;
+}
+.axp .ax-sec-h { position: relative; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 0; }
+.axp .ax-sec-h::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, var(--accent-line), var(--hairline) 40%, transparent); }
+.axp .ax-sec-h h2 { font: var(--type-body-strong); font-size: 16px; }
+.axp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.axp-grid > .ax-sec { margin-top: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .axp-col > i, .axp .ax-sec { animation: none; }
+}
+@media (max-width: 1100px) {
+  .axp-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The share under each funnel step may take two short lines here (the panel is narrower than a campaign's). */
+.axp-sec .ov2-bar-s { min-height: 2.6em; white-space: normal; text-align: center; line-height: 1.3; overflow: visible; text-overflow: clip; }
+
+/* ── the person's page in the kit (PersonView.tsx) ── */
+.axp2-chart { display: grid; gap: 16px; padding: 4px 20px 16px; }
+.axp2-chart-h { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
+.axp2-days { font: var(--type-num-sm); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.axp2-days.is-warn { color: var(--c-amber-text); }
+/* The records below the summary: each section is a card, like the rest of the page. */
+.axp2-details { display: grid; gap: 16px; }
+.axp2-details > .ax-sec {
+  margin: 0; padding: 18px 20px 20px; background: var(--nav-surface); border: 1px solid var(--card-edge, var(--hairline)); border-radius: 12px; box-shadow: var(--card-shadow, none);
+}
+.axp2-details > .ax-sec > .ax-sec-h { padding-bottom: 12px; margin-bottom: 16px; }
+.axp2-details > .ax-sec > .ax-sec-h h2 { font: var(--type-title); letter-spacing: var(--track-title); font-weight: 650; }
+
+/* ── records under the summary (kit) ── */
+.axp2-in { padding: 16px 20px 20px; display: grid; gap: 20px; align-content: start; }
+.axp2-cap { display: block; margin-bottom: 10px; font: var(--type-caption); letter-spacing: var(--track-caption); color: var(--ink-2); }
+.axp2-list { border-top: 1px solid var(--hairline); }
+.axp2-more { display: flex; justify-content: center; padding: 12px 16px 16px; border-top: 1px solid var(--hairline); }
+.axp2-more.is-in { justify-content: flex-start; padding: 4px 0 0; border-top: 0; }
+.axp2-failed { display: flex; align-items: center; gap: 12px; padding: 20px; font: var(--type-body-sm); color: var(--ink-2); }
+
+.axp2-oc { display: inline-flex; align-items: center; gap: 8px; font: var(--type-body-sm); letter-spacing: var(--track-body-sm); color: var(--ink); white-space: nowrap; }
+.axp2-oc svg { flex: none; color: var(--ak-c, var(--ink-2)); }
+.axp2-when { display: grid; gap: 2px; min-width: 0; }
+.axp2-when b { font: var(--type-body-sm); letter-spacing: var(--track-body-sm); font-weight: 500; color: var(--ink); white-space: nowrap; }
+.axp2-when small { font: var(--type-caption); letter-spacing: var(--track-caption); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.axp2-when.is-end { justify-items: end; text-align: right; }
+.axp2-len-c { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.axp2-len-c svg { color: var(--ink-2); }
+.axp2-note { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--type-body-sm); color: var(--ink-2); }
+
+.axp2-move { display: grid; gap: 2px; min-width: 0; }
+.axp2-move-l { display: inline-flex; align-items: center; gap: 8px; font: var(--type-body-sm); letter-spacing: var(--track-body-sm); white-space: nowrap; }
+.axp2-move-l svg { flex: none; color: var(--ink-2); }
+.axp2-from { color: var(--ink-2); }
+.axp2-move-l b { font-weight: 600; color: var(--ink); }
+.axp2-move-l b.is-good { color: var(--stage-green-text); }
+.axp2-move-l b.is-off { color: var(--ink-2); }
+.axp2-move small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--type-caption); color: var(--ink-2); }
+
+.axp2-ic {
+  position: relative; z-index: 1; flex: none; width: 30px; height: 30px; display: inline-grid; place-items: center; box-sizing: border-box;
+  border: 1px solid var(--card-edge, var(--hairline)); border-radius: 8px; background: var(--nav-surface); color: var(--ink-2);
+}
+.axp2-ic.is-good { color: var(--stage-green-text); }
+
+.axp2-tl { display: grid; gap: 22px; }
+.axp2-day h3 { margin: 0 0 6px; font: var(--type-label); letter-spacing: var(--track-label); color: var(--ink-2); }
+.axp2-day ol { position: relative; list-style: none; margin: 0; padding: 0; }
+.axp2-day ol::before { content: ""; position: absolute; left: 23px; top: 20px; bottom: 20px; width: 1px; background: var(--hairline); }
+.axp2-tl-row {
+  width: 100%; box-sizing: border-box; display: grid; grid-template-columns: 30px minmax(0, 1fr) 4rem 20px; align-items: center; gap: 14px;
+  padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left;
+}
+button.axp2-tl-row { cursor: pointer; transition: background-color 120ms var(--ease-out); }
+button.axp2-tl-row:hover { background: var(--sub); }
+button.axp2-tl-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.axp2-tl-t { min-width: 0; font: var(--type-body-sm); letter-spacing: var(--track-body-sm); color: var(--ink); }
+.axp2-tl-at { text-align: right; font: var(--type-caption); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.axp2-tl-go { display: grid; place-items: center; color: var(--ink-2); }
+.axp2 .ak-card-b.is-flush:has(> .ak-strip) { display: flex; flex-direction: column; }
+.axp2 .ak-card-b.is-flush:has(> .ak-strip) > .axp2-in { flex: 1; }
+.axp2-oc.ak-c-quiet svg, .axp2-oc.ak-c-line svg { color: var(--ink-2); }
+.axp2-tl.is-scroll { max-height: 640px; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+.axp2-day h3 { position: sticky; top: 0; z-index: 2; margin: 0; padding: 6px 0 8px; background: var(--nav-surface); }
+.axp2-day h3 b { color: var(--ink); font-weight: 600; }
+.axp2-num { font: var(--type-body-sm); letter-spacing: var(--track-body-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }

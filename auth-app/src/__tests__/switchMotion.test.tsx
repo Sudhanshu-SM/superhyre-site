@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Segmented } from "../analyticsKit";
 import { ChannelSwitch } from "../OutreachPage";
 import {
   boxVars, GIVE_UP_MS, heightPlan, holdStep, measureActive, paneClass, reducedMotion, sameBox, SLIDE_MS, SLOW_MS, startHold,
@@ -164,7 +163,7 @@ describe("the sliding mark", () => {
     expect(sameBox(null, { x: 0, y: 0, w: 1, h: 1 })).toBe(false);
   });
 
-  it("is drawn inside both controls, hidden from assistive technology, with the buttons left as they were", () => {
+  it("is drawn inside the control, hidden from assistive technology, with the buttons left as they were", () => {
     const chan = renderToStaticMarkup(
       <ChannelSwitch value="email" onChange={() => undefined} counts={{ all: 12, email: 7, whatsapp: 2, call: 3, callsConnected: 1 }} />,
     );
@@ -174,14 +173,6 @@ describe("the sliding mark", () => {
     expect(chan).toMatch(/aria-checked="true"[^>]*class="is-on"[^>]*>.*?Email/);
     // Nothing is measured on the server: the control is whole without the mark.
     expect(chan).not.toContain("data-sw");
-
-    const seg = renderToStaticMarkup(
-      <Segmented label="Channel" value="calls" options={[{ id: "all", name: "All" }, { id: "calls", name: "Calls", count: 3 }]} onChange={() => undefined} />,
-    );
-    expect(seg).toContain('class="an-seg sw-host"');
-    expect(seg).toContain('<span class="sw-ind" aria-hidden="true"></span>');
-    expect(seg).toContain('aria-pressed="true"');
-    expect(seg).toContain('<span class="an-seg-n">3</span>');
   });
 });
 
@@ -245,12 +236,12 @@ describe("with the system asking for less motion", () => {
     expect(reduce).toMatch(/\.sw-pane\.is-enter \{ animation: none; \}/);
     expect(reduce).toMatch(/\.sw-pane \{ transition: none; \}/);
     expect(read("outreachActivity.css")).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.ko-switch button, \.ko-switch-n \{ transition: none; \}/);
-    expect(read("analytics.css")).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.an-seg button, \.an-seg-n, \.an-body \{ transition: none; \}/);
+    expect(read("analytics.css")).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.an-seg button, \.an-body \{ transition: none; \}/);
   });
 });
 
 describe("where it is used", () => {
-  it("is in both Outreach pages (one list), the Analytics channel tabs and its other segmented controls", () => {
+  it("is in both Outreach pages (one list) and the Analytics period control", () => {
     const outreach = read("OutreachPage.tsx");
     expect(outreach).toContain("useHeldView(");
     expect(outreach).toContain("<SwitchPane");
@@ -258,10 +249,7 @@ describe("where it is used", () => {
     // The tabs show the counts of the list on screen, so they do not blink to nothing while the next is read.
     expect(outreach).toMatch(/counts=\{v\.data\.phase === "ready" \? v\.data\.channels : null\}/);
     expect(outreach).toMatch(/onSummary\(v\.data\.phase === "ready" \? v\.data\.channels : null\)/);
-    const analytics = read("AnalyticsPages.tsx");
-    expect(analytics).toContain("<SwitchPane k={channel}>");
-    expect(analytics).toContain("periodSlide");
-    expect(read("analyticsKit.tsx")).toContain("useSlide<HTMLDivElement>");
+    // (The Analytics filter bar moved to src/analytics/ with the section's pages, 14 Dec 2026: its period is a plain menu now.)
   });
 
   it("gives each control the look of its mark through custom properties, not a second fill", () => {

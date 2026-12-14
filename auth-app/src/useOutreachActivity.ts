@@ -23,7 +23,17 @@ export type GroupRows = {
   /** Where in the list these rows start: the page they answer. */
   offset: number;
   phase: "loading" | "ready" | "failed";
+  /** More of the same list is being read (the list grows as it is scrolled); the rows on screen stay. */
+  growing?: boolean;
 };
+
+/**
+ * A campaign's lines are read as the list is scrolled: the first few, then more each time its end comes into view,
+ * up to the most one read may hold (the server's own limit). No pages to step through.
+ */
+export const FIRST_ROWS = 30;
+export const MORE_ROWS = 50;
+export const MAX_ROWS = 1000;
 
 export type ActivityData = {
   phase: "loading" | "ready" | "failed";
@@ -93,13 +103,23 @@ export function useOutreachActivity(options: {
   const filterKey = activityKey(filters, campaignId);
 
   // A new set of filters is a new list: what was on screen is not an answer to it any more.
+  /* How many lines each campaign has asked for so far: another filter starts every campaign at the first few again. */
+  const [limits, setLimits] = useState<Readonly<Record<string, number>>>({});
   const lastFilter = useRef(filterKey);
   useEffect(() => {
     if (lastFilter.current === filterKey) return;
     lastFilter.current = filterKey;
+    setLimits({});
     setData((d) => ({ ...d, phase: "loading", rows: {} }));
     setView((v) => v + 1);
   }, [filterKey]);
+  /** The next lines of a campaign, when the end of what it shows comes into view. */
+  const more = useCallback((key: string) => {
+    setLimits((l) => {
+      const now = l[key] ?? FIRST_ROWS;
+      return now >= MAX_ROWS ? l : { ...l, [key]: Math.min(MAX_ROWS, now + MORE_ROWS) };
+    });
+  }, []);
 
   const refresh = useCallback(() => setView((v) => v + 1), []);
 
@@ -166,13 +186,18 @@ export function useOutreachActivity(options: {
   }, [campaignId, data.groups, open]);
   useEffect(() => {
     for (const key of keys) {
-      const stamp = `${view}|${offset}|${pageSize}`;
+      const limit = limits[key] ?? FIRST_ROWS;
+      const stamp = `${view}|${offset}|${limit}`;
       if (loadedFor.current[key] === stamp) continue;
       loadedFor.current[key] = stamp;
       const mine = view;
       const ticket = (asked.current[key] = ++tickets.current);
-      setData((d) => (d.rows[key] ? d : { ...d, rows: { ...d.rows, [key]: { items: [], total: null, offset, phase: "loading" } } }));
-      readRows({ ...filters, campaignId: key }, { limit: campaignId ? pageSize : GROUP_ROWS, offset }).then(
+      setData((d) => {
+        const had = d.rows[key];
+        if (!had) return { ...d, rows: { ...d.rows, [key]: { items: [], total: null, offset, phase: "loading" } } };
+        return had.items.length > 0 && limit > had.items.length ? { ...d, rows: { ...d.rows, [key]: { ...had, growing: true } } } : d;
+      });
+      readRows({ ...filters, campaignId: key }, { limit, offset }).then(
         (page) => {
           if (mine !== viewNow.current || ticket !== asked.current[key]) return;
           setData((d) => ({ ...d, rows: { ...d.rows, [key]: { items: page.rows, total: page.total, offset, phase: "ready" } } }));
@@ -181,13 +206,13 @@ export function useOutreachActivity(options: {
           if (mine !== viewNow.current || ticket !== asked.current[key]) return;
           setData((d) => {
             const kept = d.rows[key];
-            return { ...d, rows: { ...d.rows, [key]: kept && kept.items.length ? kept : { items: [], total: null, offset, phase: "failed" } } };
+            return { ...d, rows: { ...d.rows, [key]: kept && kept.items.length ? { ...kept, growing: false } : { items: [], total: null, offset, phase: "failed" } } };
           });
         },
       );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keys, view, offset, pageSize]);
+  }, [keys, view, offset, limits]);
 
   /**
    * A call just logged by hand, on the list at once (see `withCall`); the next read replaces it with what the server
@@ -200,7 +225,7 @@ export function useOutreachActivity(options: {
   );
   const dropRow = useCallback((id: string) => setData((d) => withoutCall(d, id)), []);
 
-  return { ...data, refresh, addRow, dropRow };
+  return { ...data, refresh, addRow, dropRow, more };
 }
 
 /**

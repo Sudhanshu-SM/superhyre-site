@@ -6,7 +6,7 @@ import { sectionScope } from "./sectionState";
  * chosen before. Pure, so the rules (one clamp, one default, a recruiter can never ask for someone else) are
  * tested and every page uses the same ones.
  *
- * The filters live in the hash query ("#/analytics/pipeline?days=90&campaignId=...") so a link carries them.
+ * The filters live in the hash query ("#/analytics?days=90&campaignId=...") so a link carries them.
  * The names are the API's own; `campaign=` is not used because that parameter already means "open this campaign".
  */
 
@@ -91,6 +91,44 @@ export function shortDay(ymdString: string): string {
 /** "30 days", or "3 Oct to 12 Oct" for a custom range. */
 export function periodLabel(p: Period): string {
   return p.kind === "days" ? `${p.days} days` : `${shortDay(p.from)} to ${shortDay(p.to)}`;
+}
+
+/* ── named ranges (Salesforce, Stripe and Mixpanel all offer these beside the rolling ones) ── */
+
+export type RangePreset = { id: string; label: string; of: (today: Date) => Period };
+
+const at = (d: Date, days: number): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, 12);
+const range = (a: Date, b: Date): Period => ({ kind: "custom", from: ymd(a), to: ymd(b) });
+/** Monday of the week `d` is in. */
+const mondayOf = (d: Date): Date => at(d, -((d.getDay() + 6) % 7));
+
+/** The period menu, in the order it is shown: the rolling ones first, then the calendar ones. */
+export const RANGE_PRESETS: readonly RangePreset[] = [
+  { id: "today", label: "Today", of: (t) => range(t, t) },
+  { id: "yesterday", label: "Yesterday", of: (t) => range(at(t, -1), at(t, -1)) },
+  { id: "7", label: "Last 7 days", of: () => ({ kind: "days", days: 7 }) },
+  { id: "30", label: "Last 30 days", of: () => ({ kind: "days", days: 30 }) },
+  { id: "90", label: "Last 90 days", of: () => ({ kind: "days", days: 90 }) },
+  { id: "this-week", label: "This week", of: (t) => range(mondayOf(t), t) },
+  { id: "last-week", label: "Last week", of: (t) => range(at(mondayOf(t), -7), at(mondayOf(t), -1)) },
+  { id: "this-month", label: "This month", of: (t) => range(new Date(t.getFullYear(), t.getMonth(), 1, 12), t) },
+  { id: "last-month", label: "Last month", of: (t) => range(new Date(t.getFullYear(), t.getMonth() - 1, 1, 12), new Date(t.getFullYear(), t.getMonth(), 0, 12)) },
+  { id: "this-quarter", label: "This quarter", of: (t) => range(new Date(t.getFullYear(), Math.floor(t.getMonth() / 3) * 3, 1, 12), t) },
+];
+
+/** The preset a period is, today; null for a hand-picked range. */
+export function presetOf(p: Period, today: Date = new Date()): RangePreset | null {
+  for (const r of RANGE_PRESETS) {
+    const q = r.of(today);
+    if (q.kind === "days" && p.kind === "days" && q.days === p.days) return r;
+    if (q.kind === "custom" && p.kind === "custom" && q.from === p.from && q.to === p.to) return r;
+  }
+  return null;
+}
+
+/** "Last 30 days", "This month", or "3 Oct to 12 Oct". */
+export function periodName(p: Period, today: Date = new Date()): string {
+  return presetOf(p, today)?.label ?? `${shortDay(p.kind === "custom" ? p.from : "")} to ${shortDay(p.kind === "custom" ? p.to : "")}`;
 }
 
 /** "the 30 days before" or "the period before". */
@@ -192,13 +230,13 @@ function safeStore(): Storage | null {
   }
 }
 
-/** The query part of a hash, "#/analytics/pipeline?days=7" to "days=7"; empty when there is none. */
+/** The query part of a hash, "#/analytics?days=7" to "days=7"; empty when there is none. */
 export function queryOfHash(hash: string): string {
   const i = hash.indexOf("?");
   return i < 0 ? "" : hash.slice(i + 1);
 }
 
-/** The path part of a hash without its `#` and query: "#/analytics/pipeline?days=7" to "/analytics/pipeline". */
+/** The path part of a hash without its `#` and query: "#/analytics?days=7" to "/analytics". */
 export function pathOfHash(hash: string): string {
   const raw = hash.replace(/^#/, "");
   const i = raw.indexOf("?");

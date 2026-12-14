@@ -55,13 +55,15 @@ describe("the line under the title", () => {
     expect(countWord(3, "call")).toBe("3 calls");
   });
 
-  it("is the page's title and one muted line, with a calm sentence until there are figures", () => {
-    const empty = renderToStaticMarkup(<OutreachHead />);
-    expect(empty).toContain(">Outreach</h1>");
-    expect(empty).toContain("Emails, WhatsApp chats and calls, by campaign.");
-    const full = renderToStaticMarkup(<OutreachHead counts={c({ email: 4, call: 2, callsConnected: 1 })} />);
-    expect(full).toContain("4 emails, 2 calls, 50% of calls answered");
-    expect((full.match(/<p /g) ?? []).length).toBe(1);
+  it("is the page's title alone: the figures are the channel tiles under it", () => {
+    const head = renderToStaticMarkup(<OutreachHead />);
+    expect(head).toContain(">Outreach</h1>");
+    expect(head).not.toContain("<p ");
+    const tiles = renderToStaticMarkup(
+      <ChannelSwitch value="call" onChange={() => undefined} counts={c({ all: 6, email: 4, call: 2, callsConnected: 1 })} campaigns={3} />,
+    );
+    expect(tiles).toContain("in 3 campaigns");
+    expect(tiles).toContain("1 answered, 50%");
   });
 });
 
@@ -424,12 +426,14 @@ describe("where it lives", () => {
     expect(hashForStanding("#/outreach", "owner", "k9")).toBeNull();
   });
 
-  it("does not collide with the Analytics page of the same name", () => {
-    const analytics = NAV[0]?.items.find((i) => i.kind === "group");
-    expect(analytics?.kind === "group" && analytics.children.map((c) => c.label)).toContain("Outreach results");
+  it("is the only Outreach in the sidebar: the Analytics page of that name was taken out and its link opens Analytics", () => {
+    expect(NAV[0]?.items.some((i) => i.kind === "group")).toBe(false);
     const labels = buildEntries("Data Analyst", "owner").filter((e) => e.label === "Outreach").map((e) => e.id);
     expect(labels).toEqual(["calls", "campaign-calls"]);
-    expect(ROUTES["analytics-outreach"].path).toBe("/analytics/outreach");
+    expect(buildEntries("Data Analyst", "owner").some((e) => e.label === "Outreach results")).toBe(false);
+    // Outreach analytics came back as a page of the Analytics section (14 Dec 2026), reached from the hub, not the sidebar.
+    expect(redirectedHash("#/analytics/outreach")).toBeNull();
+    expect(NAV.flatMap((s) => s.items).some((i) => i.id === "analytics-outreach")).toBe(false);
   });
 
   it("reads again when an email or a call changes, and lists WhatsApp (via Magnifi) as coming soon, greyed out", () => {

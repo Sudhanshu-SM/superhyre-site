@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SourcingStatus } from "../../api/agent";
-import { agentApi } from "../../api/agent";
+import { agentApi, specApi } from "../../api/agent";
+import { pressId } from "../../agentCards/specActions";
+import { reloadSpec } from "../../specDraft";
 import { LIVE } from "../../api/client";
 import { getSet, putSet } from "../../liveCandidates";
 import { useToast } from "../../toast";
@@ -33,10 +35,12 @@ const GRACE_MS = 20_000;
  * are read again every few seconds, so people appear in the feed as they are found rather than all at the end.
  * `watchToo`: something else is known to be searching (automated search says so), so the list is followed as well.
  */
-export function useSearchRun({ campaignId, onPeopleChanged, watchToo }: {
+export function useSearchRun({ campaignId, onPeopleChanged, watchToo, autoScore = false }: {
   campaignId: string;
   onPeopleChanged: () => void;
   watchToo: boolean;
+  /** Scores anyone found but not read yet, without being asked, whenever nothing else runs (a person who may change the campaign). */
+  autoScore?: boolean;
 }): SearchRun {
   const toast = useToast();
   const [status, setStatus] = useState<SourcingStatus | null>(null);
@@ -81,6 +85,20 @@ export function useSearchRun({ campaignId, onPeopleChanged, watchToo }: {
     toast(words, status.lastRun.status === "failed" ? "error" : "done");
   }, [startedEnded, status, toast]);
 
+  /* Everyone found is scored (no "Score them" button, owner 14 Dec 2026): when a search has ended and some are still unread,
+     the rest are read at once. Asked once per state of the list, so a refusal or a person the model cannot read is not
+     asked about again and again. */
+  const autoAsked = useRef<string | null>(null);
+  useEffect(() => {
+    if (!LIVE || !autoScore || !status || status.running || !status.approvedSpec) return;
+    const left = status.unscored ?? 0;
+    if (left === 0) return;
+    const key = `${status.shown}:${left}`;
+    if (autoAsked.current === key) return;
+    autoAsked.current = key;
+    void agentApi.score(campaignId).then(() => readStatus(), () => undefined);
+  }, [autoScore, campaignId, readStatus, status]);
+
   const following = starting || (justStarted && !startedEnded) || !!running || watchToo;
 
   useEffect(() => {
@@ -113,6 +131,7 @@ export function useSearchRun({ campaignId, onPeopleChanged, watchToo }: {
       }
       try {
         shownBefore.current = status?.shown ?? null;
+        await approveDraftToSearch(campaignId);
         const started = await agentApi.findMore(campaignId, undefined, undefined, want);
         setStatus((was) => (was ? { ...was, running: { runId: started.runId, kind: "search" } } : was));
         setStartedRun(started.runId);
@@ -148,4 +167,16 @@ export function useSearchRun({ campaignId, onPeopleChanged, watchToo }: {
     searchNow,
     scoreRest,
   };
+}
+
+/**
+ * Pressing Search is the go-ahead for the requirements, as asking the agent to search is (server: ready-to-search.ts): a new
+ * campaign whose drafted requirements nobody approved yet would otherwise only be told to approve them first. The latest draft
+ * is approved without a search of its own (this press starts the search), and every screen showing the spec reads it again.
+ */
+export async function approveDraftToSearch(campaignId: string): Promise<void> {
+  const specs = await specApi.get(campaignId).catch(() => null);
+  if (!specs || specs.approved || !specs.latest) return;
+  await specApi.approve(campaignId, specs.latest.id, { match: false, actionId: pressId() });
+  void reloadSpec(campaignId).catch(() => undefined);
 }

@@ -33,7 +33,7 @@
 }
 /* At rest the box keeps a hairline lift of its own and the focus ring; the long shadow is the tray's. */
 .orc.is-agent .orc-stream:not(.is-live) .orc-composer .orc-composer-field { box-shadow: 0 1px 2px rgba(26, 22, 20, 0.05); }
-.orc.is-agent .orc-stream:not(.is-live) .orc-composer .orc-composer-field:focus-within { box-shadow: 0 0 0 4px rgba(234, 90, 30, 0.06), 0 1px 2px rgba(26, 22, 20, 0.05); }
+.orc.is-agent .orc-stream:not(.is-live) .orc-composer .orc-composer-field:focus-within { box-shadow: 0 0 0 4px rgba(217, 80, 26, 0.06), 0 1px 2px rgba(26, 22, 20, 0.05); }
 
 /* The box's own row is only Send now (and the length, near the limit), at its right end. */
 .orc.is-agent .orc-composer .orc-composer-row { justify-content: flex-end; }

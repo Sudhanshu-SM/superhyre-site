@@ -83,7 +83,7 @@ export function hoursWords(s: Pick<AutoSearchSettings, "days" | "from" | "to">):
 /** Where a person on the Sourced page came from, for the card's caption: "Found on its own · DB-1". Null for a search a person ran. */
 export function foundWords(row: { foundOnOwn?: boolean; source?: string }): string | null {
   if (!row.foundOnOwn) return null;
-  const where = row.source === "apollo" ? "DB-2" : row.source === "ours" ? "our pool" : row.source === "crustdata" ? "DB-1" : null;
+  const where = row.source === "apollo" ? "DB-2" : row.source === "apify" ? "DB-3" : row.source === "ours" ? "our pool" : row.source === "crustdata" ? "DB-1" : null;
   return where ? `Found on its own · ${where}` : "Found on its own";
 }
 
@@ -128,7 +128,7 @@ export function markLooked(userId: string, campaignId: string, at = Date.now()):
   }
 }
 
-const placeOf = (source: string) => (source === "apollo" ? "DB-2" : source === "ours" ? "our pool" : source === "crustdata" ? "DB-1" : "elsewhere");
+const placeOf = (source: string) => (source === "apollo" ? "DB-2" : source === "apify" ? "DB-3" : source === "ours" ? "our pool" : source === "crustdata" ? "DB-1" : "elsewhere");
 
 /** The Overview's "Found on its own this week" lines, one per place it looked, biggest first; empty when it found nobody. */
 export function foundOnOwnLines(rows: readonly { source: string; found: number; strong: number }[] | undefined): string[] {

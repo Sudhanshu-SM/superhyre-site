@@ -39,13 +39,14 @@ export function SourcePicker({ mode, disabled, onChange }: { mode: SourceMode; d
         title={SOURCES[mode].hint}
         onClick={() => setOpen((o) => !o)}
       >
-        <Database size={15} aria-hidden="true" />
-        {SOURCES[mode].label}
-        <CaretDown size={12} weight="bold" aria-hidden="true" />
+        <Database size={16} aria-hidden="true" />
+        <span className="snc-pick-l">{SOURCES[mode].label}</span>
+        <CaretDown size={12} weight="bold" aria-hidden="true" className={open ? "is-open" : undefined} />
       </button>
       {open && (
         <div className="snc-pop">
           <SourcesList
+            detailed
             value={mode}
             onPick={(next) => {
               setOpen(false);

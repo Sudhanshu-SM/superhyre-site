@@ -89,7 +89,8 @@ describe("the loader for a whole page", () => {
     const sourcing = src("sourcingSection/SourcingPage.tsx");
     expect(sourcing).toContain('const firstRead = found.state === "loading" && !found.set;');
     expect(sourcing).toMatch(/firstRead \? \(\s*<SkeletonList count=\{5\} label="Reading the people found" \/>/);
-    expect(sourcing).toContain('aria-label="Reading the people found"');
+    // The header's total shimmers while it is read (the people-found control, 13 Dec 2026).
+    expect(src("sourcingSection/components/controls/FoundControl.tsx")).toContain('aria-label="Reading the people found"');
     // The page and its bar stay while the people are read: no early return between hooks.
     expect(sourcing).not.toMatch(/if \([^)]*\) return </);
   });

@@ -1,6 +1,5 @@
 import { ArrowRight, Check, FolderSimplePlus } from "@phosphor-icons/react";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { specApi } from "../api/agent";
 import { LIVE, messageOf } from "../api/client";
 import { TurnContext, saveMade, savedMade } from "../agentThread";
 import { Clarified } from "../Clarify";
@@ -10,7 +9,7 @@ import {
 } from "../campaignStore";
 import { companyIn } from "../campaignAsk";
 import { mayAddClient, newClientOf } from "../clarify";
-import { reloadSpec, useCampaignSpec } from "../specDraft";
+import { draftSpec, useCampaignSpec } from "../specDraft";
 import { EMPTY_DRAFT, clientFromDraft } from "../clients";
 import { ClientLogo } from "../ClientLogo";
 import { FactCard } from "../ClientMoments";
@@ -130,9 +129,9 @@ function CampaignCard({ ctx, onRestart }: { ctx: MomentCtx; onRestart: () => voi
         /* The job description went with the campaign (its `setup.jd`): the draft reads it from there. */
         if (LIVE && row.setup?.jd) {
           setKick("going");
-          specApi.draft(made).then(
-            () => { setKick("done"); void reloadSpec(made); },
-            (err: unknown) => { setKickWhy(messageOf(err)); setKick("failed"); void reloadSpec(made); },
+          draftSpec(made).then(
+            () => setKick("done"),
+            (err: unknown) => { setKickWhy(messageOf(err)); setKick("failed"); },
           );
         }
       } else {

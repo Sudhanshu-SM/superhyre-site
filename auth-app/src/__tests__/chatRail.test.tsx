@@ -315,7 +315,8 @@ describe("controls that are shown work", () => {
     expect(run).toContain('scoring: running?.kind === "rescore"');
     expect(run).toMatch(/window\.setInterval\(\(\) => \{\s*changed\.current\(\);/);
     expect(run).toContain('toast("Couldn\'t start reading them. Try again.", "error")');
-    expect(read("sourcingSection/SourcingPage.tsx")).toContain('{search.scoring ? "Scoring…"');
+    // (The Sourcing page scores the rest on its own now, `autoScore`: no "Scoring…" button to show.)
+    expect(read("sourcingSection/SourcingPage.tsx")).toContain("autoScore: may");
   });
 });
 

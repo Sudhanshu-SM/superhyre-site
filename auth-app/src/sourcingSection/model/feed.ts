@@ -12,8 +12,11 @@ import type { Candidate, Verdict } from "../../sourcing";
 export type FitTone = MatchDisplay["tone"];
 export type FitShown = "all" | "strong" | "good" | "partial";
 export type SortBy = "newest" | "fit" | "years";
+/** Which people the feed lists: those still waiting for a decision, or the ones shortlisted (owner, 14 Dec 2026). */
+export type FeedList = "waiting" | "shortlisted";
 
 export type ShowState = {
+  list: FeedList;
   fit: FitShown;
   newOnly: boolean;
   /** Typed into the name or company box. */
@@ -21,7 +24,7 @@ export type ShowState = {
   sort: SortBy;
 };
 
-export const DEFAULT_SHOW: ShowState = { fit: "all", newOnly: false, query: "", sort: "fit" };
+export const DEFAULT_SHOW: ShowState = { list: "waiting", fit: "all", newOnly: false, query: "", sort: "fit" };
 
 /** Best first: the order fit levels are listed and sorted in. */
 const FIT_RANK: Record<FitTone, number> = { strong: 0, good: 1, partial: 2, needs_evidence: 3, not_scored: 4, ruled_out: 5 };
@@ -56,9 +59,14 @@ function matchesQuery(c: Candidate, query: string): boolean {
   return [c.name, c.headline, c.current?.name, c.location].some((text) => text?.toLowerCase().includes(q));
 }
 
+/** Everyone shortlisted, by the server or on this visit. */
+export const shortlistedOf = (people: readonly Candidate[], decisions: Readonly<Record<string, Verdict>>): Candidate[] =>
+  people.filter((c) => decisions[c.id] === "shortlisted");
+
 /**
  * The people still waiting for a decision, narrowed by Show. People decided on this visit stay out (their card leaves
- * the list with a short animation; the toast offers Undo).
+ * the list with a short animation; the toast offers Undo). On the Shortlisted list: the people shortlisted, narrowed
+ * only by the name box (fit and New are about deciding, which is done).
  */
 export function narrowPeople(
   people: readonly Candidate[],
@@ -66,6 +74,7 @@ export function narrowPeople(
   seen: ReadonlySet<string>,
   show: ShowState,
 ): Candidate[] {
+  if (show.list === "shortlisted") return people.filter((c) => decisions[c.id] === "shortlisted" && matchesQuery(c, show.query));
   return people.filter(
     (c) =>
       !decisions[c.id] &&

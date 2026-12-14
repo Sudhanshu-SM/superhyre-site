@@ -27,11 +27,14 @@ const PAGES: Readonly<Record<RouteId, string>> = {
   contacts: "Candidates",
   calls: OUTREACH_LABEL,
   clients: "Clients",
-  "analytics-overview": "Overview",
+  /* Analytics' hub is "Analytics"; its detail pages say which. */
+  "analytics-overview": "Analytics",
+  "analytics-campaigns": "Campaigns analytics",
+  "analytics-sourcing": "Sourcing analytics",
+  "analytics-outreach": "Outreach analytics",
   "analytics-recruiters": "Recruiters",
-  "analytics-outreach": "Outreach",
-  "analytics-pipeline": "Pipeline",
-  "analytics-campaigns": "Campaigns",
+  "analytics-person": "A recruiter",
+  "analytics-campaign": "A campaign",
   "campaign-overview": "Overview",
   "campaign-candidates": "Pipeline",
   "campaign-forms": "Forms & responses",
@@ -53,20 +56,22 @@ export type TitleInput = {
   unknown?: boolean | undefined;
   /** What a Clients or Forms page is about once it is open on one: the client's name, the form's name. */
   detail?: string | null | undefined;
-  /** For the person who is on their own (a recruiter, a personal workspace), the people page is "My work". */
+  /** A person's own page in Analytics (#/analytics/me): "My work". */
   mine?: boolean | undefined;
 };
 
 export function pageTitle(t: TitleInput): string {
   if (t.unknown) return join("Page not found");
   if (t.route === "settings") return join(SETTINGS[t.section ?? "profile"], "Settings");
-  if (t.route.startsWith("analytics-")) return join(t.route === "analytics-recruiters" && t.mine ? "My work" : PAGES[t.route], "Analytics");
   if (t.route.startsWith("campaign-")) {
     // The overview is the campaign itself: its name leads. The working pages say which page, then whose.
     if (t.route === "campaign-overview") return join(t.campaign || "Campaign");
     // A form that is open leads with its own name, then where it lives.
     return t.route === "campaign-forms" ? join(t.detail, PAGES[t.route], t.campaign) : join(PAGES[t.route], t.campaign);
   }
+  // A person's page in Analytics: their name once it is known (the page says it), else My work or the page's name.
+  if (t.route === "analytics-person") return t.mine ? join("My work", "Analytics") : join(t.detail, t.detail ? "Recruiters" : PAGES[t.route], "Analytics");
+  if (t.route === "analytics-recruiters") return join(PAGES[t.route], "Analytics");
   // A client that is open leads with its own name.
   if (t.route === "clients") return join(t.detail, PAGES[t.route]);
   return join(PAGES[t.route]);

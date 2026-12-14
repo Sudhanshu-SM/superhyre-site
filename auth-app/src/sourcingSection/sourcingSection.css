@@ -18,6 +18,14 @@
   --snc-sand-2: color-mix(in srgb, var(--accent) 15%, var(--snc-card));
   --snc-ink-line: color-mix(in srgb, var(--ink) 55%, transparent);
   --snc-edge: color-mix(in srgb, var(--ink) 16%, var(--hairline));
+  /* New's deep green, in oklch so the generated dark theme (src/theme/postcssDark.ts) leaves it as it is. */
+  --snc-new: oklch(0.45 0.11 151);
+  --snc-new-hi: oklch(0.56 0.13 151);
+  --snc-new-deep: oklch(0.31 0.08 151);
+  --snc-new-line: oklch(0.40 0.10 151);
+  /* A soft top light on raised things (buttons, avatars, chips): oklch for the same reason. */
+  --snc-sheen: none; /* matte (13 Dec 2026): no light along top edges */
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility;
   flex: 1 1 auto;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -73,8 +81,8 @@
   grid-template-columns: minmax(220px, auto) minmax(0, 1fr) auto;
   grid-template-areas: "id ctls end";
   align-items: center;
-  column-gap: 32px;
-  padding: 8px 24px;
+  column-gap: 36px;
+  padding: 12px 28px;
   box-sizing: border-box;
   border: 1px solid var(--hairline); border-radius: var(--snc-radius);
   background: var(--snc-card);
@@ -91,8 +99,13 @@
   padding-left: 8px;
   border-left: 1px solid var(--hairline);
 }
-.snc-ctl { position: relative; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 20px; }
+.snc-ctl { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 24px; }
 .snc-ctl-k { display: block; font: 500 12.5px/16px var(--ui); color: var(--ink-2); white-space: nowrap; }
+/* A control's value (13 Dec 2026): the title's face, Space Grotesk, a size up from the label, so label and value read as
+   two voices rather than two weights of one. */
+.snc-val, .snc-jd-line, .snc-auto-state, .snc-pick-l { font: 500 15px/20px var(--word); letter-spacing: -0.01em; }
+.snc-val { color: var(--ink); white-space: nowrap; }
+.snc-val.is-problem { color: var(--accent-text, var(--accent)); }
 
 .snc { container: snc-page / inline-size; }
 /* A narrow window: the controls go under the campaign. */
@@ -131,41 +144,72 @@
 .snc-camp-row.is-current .snc-camp-row-name { font-weight: 600; }
 .snc-camp-row-by { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12px/16px var(--ui); color: var(--ink-2); }
 .snc-camp-none { padding: 14px 10px; font: 400 13.5px/1.4 var(--ui); color: var(--ink-2); }
+/* The way to a new campaign, under the list: a real button, so it is not read as one more campaign. */
+.snc-camp-foot { padding: 8px; border-top: 1px solid var(--hairline); }
+.snc-camp-new { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 36px; padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); border-radius: 8px; background: none; cursor: pointer;
+  font: 500 13.5px/1 var(--ui); color: var(--ink); transition: background-color 140ms ease, border-color 140ms ease; }
+.snc-camp-new:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); border-color: color-mix(in srgb, var(--ink) 22%, transparent); }
+.snc-camp-new:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.snc-camp-new svg { color: var(--accent-text, var(--accent)); }
 
 /* Job description */
 /* A button that reads as a control: it is always the first control, so it has no divider of its own. */
 .snc-jd { padding: 0; border: 0; border-radius: 10px; background: none; text-align: left; cursor: pointer; font: inherit; color: inherit; }
-.snc-jd-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--snc-sand); color: var(--accent-text, var(--accent)); transition: background-color 150ms var(--ease-out); }
-.snc-jd:hover .snc-jd-icon { background: var(--snc-sand-2); }
-.snc-jd-words { display: grid; gap: 2px; }
-.snc-jd-line { font: 500 13.5px/18px var(--ui); color: var(--ink); white-space: nowrap; max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
+/* The mark: the document itself, drawn small. A page lifts and tips a little under the pointer. */
+.snc-jd-sheet { flex: none; overflow: visible; transform-origin: 50% 90%; transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1); }
+.snc-jd-sheet .sheet { fill: color-mix(in srgb, var(--ink) 5%, var(--snc-card)); stroke: color-mix(in srgb, var(--ink) 26%, transparent); stroke-width: 1.2; }
+.snc-jd-sheet .fold { fill: color-mix(in srgb, var(--ink) 10%, var(--snc-card)); stroke: color-mix(in srgb, var(--ink) 26%, transparent); stroke-width: 1.2; stroke-linejoin: round; }
+.snc-jd-sheet .title { fill: var(--accent); }
+.snc-jd-sheet .text { fill: color-mix(in srgb, var(--ink) 24%, transparent); }
+.snc-jd-sheet .plus { stroke: var(--accent-text, var(--accent)); stroke-width: 1.8; stroke-linecap: round; fill: none; }
+.snc-jd.is-missing .snc-jd-sheet .sheet { fill: none; stroke-dasharray: 3 2.4; }
+@media (hover: hover) and (pointer: fine) {
+  .snc-jd:hover .snc-jd-sheet { transform: translateY(-2px) rotate(-5deg); }
+}
+.snc-jd:active .snc-jd-sheet { transform: scale(0.96); transition-duration: 120ms; }
+.snc-jd-words { display: grid; gap: 3px; }
+.snc-jd-line { color: var(--ink); white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.snc-jd-by { color: var(--ink-2); font-weight: 400; }
 .snc-jd.is-missing .snc-jd-line { color: var(--accent-text, var(--accent)); }
 
 /* Where to search */
-.snc-source { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; }
+.snc-source { flex-direction: column; align-items: flex-start; justify-content: center; gap: 5px; }
 .snc-pick {
-  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px;
-  border: 1px solid var(--snc-edge); border-radius: 8px; background: var(--snc-card);
-  font: 500 13.5px/1 var(--ui); color: var(--ink); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 10px;
+  border: 1px solid var(--snc-edge); border-radius: 10px; background: var(--snc-card);
+  color: var(--ink); cursor: pointer;
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
+.snc-pick:active:not(:disabled) { transform: scale(0.97); }
+.snc-pick[aria-expanded="true"] { border-color: var(--accent-line); }
 .snc-pick svg:first-child { color: var(--accent-text, var(--accent)); }
-.snc-pick svg:last-child { color: var(--ink-2); }
+.snc-pick svg:last-child { margin-left: 2px; color: var(--ink-2); transition: transform 200ms var(--ease-out); }
+.snc-pick svg.is-open { transform: rotate(180deg); }
 .snc-pick:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 4%, var(--snc-card)); }
 .snc-pick:disabled { cursor: default; opacity: 0.7; }
 .snc-pop {
-  position: absolute; top: calc(100% + 6px); left: 20px; z-index: 40; min-width: 240px; padding: 6px;
-  border: 1px solid var(--hairline); border-radius: 12px; background: var(--snc-card);
+  position: absolute; top: calc(100% + 8px); left: 16px; z-index: 40; width: 320px; padding: 6px;
+  border: 1px solid var(--hairline); border-radius: 14px; background: var(--snc-card);
+  transform-origin: top left;
   box-shadow: 0 8px 24px rgba(26, 22, 20, 0.12);
   animation: snc-pop-in 160ms var(--ease-out) both;
 }
-@keyframes snc-pop-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes snc-pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+/* The choices with room to breathe: the name in the title's face, what it means under it. */
+.snc-pop .src-list.is-detailed { gap: 2px; }
+.snc-pop .src-list.is-detailed .src-opt { align-items: center; gap: 14px; min-height: 52px; padding: 9px 12px; border-radius: 10px; }
+.snc-pop .src-words { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.snc-pop .src-list.is-detailed .src-l { font: 500 15px/20px var(--word); letter-spacing: -0.01em; color: var(--ink); }
+.snc-pop .src-hint { font: 400 12.5px/17px var(--ui); color: var(--ink-2); }
+.snc-pop .src-list.is-detailed .src-opt.is-on .src-l { font-weight: 600; }
 
 /* Automated search */
 .snc-auto { gap: 12px; }
 /* The scene's svg shares its class with the sidebar's switch row: only its size applies here. */
 .snc-auto svg.ass { width: 50px; height: 31px; margin: 0; padding: 0; border: 0; }
 .snc-auto-words { display: grid; gap: 2px; min-width: 0; }
-.snc-auto-state { font: 500 13.5px/18px var(--ui); color: var(--ink); white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.snc-auto-state { color: var(--ink); white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
 .snc-auto-state.is-problem { color: var(--accent-text, var(--accent)); white-space: normal; }
 
 /* The search row, above the people found: describe who, how many, Search. */
@@ -205,14 +249,22 @@
 .snc-body {
   --snc-filters: clamp(264px, 17vw, 300px);
   --snc-profile: clamp(340px, 27vw, 430px);
+  /* The profile's column is always there, 0 wide when closed, so opening and closing is one width easing between two
+     values (a grid can only ease between lists with the same number of columns: going from two to three snapped). The
+     gaps travel with the columns, as each column's own margin, so a closed column leaves no gap behind. */
+  --snc-profile-w: 0px;
   display: grid;
-  grid-template-columns: var(--snc-filters) minmax(0, 1fr);
-  gap: var(--snc-gap);
+  grid-template-columns: calc(var(--snc-filters) + var(--snc-gap)) minmax(0, 1fr) var(--snc-profile-w);
+  column-gap: 0;
+  row-gap: var(--snc-gap);
   min-height: 0;
   padding-bottom: 16px;
-  transition: grid-template-columns 320ms var(--ease-out);
+  transition: grid-template-columns 380ms cubic-bezier(0.32, 0.72, 0, 1);
 }
-.snc-body.has-profile { grid-template-columns: var(--snc-filters) minmax(0, 1fr) var(--snc-profile); }
+.snc-body.has-profile { --snc-profile-w: calc(var(--snc-profile) + var(--snc-gap)); }
+/* The page arriving with its first profile already open: the column is just there (see SourcingPage). */
+.snc-body.is-settling { transition: none; }
+.snc-body > .fp { margin-right: var(--snc-gap); }
 .snc-body:has(> .fp.is-folded) { --snc-filters: 56px; }
 .snc-body > * { min-height: 0; min-width: 0; }
 
@@ -230,23 +282,29 @@
 /* The open profile: the same profile as everywhere, standing in this column instead of floating. */
 /* Docked beside the list it reads at a smaller size than the floating sheet: everything inside scales down together. */
 .ps.is-docked .ps-bar, .ps.is-docked .ps-body { zoom: 0.92; }
-.snc-profile { height: 100%; }
-.snc-profile:empty { display: none; }
+/* The column is a window the profile slides through: the profile keeps its full width and rides the column's left edge,
+   so it travels in from the right as the column opens and out to the right as it folds. */
+.snc-profile { height: 100%; overflow: hidden; }
+.snc-profile > .ps.is-docked { width: var(--snc-profile); margin-left: var(--snc-gap); }
+/* Only while the column moves: rows out of view skip layout (sized as last seen). */
+.snc-item { contain-intrinsic-size: auto 150px; }
+.snc-body.is-resizing .snc-item, .snc-feed-scroll.is-moving .snc-item { content-visibility: auto; }
 .ps.is-docked { position: relative; inset: auto; z-index: auto; height: 100%; pointer-events: auto; }
 .ps.is-docked .ps-panel {
   position: relative; inset: auto; top: auto; right: auto; bottom: auto;
   width: 100%; height: 100%; box-sizing: border-box;
   border-radius: var(--snc-radius); box-shadow: none;
-  animation: snc-dock-in 320ms var(--ease-out) both;
+  animation: snc-dock-in 300ms var(--ease-out) both;
 }
-.ps.is-docked.is-leaving .ps-panel { animation: snc-dock-out 200ms var(--ease-out) both; }
-@keyframes snc-dock-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
-@keyframes snc-dock-out { from { opacity: 1; } to { opacity: 0; } }
+/* The slide does the travelling; the panel only fades a little at each end so its edge never cuts in hard. */
+.ps.is-docked.is-leaving .ps-panel { animation: snc-dock-out 380ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+@keyframes snc-dock-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes snc-dock-out { from { opacity: 1; } to { opacity: 0.2; } }
 
 /* ═══ the people found ═══ */
 .snc-feed { position: relative; display: flex; flex-direction: column; min-height: 0; }
 .snc-feed-top { flex: none; }
-.snc-feed-scroll { container: snc-feed / inline-size; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 6px 40px 0; scrollbar-gutter: stable; overscroll-behavior: contain; }
+.snc-feed-scroll { position: relative; container: snc-feed / inline-size; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 6px 40px 0; scrollbar-gutter: stable; overscroll-behavior: contain; }
 
 /* Show */
 .snc-show { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 0 6px 14px 0; }
@@ -289,14 +347,33 @@
 .snc .sp-similar .cw-btn { height: 32px; border-radius: 8px; }
 
 /* Batches */
-.snc-group + .snc-group { margin-top: 6px; }
-.snc-batch { margin: 4px 2px 6px; font: 600 13.5px/18px var(--ui); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.snc-list { margin: 0; padding: 0; list-style: none; }
-/* Each card sits in an item whose height grows from nothing when it arrives (motion), so the cards under it glide down.
-   The item's padding is the gap between cards, and leaves room for the focus ring. */
-/* Room on the right for the New band, which wraps over the card's edge. Clipped (for the height growing from nothing)
-   with a margin, so a lifted card's shadow still shows. */
-.snc-item { padding: 11px 9px 2px 3px; overflow: clip; overflow-clip-margin: 20px; }
+.snc-group + .snc-group { margin-top: 32px; }
+.snc-batch { display: flex; align-items: baseline; gap: 10px; margin: 6px 4px 12px; }
+.snc-batch-name { font: 600 17px/24px var(--word); letter-spacing: -0.015em; color: var(--ink); }
+.snc-batch-n { font: 500 14px/20px var(--ui); color: var(--ink-3, var(--ink-2)); font-variant-numeric: tabular-nums; }
+/* One list per group: a single rounded panel with the people as rows inside it, split by a faint line inset from the
+   edges (owner, 13 Dec 2026: rows in one list, not separate boxed cards). 4px inside the panel, so a row's own 12px
+   corners sit true in the panel's 16px ones; room on the right for the New band, which wraps over a row's edge. */
+.snc-list { margin: 0 9px 0 3px; padding: 4px; list-style: none; border: 1px solid var(--hairline); border-radius: 16px; background: var(--snc-card); }
+/* Each row sits in an item whose height grows from nothing when it arrives (motion), so the rows under it glide down.
+   Clipped for that, with a margin so a lifted row's shadow and the New band still show. */
+.snc-item { position: relative; padding: 2px 0; overflow: clip; overflow-clip-margin: 24px; }
+/* Every row is laid out up front (no content-visibility): measured 13 Dec, skipping rows out of view made each one cost
+   a full layout the first time it scrolled in, which is what made the first trip down the list stutter. */
+/* The marker the feed watches to know it has been scrolled down (PeopleFeed): the first 160px of the list. */
+.snc-top-mark { position: absolute; top: 0; left: 0; width: 1px; height: 160px; pointer-events: none; visibility: hidden; }
+.snc-item + .snc-item::before {
+  content: ""; position: absolute; top: 0; left: 18px; right: 18px; height: 1px; background: var(--hairline);
+  transition: opacity 200ms var(--ease-out);
+}
+/* The line goes where a row is lifted or open: that row carries its own edge. */
+.snc-item:hover::before, .snc-item:hover + .snc-item::before,
+.snc-item.is-active::before, .snc-item.is-active + .snc-item::before { opacity: 0; }
+/* A new row (owner, 13 Dec 2026): a faint green shade, no border, with the New band on its corner. The grey dividers next
+   to it step aside; two new rows in a row keep a small gap so their shades never run together. */
+.snc-item.is-unread { padding: 3px 0; }
+.snc-item.is-unread::before { opacity: 0; }
+.snc-item.is-unread + .snc-item::before { opacity: 0; }
 
 /* ── a person's card (13 Dec 2026) ────────────────────────────────────────────────────────────────────────────────
    One structure at every width: face | top line (name, New, years, place, time per job … fit, Shortlist, Reject),
@@ -307,26 +384,28 @@
      space   4 · 8 · 12 · 16 · 20      corners  card 12 · button 8 · tag 4      buttons 30 high, bordered
      colour  ink, ink-2 (labels), ink-3 (quiet), accent for the role's own words and met marks, green for New */
 .snc-card {
-  --snc-label-w: 88px;
-  display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 16px; align-items: start;
-  padding: 16px 16px 16px 18px;
-  border: 1px solid var(--hairline); border-radius: 12px;
-  background: var(--snc-card);
+  --snc-label-w: 92px;
+  display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 16px; align-items: start;
+  padding: 18px 20px 18px 18px;
+  border: 1px solid transparent; border-radius: 12px;
+  background: transparent;
   cursor: pointer; outline: none;
   transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 260ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 200ms var(--ease-out), background-color 200ms var(--ease-out);
 }
-/* Pointing at a card lifts it a little off the page: a two-pixel rise, a soft wide shadow under it and a slightly lighter
-   face, eased in and out so it feels physical rather than a jump. */
+/* Pointing at a row lifts it out of the list: a lighter face, a faint edge and a soft shadow, a pixel up, eased so it
+   feels physical rather than a jump. */
+@media (hover: hover) and (pointer: fine) {
 .snc-card:hover {
-  transform: translateY(-2px);
+  z-index: 1;
+  transform: translateY(-1px);
   border-color: var(--snc-edge);
-  background: color-mix(in srgb, var(--ink) 2.5%, var(--snc-card));
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 10px 24px -14px rgba(0, 0, 0, 0.28);
+  background: color-mix(in srgb, var(--ink) 4%, var(--snc-card));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 12px 28px -14px rgba(0, 0, 0, 0.32);
 }
-.snc-card.is-unread:hover { background: color-mix(in srgb, var(--snc-new) 9%, var(--snc-card)); }
+}
 @media (prefers-reduced-motion: reduce) { .snc-card:hover { transform: none; } }
 .snc-card:focus-visible { border-color: var(--accent-line); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
-.snc-card.is-active { border-color: var(--accent-line); background: color-mix(in srgb, var(--accent) 4%, var(--snc-card)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent); }
+.snc-card.is-active { border-color: var(--accent-line); background: color-mix(in srgb, var(--accent) 4%, var(--snc-card)); }
 /* Just found: lands in a warm wash with a soft ring, both fading back to the card's own white; "New" pops a moment later. */
 .snc-card.is-arriving { animation: snc-wash 2.4s var(--ease-out) both; }
 @keyframes snc-wash {
@@ -337,36 +416,51 @@
 .snc-card.is-arriving .snc-corner { animation: snc-new-pop 0.5s var(--ease-out) 0.35s both; }
 @keyframes snc-new-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
 
-.snc-card > :first-child { border-radius: 50%; }
-.snc-pc { display: grid; gap: 8px; min-width: 0; }
+/* The face as an app icon: a rounded square with a light from above, not a flat circle. */
+.snc-card > .cb-avatar, .snc-card > .src-face { width: 48px; height: 48px; border-radius: 14px; }
+.snc-card > .cb-avatar {
+  font-size: 16px !important; letter-spacing: -0.01em;
+}
+.snc-card > .src-face { box-shadow: 0 1px 2px oklch(0 0 0 / 0.18); }
+/* Proximity: the top line and the read are one group (who), the labelled rows another (what they have done). */
+.snc-pc { display: grid; gap: 4px; min-width: 0; }
+.snc-pc > .snc-rows { margin-top: 10px; }
 
 /* The top line: who on the left, the decision on the right, both on one baseline. */
 .snc-top { display: flex; align-items: center; gap: 4px 16px; min-width: 0; min-height: 30px; }
-.snc-head { flex: none; display: flex; align-items: center; gap: 8px; max-width: 50%; margin: 0; font: 600 15px/20px var(--ui); letter-spacing: -0.01em; color: var(--ink); }
+.snc-head { flex: none; display: flex; align-items: center; gap: 8px; max-width: 50%; margin: 0; font: 600 16px/22px var(--ui); letter-spacing: -0.011em; color: var(--ink); }
 .snc-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .snc-in { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; color: #0a66c2; }
 .snc-in:hover { background: color-mix(in srgb, #0a66c2 10%, transparent); }
-.snc-meta { flex: 1 1 auto; display: flex; align-items: center; gap: 4px 16px; min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; font: 400 13px/20px var(--ui); color: var(--ink-2); }
-.snc-meta-item { display: inline-flex; align-items: center; gap: 6px; }
-.snc-meta-item svg { flex: none; color: var(--ink-3, var(--ink-2)); }
+.snc-meta { flex: 1 1 auto; display: flex; align-items: center; gap: 4px 18px; min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; font: 400 13.5px/22px var(--ui); letter-spacing: -0.005em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.snc-meta-item { display: inline-flex; align-items: center; }
 .snc-meta-item:last-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .snc-flag { font: 500 13px/20px var(--ui); color: var(--accent-text, var(--accent)); }
 .snc-end { flex: none; display: flex; align-items: center; gap: 8px; margin-left: auto; }
 
-/* Not opened yet: the card stands up off the list. A dark green edge down the left, a breath of green, a green-tinted
-   lift, the name a weight heavier, and a dark green New band across the top-right corner, wrapping over the edge with
-   a fold behind and a glint that crosses it now and then. Pointing at one lifts it further. Opening it settles it back
-   into the list over half a second, the band shrinking away. */
-/* Written in oklch on purpose: the dark theme is generated from hex and rgb literals (src/theme/postcssDark.ts) and would
-   turn this dark green light; New is the same deep green in both themes. */
-.snc-card { position: relative; --snc-new: oklch(0.45 0.11 151); --snc-new-deep: oklch(0.31 0.08 151); }
-.snc-card.is-unread { background: color-mix(in srgb, var(--snc-new) 6%, var(--snc-card)); }
-.snc-card.is-unread .snc-name { font-weight: 700; }
-.snc-card.is-clearing { transition: background-color 500ms var(--ease-out); }
+.snc-card { position: relative; }
+/* Not opened yet: one marker, the band on the row's corner. Nothing else on the row changes: no fill, no edge, no ring,
+   no heavier name (one signal per meaning; a weight swap also shifts the line when it clears). */
+/* Not opened yet = the ink is still wet (owner, 13 Dec 2026: no box, no green on the row). Every row carries the orange
+   highlighter; on a row nobody has opened it is at full strength and the text at full ink, and once opened the ink dries:
+   the highlights fade to a faint wash and the lines step down a shade, like a page already marked up. So the new rows are
+   the bright ones in the list without any frame, and opening one visibly settles it. --snc-ink is a registered number so
+   the fade animates (a gradient alone can't). */
+@property --snc-ink { syntax: "<number>"; inherits: true; initial-value: 0.75; }
+.snc-card { --snc-ink: 0.75; transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 260ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 200ms var(--ease-out), background-color 200ms var(--ease-out), --snc-ink 700ms var(--ease-out); }
+.snc-card.is-unread { --snc-ink: 1; }
+.snc-card.is-unread { border-color: transparent; border-radius: 12px; background-color: oklch(0.45 0.11 151 / 0.07); }
+@media (hover: hover) and (pointer: fine) {
+  .snc-card.is-unread:hover { border-color: transparent; background-color: oklch(0.45 0.11 151 / 0.11); }
+}
+
+
+.snc-card:not(.is-unread) .snc-row dd { color: color-mix(in srgb, var(--ink) 80%, var(--snc-card)); transition: color 700ms var(--ease-out); }
+.snc-card:not(.is-unread) .snc-org, .snc-card:not(.is-unread) .snc-hit { color: color-mix(in srgb, var(--ink) 86%, var(--snc-card)); }
 .snc-card.is-clearing .snc-corner { animation: snc-tag-out 420ms var(--ease-out) both; }
 @keyframes snc-tag-out { to { opacity: 0; transform: translateY(-4px) scale(0.85); } }
 
-.snc-corner { position: absolute; top: -7px; right: -8px; z-index: 1; width: 62px; height: 28px; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3)); }
+.snc-corner { position: absolute; top: -7px; right: -8px; z-index: 1; width: 62px; height: 28px; pointer-events: none; }
 .snc-corner svg { position: absolute; inset: 0; display: block; }
 .snc-ribbon-band { fill: var(--snc-new); }
 .snc-ribbon-fold { fill: var(--snc-new-deep); }
@@ -374,32 +468,33 @@
 /* The glint: a soft light crossing the band every few seconds, clipped to the band's shape. */
 .snc-ribbon-shine { position: absolute; left: 0; top: 0; width: 62px; height: 22px; overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 13% 50%); }
 .snc-ribbon-shine::after {
-  content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent); transform: skewX(-20deg);
-  animation: snc-glint 3.6s ease-in-out 1s infinite;
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 30%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: translateX(-140%) skewX(-20deg); will-change: transform;
+  animation: snc-band-glint 3.6s ease-in-out 1s infinite;
 }
-@keyframes snc-glint { 0% { left: -40%; } 30%, 100% { left: 120%; } }
+/* Transform only, so the glint runs on the compositor and never asks the page for layout. */
+@keyframes snc-band-glint { 0% { transform: translateX(-140%) skewX(-20deg); } 30%, 100% { transform: translateX(400%) skewX(-20deg); } }
 
 /* The model's read: one line, cut with an ellipsis (the profile has it all). */
-.snc-read { display: flex; align-items: baseline; gap: 6px; min-width: 0; margin: 0; font: 400 13px/20px var(--ui); color: var(--ink-2); }
-.snc-read svg { flex: none; position: relative; top: 1px; color: var(--accent); }
+.snc-read { display: flex; min-width: 0; margin: 0; font: 400 14px/22px var(--ui); letter-spacing: -0.006em; color: var(--ink-2); }
 .snc-read span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Labelled rows, in two groups: career, then skills and must-haves. */
-.snc-rows { display: grid; gap: 4px; min-width: 0; }
-.snc-col { display: grid; gap: 4px; min-width: 0; margin: 0; align-content: start; }
+.snc-rows { display: grid; gap: 6px; min-width: 0; }
+.snc-col { display: grid; gap: 6px; min-width: 0; margin: 0; align-content: start; }
 .snc-row { display: grid; grid-template-columns: var(--snc-label-w) minmax(0, 1fr); gap: 12px; align-items: baseline; min-width: 0; }
-.snc-row dt { font: 400 13px/20px var(--ui); color: var(--ink-2); white-space: nowrap; }
-.snc-row dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13.5px/20px var(--ui); color: var(--ink); }
+.snc-row dt { font: 400 13px/22px var(--ui); color: var(--ink-3, var(--ink-2)); white-space: nowrap; }
+.snc-row dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 14px/22px var(--ui); letter-spacing: -0.006em; color: var(--ink); }
 .snc-row.is-now dd { font-weight: 500; }
 .snc-row.is-wrap dd { display: flex; flex-wrap: wrap; align-items: baseline; white-space: normal; }
-.snc-row.is-skills dd { max-height: 40px; color: var(--ink-2); }
+.snc-row.is-skills dd { max-height: 44px; color: var(--ink-2); }
 .snc-skill { white-space: nowrap; }
 /* The bar sits after a skill, so a wrapped line starts with a skill, never with a bar. */
-.snc-skill:not(:last-child)::after { content: "|"; margin: 0 8px; color: var(--ink-3, var(--ink-2)); opacity: 0.6; }
+.snc-skill:not(:last-child)::after { content: ","; margin-right: 6px; color: var(--ink-3, var(--ink-2)); }
 .snc-more { color: var(--ink-3, var(--ink-2)); white-space: nowrap; }
 .snc-skill + .snc-more { margin-left: 8px; }
-.snc-row.is-checks dd { gap: 0 16px; max-height: 40px; }
+.snc-row.is-checks dd { gap: 0 16px; max-height: 44px; }
 .snc-musts { flex: none; color: var(--ink-2); white-space: nowrap; }
 .snc-musts b { font-weight: 600; color: var(--ink); }
 .snc-check { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
@@ -410,16 +505,19 @@
 .snc-check.is-missing svg { color: var(--ink); }
 .snc-check.is-to-check { color: var(--ink-3, var(--ink-2)); }
 
-/* The company in a job line, as if run over with a highlighter: a warm yellow band behind the lower part of the words. */
-.snc-org {
-  padding: 0 3px; margin: 0 -1px; border-radius: 3px; color: var(--ink); font-weight: 500;
-  /* oklch so the dark theme keeps it yellow (see --snc-new above). */
-  --snc-marker: oklch(0.87 0.17 92 / 0.42);
-  background: linear-gradient(transparent 22%, var(--snc-marker) 22%, var(--snc-marker) 90%, transparent 90%);
+/* The points that matter, run over with an orange highlighter (owner, 13 Dec 2026): the companies in the job lines and the
+   role's own words (title words and matched skills). A swipe over the lower part of the word with rounded, uneven ends,
+   heavier where the pen lands (max-hn marker recipe); the text stays full ink so it reads in both themes.
+   oklch, not hex, so the generated dark theme keeps it orange instead of re-tinting it (see --snc-new above). */
+.snc-org, .snc-hit {
+  /* A brighter, clearly orange pen (owner, 14 Dec 2026: the darker one read as brown on the dark page). */
+  --snc-pen: 0.72 0.19 50;
+  padding: 0 0.28em; margin: 0 -0.1em; border-radius: 0.6em 0.25em; color: var(--ink); font-weight: 500;
+  background-color: transparent;
+  background-image: linear-gradient(100deg, oklch(var(--snc-pen) / calc(0.46 * var(--snc-ink))), oklch(var(--snc-pen) / calc(0.74 * var(--snc-ink))) 5%, oklch(var(--snc-pen) / calc(0.62 * var(--snc-ink))) 92%, oklch(var(--snc-pen) / calc(0.4 * var(--snc-ink))));
+  background-size: 100% 60%; background-position: 0 88%; background-repeat: no-repeat;
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
-/* The role's own words: the accent, a touch heavier, no box. */
-.snc-hit { background: none; color: var(--accent-text, var(--accent)); font-weight: 600; }
 
 .snc-fit { font: 600 13px/20px var(--ui); white-space: nowrap; color: var(--ink-2); }
 .snc-fit.is-strong { color: var(--accent-text, var(--accent)); }
@@ -427,10 +525,17 @@
 .snc-fit.is-partial { color: var(--ink-2); }
 .snc-fit.is-needs_evidence, .snc-fit.is-not_scored, .snc-fit.is-ruled_out { color: var(--ink-3, var(--ink-2)); font-weight: 500; }
 /* Shortlist and Reject stay bordered on every card: the page's one loud button is Find more. */
-.snc-btn.is-sm { height: 30px; padding: 0 12px; gap: 6px; font-size: 13px; border-radius: 8px; }
+/* Raised but soft: a quiet fill with a light along the top edge, no hard outline; a deeper fill under the pointer. */
+.snc-btn.is-sm {
+  height: 32px; padding: 0 13px; gap: 6px; font-size: 13px; border-radius: 10px;
+  border-color: transparent; background: color-mix(in srgb, var(--ink) 6%, var(--snc-card)); box-shadow: var(--snc-sheen);
+}
+.snc-btn.is-sm:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 11%, var(--snc-card)); }
+.snc-btn.is-sm { transition: background-color 150ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.snc-btn.is-sm:active:not(:disabled) { background: color-mix(in srgb, var(--ink) 14%, var(--snc-card)); transform: scale(0.97); }
 .snc-btn.is-keep svg { color: var(--accent); }
 .snc-btn.is-keep:hover:not(:disabled) { border-color: var(--accent-line); background: color-mix(in srgb, var(--accent) 8%, var(--snc-card)); color: var(--accent-text, var(--ink)); }
-.snc-btn.is-icon { width: 30px; padding: 0; justify-content: center; }
+.snc-btn.is-icon { width: 32px; padding: 0; justify-content: center; }
 
 /* A wide feed (the profile closed): career and the match stand side by side, so the card fills its width. */
 @container snc-feed (min-width: 1150px) {
@@ -442,13 +547,14 @@
 /* A narrow feed (the profile open beside a full sidebar): years and place go under the name, Shortlist becomes an icon. */
 @container snc-feed (max-width: 719px) {
   .snc-card { grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; padding: 14px; }
+  .snc-card > .cb-avatar, .snc-card > .src-face { width: 40px; height: 40px; border-radius: 12px; }
+  .snc-card > .cb-avatar { font-size: 14px !important; }
   .snc-top { flex-wrap: wrap; }
   .snc-head { max-width: calc(100% - 90px); }
   .snc-meta { order: 3; flex-basis: 100%; }
   .snc-btn.is-keep { width: 30px; padding: 0; justify-content: center; }
   .snc-act-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .snc-card { --snc-label-w: 76px; }
-  .snc-skc { grid-template-columns: 36px minmax(0, 1fr) 128px; }
 }
 
 /* New people, out of view above: one press takes you up to them. */
@@ -471,60 +577,82 @@
 .snc-empty-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
 
 /* ═══ waiting: shimmer cards and the card on its way ═══ */
-/* The shimmer is the brand's sand with a peach glint, not a grey sweep. The glint's light is fixed to the window
-   (background-attachment), so one sweep crosses every bar of every card together; between sweeps it rests off-screen. */
+/* The shimmer (13 Dec 2026): matte bars one step off the surface, and a soft light sweeping across each by transform, so
+   it runs on the compositor and costs the page nothing while it waits (no fixed backgrounds, which repaint on scroll). */
 .snc-sk {
-  --sk-base: var(--snc-sand);
-  --sk-glint: color-mix(in srgb, var(--accent) 4%, #fff);
-  display: block; height: 10px; border-radius: 6px;
-  background: linear-gradient(100deg, var(--sk-base) 42%, var(--sk-glint) 50%, var(--sk-base) 58%) var(--sk-base);
-  background-size: 200vw 100%; background-attachment: fixed;
-  animation: snc-glint 2.4s cubic-bezier(0.4, 0, 0.2, 1) var(--sk-delay, 0s) infinite;
+  --sk-base: color-mix(in srgb, var(--ink) 7%, var(--snc-card));
+  --sk-glint: color-mix(in srgb, var(--ink) 7%, transparent);
+  position: relative; overflow: hidden; display: block; height: 10px; border-radius: 6px; background: var(--sk-base);
 }
-@keyframes snc-glint { from { background-position: -100vw 0; } to { background-position: 100vw 0; } }
+.snc-sk::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, var(--sk-glint) 45%, var(--sk-glint) 55%, transparent);
+  transform: translateX(-100%); will-change: transform;
+  animation: snc-sk-sweep 1.6s cubic-bezier(0.4, 0, 0.2, 1) var(--sk-delay, 0s) infinite;
+}
+/* The profile's place while the page is first read (SourcingPage ProfileSkeleton): the docked profile's frame. */
+.snc-profile > .snc-psk {
+  box-sizing: border-box; width: var(--snc-profile); height: 100%; margin-left: var(--snc-gap); padding: 22px 20px;
+  display: flex; flex-direction: column; gap: 14px;
+  border: 1px solid var(--hairline); border-radius: var(--snc-radius); background: var(--snc-card);
+}
+.snc-psk-who { display: flex; align-items: center; gap: 14px; }
+.snc-psk-face { flex: none; width: 48px; height: 48px; border-radius: 50%; }
+.snc-psk-id { flex: 1; display: grid; gap: 8px; }
+.snc-psk-acts { display: flex; gap: 8px; }
+.snc-psk-tabs { height: 12px; width: 100%; margin: 8px 0 6px; }
+@keyframes snc-sk-sweep { 0% { transform: translateX(-100%); } 60%, 100% { transform: translateX(100%); } }
 
-.snc-sklist { display: grid; }
-.snc-sklist > .snc-skc { margin: 2px 3px 8px; animation: snc-sk-in 0.5s var(--ease-out) var(--sk-delay, 0s) both; }
-@keyframes snc-sk-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-/* The card's shape: face | name, meta and four rows | the fit and two buttons. */
-.snc-skc {
-  display: grid; grid-template-columns: 40px minmax(0, 1fr) 196px; gap: 14px; padding: 12px 14px;
-  border: 1px solid var(--hairline); border-radius: 12px; background: var(--snc-card);
+/* The list while it loads: the same panel and rows as the real one. */
+.snc-sklist { margin: 0 9px 0 3px; padding: 4px; border: 1px solid var(--hairline); border-radius: 16px; background: var(--snc-card); }
+.snc-sklist > .snc-skc { animation: snc-sk-in 0.32s var(--ease-out) var(--sk-delay, 0s) both; }
+.snc-sklist > .snc-skc + .snc-skc { box-shadow: 0 -1px 0 var(--hairline); }
+@keyframes snc-sk-in { from { opacity: 0; } to { opacity: 1; } }
+/* A row's shape: face | name, years, place … Shortlist, Reject | the read | two groups of labelled rows. */
+.snc-skc { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 16px; padding: 18px 20px 18px 18px; }
+.snc-sk-face { width: 48px; height: 48px; border-radius: 14px; }
+.snc-skc-main { display: grid; gap: 10px; min-width: 0; }
+.snc-skc-top { display: flex; align-items: center; gap: 16px; min-height: 30px; }
+.snc-sk.is-name { width: 130px; height: 12px; }
+.snc-sk.is-meta { width: 56px; height: 9px; }
+.snc-sk.is-meta.is-short { width: 84px; }
+.snc-skc-btns { display: flex; gap: 8px; margin-left: auto; }
+.snc-sk.is-btn { width: 92px; height: 32px; border-radius: 10px; }
+.snc-sk.is-btn.is-icon { width: 32px; }
+.snc-sk.is-read { width: min(420px, 60%); height: 10px; }
+.snc-skc-rows { display: grid; gap: 10px; margin-top: 4px; }
+.snc-skc-col { display: grid; gap: 12px; }
+.snc-skc-fact { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; align-items: center; }
+.snc-sk.is-label { width: 58px; height: 9px; }
+.snc-sk.is-wide { width: 72%; height: 10px; }
+.snc-sk.is-mid { width: 48%; height: 10px; }
+@container snc-feed (min-width: 1150px) { .snc-skc-rows { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); column-gap: 28px; } }
+@container snc-feed (max-width: 719px) {
+  .snc-skc { grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; padding: 14px; }
+  .snc-sk-face { width: 40px; height: 40px; border-radius: 12px; }
+  .snc-sk.is-btn { width: 32px; }
 }
-.snc-sk-face { width: 40px; height: 40px; border-radius: 50%; }
-.snc-skc-lines { display: grid; gap: 9px; align-content: start; padding-top: 3px; }
-.snc-sk.is-name { width: 26%; height: 11px; }
-.snc-sk.is-meta { width: 34%; height: 8px; margin-bottom: 4px; }
-.snc-skc-fact { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; align-items: center; }
-.snc-sk.is-label { width: 54px; height: 8px; }
-.snc-sk.is-wide { width: 72%; height: 9px; }
-.snc-sk.is-mid { width: 52%; height: 9px; }
-.snc-sk.is-short { width: 38%; height: 9px; }
-.snc-skc-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; padding-left: 14px; border-left: 1px solid var(--hairline); }
-.snc-sk.is-fit { width: 70px; height: 10px; }
-.snc-sk.is-bar { width: 90px; height: 6px; }
-.snc-skc-btns { display: flex; gap: 6px; margin-top: auto; }
-.snc-sk.is-btn { width: 64px; height: 28px; border-radius: 7px; }
-.snc-sk.is-btn.is-primary { --sk-base: color-mix(in srgb, var(--accent) 22%, var(--snc-card)); width: 80px; }
 .snc-sk.is-line { width: 160px; height: 10px; margin: 4px 0; }
-.snc-sk.is-jd { width: 120px; height: 10px; margin: 4px 0; }
+.snc-sk.is-jd { width: 222px; height: 12px; margin: 4px 0; }
 
 .snc-waiting { padding-top: 2px; }
 .snc-incoming { overflow: hidden; }
 .snc-incoming-line { display: flex; align-items: center; gap: 10px; color: var(--ink); }
-.snc-incoming .snc-skc { border-style: dashed; border-color: var(--accent-line); background: color-mix(in srgb, var(--accent) 2%, var(--snc-card)); }
+.snc-incoming .snc-skc { border-radius: 12px; background: color-mix(in srgb, var(--ink) 2%, var(--snc-card)); }
 
 @media (max-width: 1360px) {
   .snc-auto svg.ass { display: none; }
   .snc-jd-line { max-width: 150px; }
 }
 @media (max-width: 1180px) {
-  .snc-body.has-profile { grid-template-columns: var(--snc-filters) minmax(0, 1fr); }
+  .snc-body.has-profile { --snc-profile-w: 0px; }
+  .snc-profile { overflow: visible; }
+  .snc-profile > .ps.is-docked { width: auto; margin-left: 0; }
   .snc-profile { position: fixed; inset: 8px 8px 8px auto; width: min(460px, calc(100vw - 16px)); z-index: var(--z-sheet); height: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .snc-card.is-arriving, .snc-card.is-arriving .snc-corner, .snc-card.is-clearing .snc-corner, .snc-ribbon-shine::after, .snc-new-n, .snc-all-seen, .snc-caught, .snc-caught-mark, .snc-sk, .snc-sklist > .snc-skc, .snc-empty-art .ea, .snc-pop, .ps.is-docked .ps-panel { animation: none !important; }
+  .snc-card.is-arriving, .snc-card.is-arriving .snc-corner, .snc-card.is-clearing .snc-corner, .snc-ribbon-shine::after, .snc-new-n, .snc-fit-n.is-bump, .snc-all-seen, .snc-caught, .snc-caught-mark, .snc-sk, .snc-sklist > .snc-skc, .snc-empty-art .ea, .snc-pop, .ps.is-docked .ps-panel { animation: none !important; }
   .snc-body { transition: none; }
 }
 
@@ -540,8 +668,17 @@
 .snc-auto-open:disabled { cursor: default; }
 
 /* People found, as the other header controls: label over value, the search history beside it. */
-.snc-found-words { display: grid; gap: 2px; }
-.snc-found-n { font: 500 13.5px/18px var(--ui); color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.snc-found-words { display: grid; gap: 1px; }
+/* The total: one number, larger than the other values, in the title's face. */
+.snc-found-n { font: 500 22px/24px var(--word); letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* The first three faces in the list, overlapping, each ringed in the bar's colour so the overlap reads. */
+.snc-faces { flex: none; display: flex; align-items: center; }
+.snc-faces > .cb-avatar, .snc-faces > .src-face { width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 0 0 2px var(--snc-card); }
+.snc-faces > * + * { margin-left: -6px; }
+.snc-faces > :nth-child(1) { z-index: 3; } .snc-faces > :nth-child(2) { z-index: 2; } .snc-faces > * { position: relative; }
+.snc-faces > .snc-sk.is-face { width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 0 0 2px var(--snc-card); }
+.snc-sk.is-count { width: 34px; height: 18px; margin: 3px 0; border-radius: 6px; }
+.snc-faces.is-none { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, var(--snc-card)); color: var(--ink-2); }
 .snc-notice .snc-btn svg { color: var(--accent); }
 
 /* The far right of the header: the search history, an icon button set apart from the spaced controls. */
@@ -568,7 +705,7 @@
 .snc-tools > .snc-tools-act:first-child { margin-left: auto; padding-left: 0; border-left: 0; }
 
 /* Fit tabs: a word and its count; the chosen one sits on a soft fill. */
-.snc-fits { flex: none; display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.snc-fits { flex: none; display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .snc-fit-tab {
   display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px; border: 0; border-radius: 7px;
   background: none; font: 500 13px/1 var(--ui); color: var(--ink-2); white-space: nowrap; cursor: pointer;
@@ -579,31 +716,45 @@
 .snc-fit-n { font: 500 12px/1 var(--ui); font-variant-numeric: tabular-nums; color: var(--ink-3, var(--ink-2)); }
 .snc-fit-tab.is-on .snc-fit-n { color: var(--ink-2); }
 .snc-fit-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+/* Shortlisted: its own list after the fit tabs, set apart by a thin gap; its count steps up as people are kept. */
+.snc-fits-gap { align-self: center; width: 1px; height: 16px; margin: 0 4px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.snc-fit-tab.is-shortlist svg { color: var(--accent); }
+.snc-fit-n.is-bump { animation: snc-roll 220ms var(--ease-out); }
+/* On the Shortlisted list a card's button says it is kept; pressing it takes them off. */
+.snc-btn.is-kept { border-color: var(--accent-line); background: color-mix(in srgb, var(--accent) 10%, var(--snc-card)); color: var(--accent-text, var(--ink)); }
+.snc-btn.is-kept svg { color: var(--accent); }
+.snc-btn.is-kept:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 16%, var(--snc-card)); }
+.snc-btn.is-kept:disabled { opacity: 1; cursor: default; }
 
 /* "5 new": green like the card's New badge, a soft chip that fills when on. */
 .snc-new-group { flex: none; display: inline-flex; align-items: center; gap: 2px; }
 .snc-new-chip {
-  height: 34px; padding: 0 12px; border: 1px solid color-mix(in srgb, #23864a 35%, transparent); border-radius: 9px;
-  background: color-mix(in srgb, #23864a 8%, transparent); font: 600 13px/1 var(--ui); color: #23864a; cursor: pointer;
-  transition: background-color 140ms var(--ease-out);
+  position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 7px;
+  height: 34px; padding: 0 14px 0 4px; border: 0; border-radius: 999px;
+  background: linear-gradient(180deg, var(--snc-new-hi), var(--snc-new));
+  box-shadow: 0 4px 12px -6px var(--snc-new);
+  font: 600 13px/1 var(--ui); color: oklch(1 0 0); cursor: pointer;
+  transition: box-shadow 160ms var(--ease-out), filter 160ms var(--ease-out);
 }
-.snc-new-chip { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 4px; }
-.snc-new-chip:hover { background: color-mix(in srgb, #23864a 14%, transparent); }
+.snc-new-chip:hover { filter: brightness(1.08); box-shadow: 0 6px 16px -6px var(--snc-new); }
+.snc-new-chip.is-on { box-shadow: 0 0 0 2px var(--snc-card), 0 0 0 4px var(--snc-new); }
 /* The count rolls down a step each time someone new is opened; the bar under it fills toward all seen. */
-.snc-new-n { display: inline-block; font-variant-numeric: tabular-nums; animation: snc-roll 220ms var(--ease-out); }
+.snc-new-n {
+  display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px;
+  background: oklch(0 0 0 / 0.28); color: oklch(1 0 0); font-variant-numeric: tabular-nums;
+  animation: snc-roll 220ms var(--ease-out);
+}
 @keyframes snc-roll { from { opacity: 0; transform: translateY(-6px); } }
-.snc-new-bar { position: absolute; left: 10px; right: 10px; bottom: 5px; height: 2px; border-radius: 1px; overflow: hidden; background: color-mix(in srgb, #23864a 25%, transparent); }
-.snc-new-bar > span { display: block; min-width: 3px; height: 100%; background: #23864a; transition: width 400ms var(--ease-out); }
-.snc-new-chip.is-on .snc-new-bar > span { background: #fff; }
-.snc-all-seen { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 4px; font: 600 13px/1 var(--ui); color: #23864a; animation: snc-seen-in 400ms var(--ease-out) both; }
+.snc-new-bar { position: absolute; left: 36px; right: 14px; bottom: 5px; height: 2px; border-radius: 1px; overflow: hidden; background: oklch(1 0 0 / 0.25); }
+.snc-new-bar > span { display: block; min-width: 3px; height: 100%; background: oklch(1 0 0 / 0.9); transition: width 400ms var(--ease-out); }
+.snc-all-seen { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 4px; font: 600 13px/1 var(--ui); color: var(--snc-new-hi); animation: snc-seen-in 400ms var(--ease-out) both; }
 @keyframes snc-seen-in { from { opacity: 0; transform: scale(0.85); } }
 
 /* Everyone new seen: one quiet line above the list, the check drawn once. */
-.snc-caught { display: flex; align-items: center; gap: 12px; margin: 0 3px 10px; padding: 12px 16px; border-radius: 12px; background: color-mix(in srgb, #23864a 7%, var(--snc-card)); font: 400 13px/20px var(--ui); color: var(--ink-2); animation: snc-seen-in 400ms var(--ease-out) both; }
+.snc-caught { display: flex; align-items: center; gap: 12px; margin: 0 3px 10px; padding: 12px 16px; border-radius: 12px; background: color-mix(in srgb, var(--snc-new) 9%, var(--snc-card)); font: 400 13.5px/20px var(--ui); color: var(--ink-2); animation: snc-seen-in 400ms var(--ease-out) both; }
 .snc-caught b { margin-right: 8px; font-weight: 600; color: var(--ink); }
-.snc-caught-mark { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #23864a; color: #fff; animation: snc-mark-pop 500ms var(--ease-out) 150ms both; }
+.snc-caught-mark { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--snc-new); color: oklch(1 0 0); animation: snc-mark-pop 500ms var(--ease-out) 150ms both; }
 @keyframes snc-mark-pop { 0% { transform: scale(0); } 70% { transform: scale(1.12); } 100% { transform: none; } }
-.snc-new-chip.is-on { background: #23864a; border-color: #23864a; color: #fff; }
 
 /* Quiet square buttons: find, mark all seen. A soft fill under the pointer so they still feel pressable. */
 .snc-quiet-btn {
@@ -658,6 +809,12 @@
 .snc-note > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .snc-note.is-problem { color: var(--accent-text, var(--accent)); }
 
+/* The toolbar never runs under "Find 20 more": with the profile open, Export keeps only its icon. */
+@container snc-tools (max-width: 1040px) {
+  .snc-exp-word { display: none; }
+  .snc-exp-btn { width: 34px; padding: 0; justify-content: center; }
+}
+
 /* A narrow feed (profile open on a laptop): counts stay, padding tightens, the sort word stays. */
 @container snc-tools (max-width: 820px) {
   .snc-tools { gap: 10px; }
@@ -680,3 +837,75 @@
 }
 .snc-fm-own-go:hover:not(:disabled) { background: var(--btn-fill-hover, var(--accent-deep)); }
 .snc-fm-own-go:disabled { opacity: 0.45; cursor: default; }
+
+/* ── arriving: the Home entrance (owner, 14 Dec 2026) ──
+   Home's tiles each rise 6px and fade in over 420 ms, 40 ms apart; the page here does the same, in reading order:
+   the campaign name, the header's controls one by one, the filters, the list's tools, the first eight people, and
+   the profile. Transform and opacity only, so the compositor runs it. `.is-entering` is on the page for its first
+   second only (SourcingPage), so nothing found or opened later replays it. */
+@keyframes snc-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.snc.is-entering .snc-bar-id,
+.snc.is-entering .snc-bar-ctls > *,
+.snc.is-entering .snc-bar-end,
+.snc.is-entering .snc-body > .fp,
+.snc.is-entering .snc-feed-top,
+.snc.is-entering .snc-group:first-of-type > .snc-batch,
+.snc.is-entering .snc-group:first-of-type .snc-item:nth-child(-n + 8) > .snc-card,
+.snc.is-entering .snc-profile {
+  animation: snc-enter 420ms var(--ease-out) backwards;
+}
+.snc.is-entering .snc-bar-ctls > :nth-child(1) { animation-delay: 30ms; }
+.snc.is-entering .snc-bar-ctls > :nth-child(2) { animation-delay: 60ms; }
+.snc.is-entering .snc-bar-ctls > :nth-child(3) { animation-delay: 90ms; }
+.snc.is-entering .snc-bar-ctls > :nth-child(4) { animation-delay: 120ms; }
+.snc.is-entering .snc-bar-end { animation-delay: 150ms; }
+.snc.is-entering .snc-body > .fp { animation-delay: 60ms; }
+.snc.is-entering .snc-feed-top { animation-delay: 70ms; }
+.snc.is-entering .snc-group:first-of-type > .snc-batch { animation-delay: 90ms; }
+.snc.is-entering .snc-group:first-of-type .snc-item:nth-child(1) > .snc-card { animation-delay: 110ms; }
+.snc.is-entering .snc-group:first-of-type .snc-item:nth-child(2) > .snc-card { animation-delay: 140ms; }
+.snc.is-entering .snc-group:first-of-type .snc-item:nth-child(3) > .snc-card { animation-delay: 170ms; }
+.snc.is-entering .snc-group:first-of-type .snc-item:nth-child(4) > .snc-card { animation-delay: 200ms; }
+.snc.is-entering .snc-group:first-of-type .snc-item:nth-child(5) > .snc-card { animation-delay: 230ms; }
+.snc.is-entering .snc-group:first-of-type .snc-item:nth-child(6) > .snc-card { animation-delay: 260ms; }
+.snc.is-entering .snc-group:first-of-type .snc-item:nth-child(7) > .snc-card { animation-delay: 290ms; }
+.snc.is-entering .snc-group:first-of-type .snc-item:nth-child(8) > .snc-card { animation-delay: 320ms; }
+.snc.is-entering .snc-profile { animation-delay: 120ms; }
+/* The filters arrive a moment after their loading bars: each group rises in, 25 ms after the one above, instead of the
+   whole list swapping in at once. */
+.snc.is-entering .fp-groups > * { animation: snc-enter 360ms var(--ease-out) backwards; }
+.snc.is-entering .fp-groups > :nth-child(2) { animation-delay: 25ms; }
+.snc.is-entering .fp-groups > :nth-child(3) { animation-delay: 50ms; }
+.snc.is-entering .fp-groups > :nth-child(4) { animation-delay: 75ms; }
+.snc.is-entering .fp-groups > :nth-child(5) { animation-delay: 100ms; }
+.snc.is-entering .fp-groups > :nth-child(6) { animation-delay: 125ms; }
+.snc.is-entering .fp-groups > :nth-child(7) { animation-delay: 150ms; }
+.snc.is-entering .fp-groups > :nth-child(n + 8) { animation-delay: 175ms; }
+@media (prefers-reduced-motion: reduce) {
+  .snc.is-entering * { animation: none !important; }
+}
+
+/* Export: a bordered button beside the order; a small menu for the file kind. */
+.snc-exp { position: relative; flex: none; display: inline-flex; }
+.snc-exp-btn {
+  display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; box-sizing: border-box;
+  border: 1px solid var(--snc-edge); border-radius: 9px; background: transparent; color: var(--ink); font: 500 13px/1 var(--ui); cursor: pointer;
+  transition: background-color 120ms var(--ease-out), border-color 120ms var(--ease-out);
+}
+.snc-exp-btn svg { color: var(--ink-2); }
+.snc-exp-btn:hover:not(:disabled), .snc-exp-btn[aria-expanded="true"] { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.snc-exp-btn:disabled { opacity: 0.5; cursor: default; }
+.snc-exp-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.snc-exp-menu {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; width: 240px; padding: 6px; display: grid; gap: 2px;
+  border: 1px solid var(--snc-edge); border-radius: 12px; background: var(--snc-card); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+.snc-exp-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px;
+  background: none; color: var(--ink); text-align: left; cursor: pointer; transition: background-color 120ms var(--ease-out);
+}
+.snc-exp-item:hover, .snc-exp-item:focus-visible { background: color-mix(in srgb, var(--ink) 6%, transparent); outline: none; }
+.snc-exp-item svg { flex: none; color: var(--ink-2); }
+.snc-exp-item span { display: grid; gap: 2px; }
+.snc-exp-item b { font: 600 13px/1.2 var(--ui); }
+.snc-exp-item small { font: 400 12px/1.2 var(--ui); color: var(--ink-2); }

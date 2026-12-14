@@ -13,7 +13,7 @@ vi.mock("../api/client", () => ({
   LIVE: true, API_URL: "http://api.test", api: async () => undefined,
   messageOf: (e: unknown) => (e instanceof Error ? e.message : "Something went wrong."),
 }));
-vi.mock("../api/agent", () => ({ agentApi: { conversation: async () => detail.value } }));
+vi.mock("../api/agent", () => ({ onDecision: () => () => {}, agentApi: { conversation: async () => detail.value } }));
 vi.mock("../api/events", () => ({ follow: () => () => {} }));
 
 const { generalIdeas, ideasFromCampaigns, liveIdeas } = await import("../recs");

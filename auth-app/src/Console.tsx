@@ -2,8 +2,9 @@
 import { AutoSearchHost } from "./AutoSearchPanel";
 import {
   Agent, CampaignOutreach, CampaignCandidates, CampaignForms, CampaignOverview, CampaignShortlisted,
-  CampaignsAnalyticsPage, CampaignsPage, ClientsPage, ContactsPage, Home, OutreachAnalyticsPage, OutreachPage, OverviewAnalyticsPage,
-  PageBoundary, PageFallback, PipelineAnalyticsPage, preloadPages, RecruitersAnalyticsPage, SettingsPage, TeamsNotHere, TeamsPage,
+  CampaignAnalyticsPage, CampaignsAnalyticsPage, CampaignsPage, ClientsPage, ContactsPage, Home, OutreachAnalyticsPage, OutreachPage, OverviewAnalyticsPage,
+  PageBoundary, PageFallback, PersonAnalyticsPage, preloadPages, RecruitersAnalyticsPage, SettingsPage, SourcingAnalyticsPage,
+  TeamsNotHere, TeamsPage,
 } from "./consolePages";
 import { List } from "@phosphor-icons/react";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -17,7 +18,7 @@ import { campaignById, requestOpenForm } from "./formsStore";
 import type { FormView } from "./formsStore";
 import type { Scope } from "./orchestrator";
 import type { Campaign } from "./workspaces";
-import { campaignFromHash, GROUP_OF, hashForStanding, isKnownHash, redirectedHash, ROUTES, routeAllowed, routeFromHash } from "./nav";
+import { campaignFromHash, GROUP_OF, hashForStanding, isKnownHash, navRowOf, redirectedHash, ROUTES, routeAllowed, routeFromHash } from "./nav";
 import type { Route, RouteId } from "./nav";
 import type { AllowedBootstrap } from "./types";
 import { activeOrg } from "./api/identity";
@@ -42,6 +43,8 @@ import { canOpenCampaign, useSession } from "./roleStore";
 import { can, standingOf } from "./can";
 import { LoadFailed } from "./ui";
 import { NoCampaign, NoCampaignGhost } from "./NoCampaign";
+import { NewCampaignIntake } from "./NewCampaignIntake";
+import { NewCampaignDialog } from "./NewCampaign";
 import { NotFound } from "./ErrorStates";
 import { EmptyArt } from "./EmptyArt";
 import { DocTitle } from "./components/DocTitle";
@@ -269,6 +272,34 @@ export function Console({ bootstrap, live, onSignOut, signingOut }: Props) {
     setCampaign(c);
     setCampaignChosen(true);
   }, []);
+  /* "New campaign" on Sourcing with no campaign: made in place; the first one made is opened when the dialog closes. */
+  const [creatingHere, setCreatingHere] = useState<null | "intake" | "manual">(null);
+  const madeHere = useRef<{ id: string; name: string } | null>(null);
+  const finishHere = useCallback(() => {
+    setCreatingHere(null);
+    const m = madeHere.current;
+    if (m) chooseCampaign({ id: m.id, name: m.name, role: "" });
+  }, [chooseCampaign]);
+  const startCreateHere = useCallback(() => { madeHere.current = null; setCreatingHere("intake"); }, []);
+  /* One pair of dialogs for every "New campaign" on Sourcing (the empty page and the campaign switcher). */
+  const createHere = (
+    <>
+      <NewCampaignIntake
+        open={creatingHere === "intake"}
+        onClose={finishHere}
+        onManual={() => setCreatingHere("manual")}
+        onMade={(c) => { if (!madeHere.current) madeHere.current = c; }}
+      />
+      <NewCampaignDialog
+        open={creatingHere === "manual"}
+        onClose={finishHere}
+        onCreated={(c, saved) => {
+          madeHere.current = { id: c.id, name: c.name };
+          void saved.then((ok) => { if (ok) finishHere(); else setCreatingHere(null); });
+        }}
+      />
+    </>
+  );
   /* The chat moved to a campaign as it went (one it just made, or one it was asked to work on): the page follows, staying where it is. */
   const focusCampaign = useCallback((id: string, name: string) => {
     chooseCampaign(campaignInFocus(id, name, campaignRowsNow()));
@@ -479,7 +510,7 @@ export function Console({ bootstrap, live, onSignOut, signingOut }: Props) {
           route,
           unknown: route === "home" && unknownLink,
           campaign: route.startsWith("campaign-") && campaign.id ? campaign.name : null,
-          mine: ["recruiter", "personal"].includes(standingOf(session)),
+          mine: route === "analytics-person" && /^#\/analytics\/me(?:[/?]|$)/.test(window.location.hash),
         })} />
       )}
       {/* First tab stop on the page. With a nav this long, a keyboard user
@@ -487,7 +518,8 @@ export function Console({ bootstrap, live, onSignOut, signingOut }: Props) {
       <a className="con-skip" href="#con-main">Skip to content</a>
 
       <Nav
-        route={route}
+        /* Every Analytics page lights the one Analytics row. */
+        route={navRowOf(route)}
         onNavigate={navigate}
         openGroups={openGroups}
         onToggleGroup={toggleGroup}
@@ -607,22 +639,29 @@ export function Console({ bootstrap, live, onSignOut, signingOut }: Props) {
             <div className="con-page"><LoadFailed what="Your campaigns" onRetry={retryCampaigns} /></div>
           ) : noCampaign ? (
             campaignsReady ? (
+              <>
               <NoCampaign
                 rows={campaignRows.filter((r) => canOpenCampaign(r, session))}
                 canCreate={can(standingOf(session), "campaign.create")}
                 onPick={(r) => chooseCampaign({ id: r.id, name: r.name, role: [r.department, r.location].filter(Boolean).join(" · ") })}
                 onNew={() => {
+                  /* On Sourcing the campaign is made right here, and the page opens on it after. */
+                  if (route === "campaign-sourcing") { startCreateHere(); return; }
                   try { sessionStorage.setItem("sh-new-campaign", "1"); } catch { /* falls back to just navigating */ }
                   navigate("campaigns");
                 }}
+                forSourcing={route === "campaign-sourcing"}
                 onAll={() => navigate("campaigns")}
               />
+              {createHere}
+              </>
             ) : <NoCampaignGhost />
           ) : offCampaign ? (
             <NotOnCampaign key={campaign.id} row={campaignRow} onBack={() => navigate("campaigns")} />
           ) : route === "campaign-overview" ? (
             <CampaignOverview key={campaign.id} ctx={cctx} />
           ) : route === "campaign-sourcing" ? (
+            <>
             <SourcingPage
               key={campaign.id}
               campaignId={campaign.id}
@@ -630,7 +669,10 @@ export function Console({ bootstrap, live, onSignOut, signingOut }: Props) {
               onAgent={(p, o) => brief(p ?? `For ${campaign.name}: `, { ...o, campaignId: campaign.id })}
               campaigns={campaignRows.filter((r) => !r.archived && canOpenCampaign(r, session))}
               onPickCampaign={(r) => chooseCampaign({ id: r.id, name: r.name, role: [r.department, r.location].filter(Boolean).join(" · ") })}
+              onNewCampaign={LIVE && can(standingOf(session), "campaign.create") ? startCreateHere : undefined}
             />
+            {createHere}
+            </>
           ) : route === "campaign-candidates" ? (
             <CampaignCandidates key={campaign.id} ctx={cctx} />
           ) : route === "campaign-forms" ? (
@@ -642,14 +684,19 @@ export function Console({ bootstrap, live, onSignOut, signingOut }: Props) {
             <CampaignOutreach key={campaign.id} ctx={cctx} />
           ) : route === "analytics-overview" ? (
             <OverviewAnalyticsPage />
-          ) : route === "analytics-recruiters" ? (
-            <RecruitersAnalyticsPage />
-          ) : route === "analytics-outreach" ? (
-            <OutreachAnalyticsPage />
-          ) : route === "analytics-pipeline" ? (
-            <PipelineAnalyticsPage />
           ) : route === "analytics-campaigns" ? (
             <CampaignsAnalyticsPage />
+          ) : route === "analytics-sourcing" ? (
+            <SourcingAnalyticsPage />
+          ) : route === "analytics-outreach" ? (
+            <OutreachAnalyticsPage />
+          ) : route === "analytics-recruiters" ? (
+            /* Owners and admins; anyone else who follows a link to it is sent to My work (hashForStanding). */
+            routeOk ? <RecruitersAnalyticsPage /> : null
+          ) : route === "analytics-person" ? (
+            <PersonAnalyticsPage />
+          ) : route === "analytics-campaign" ? (
+            <CampaignAnalyticsPage />
           ) : route === "support" ? (
             <SupportPage />
           ) : (

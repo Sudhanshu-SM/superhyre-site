@@ -1,4 +1,4 @@
-import { CaretDown, Check, MagnifyingGlass } from "@phosphor-icons/react";
+import { CaretDown, Check, MagnifyingGlass, Plus } from "@phosphor-icons/react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CampaignRow } from "../../../campaignsData";
 
@@ -22,10 +22,12 @@ export function matchCampaigns(rows: readonly CampaignRow[], query: string): Cam
  * company and who runs it in small type, so two "Backend Engineer" campaigns are told apart. Arrow keys move, Enter picks, Escape
  * closes.
  */
-export function CampaignPicker({ current, rows, onPick }: {
+export function CampaignPicker({ current, rows, onPick, onNew }: {
   current: { id: string; name: string };
   rows: readonly CampaignRow[];
   onPick: (row: CampaignRow) => void;
+  /** Shown as a "New campaign" button under the list when the person may create one. */
+  onNew?: (() => void) | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -118,6 +120,13 @@ export function CampaignPicker({ current, rows, onPick }: {
             ))}
             {shown.length === 0 && <li className="snc-camp-none">No campaign matches “{query}”.</li>}
           </ul>
+          {onNew && (
+            <div className="snc-camp-foot">
+              <button type="button" className="snc-camp-new" onClick={() => { setOpen(false); onNew(); }}>
+                <Plus size={14} weight="bold" aria-hidden="true" />New campaign
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

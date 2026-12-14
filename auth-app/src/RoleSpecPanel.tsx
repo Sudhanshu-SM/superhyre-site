@@ -5,7 +5,7 @@ import { messageOf } from "./api/client";
 import { useFollowingLine, useMayChangeCampaign, useMayChangeCampaignClient } from "./campaignRights";
 import { clientById, refreshCampaign, refreshCampaignAgents, setCampaignClient, setCampaignClientByName, useCampaignClient } from "./campaignStore";
 import { ClientPicker } from "./ClientPicker";
-import { useCampaignSpec } from "./specDraft";
+import { draftSpec, useCampaignSpec } from "./specDraft";
 import { useToast } from "./toast";
 import "./sourcing.css";
 import "./roleSpec.css";
@@ -183,7 +183,7 @@ export function RoleSpecPanel({ campaignId, onClose }: { campaignId: string; onC
                 type="button"
                 className="src-btn is-primary"
                 disabled={busy !== null}
-                onClick={() => void run("retry", () => specApi.draft(campaignId))}
+                onClick={() => void run("retry", () => draftSpec(campaignId))}
               >
                 {busy === "retry" ? "Reading the JD" : "Try again"}
               </button>
@@ -201,7 +201,7 @@ export function RoleSpecPanel({ campaignId, onClose }: { campaignId: string; onC
             type="button"
             className="src-btn is-primary"
             disabled={busy !== null || jd.trim().length < 80}
-            onClick={() => void run("draft", () => specApi.draft(campaignId, jd.trim()))}
+            onClick={() => void run("draft", () => draftSpec(campaignId, { jdText: jd.trim() }))}
           >
             {busy === "draft" ? "Reading the JD" : "Draft the requirements"}
           </button>
@@ -213,7 +213,7 @@ export function RoleSpecPanel({ campaignId, onClose }: { campaignId: string; onC
               disabled={busy !== null}
               onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file) void run("file", () => specApi.draftFromFile(campaignId, file));
+                if (file) void run("file", () => draftSpec(campaignId, { file }));
                 e.target.value = "";
               }}
             />
@@ -222,7 +222,7 @@ export function RoleSpecPanel({ campaignId, onClose }: { campaignId: string; onC
             type="button"
             className="src-btn is-quiet"
             disabled={busy !== null}
-            onClick={() => void run("setup", () => specApi.draft(campaignId))}
+            onClick={() => void run("setup", () => draftSpec(campaignId))}
           >
             Use the campaign's must-haves
           </button>

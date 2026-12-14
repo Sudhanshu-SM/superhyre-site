@@ -22,14 +22,14 @@ export type OpenPerson = {
  * education) is read when they open; the card already has the rest.
  */
 export function useOpenPerson(campaignId: string, order: readonly string[], onOpened: (id: string) => void): OpenPerson {
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [chosen, setOpenId] = useState<string | null>(null);
   const [closedByHand, setClosedByHand] = useState(false);
 
-  /* Whoever was open has left the feed (decided, or hidden by Show): the one that took their place opens. */
-  useEffect(() => {
-    if (closedByHand || !order.length) return;
-    if (!openId || !order.includes(openId)) setOpenId(order[0] ?? null);
-  }, [order, openId, closedByHand]);
+  /* Whoever was open has left the feed (decided, or hidden by Show): the one that took their place opens. Worked out
+     during the render rather than set by an effect afterwards, so the first person is open on the page's very first
+     frame: the page arrives with its profile column already in place instead of the list drawing full width and
+     then narrowing a frame later (owner, 14 Dec 2026: "when the sourcing page opens it's snappy"). */
+  const openId = closedByHand ? null : chosen && order.includes(chosen) ? chosen : (order[0] ?? null);
 
   useEffect(() => {
     if (openId) onOpened(openId);

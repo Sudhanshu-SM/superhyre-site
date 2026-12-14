@@ -33,10 +33,12 @@ export type RouteId =
   | "calls"
   | "clients"
   | "analytics-overview"
-  | "analytics-recruiters"
-  | "analytics-outreach"
-  | "analytics-pipeline"
   | "analytics-campaigns"
+  | "analytics-sourcing"
+  | "analytics-outreach"
+  | "analytics-recruiters"
+  | "analytics-person"
+  | "analytics-campaign"
   | "campaign-overview"
   | "campaign-sourcing"
   | "campaign-candidates"
@@ -104,31 +106,43 @@ export const ROUTES: Record<RouteId, Route> = {
     backing: "clients, client_contacts",
     blurb: "The companies you hire for, the people you talk to there and the campaigns you run for them.",
   },
-  /* The five Analytics pages. Each answers one question; the first is where "#/analytics" lands. */
+  /* Analytics (docs/plans/analytics-section.md, revision 2): one sidebar row whose first page is the hub. Its four
+     sections are the doors to the detail pages below; a recruiter's page is one level further down, and a person's own
+     page is the same page at #/analytics/me (My work). The hub keeps the id "analytics-overview". */
   "analytics-overview": {
-    id: "analytics-overview", path: "/analytics", title: "Overview",
+    id: "analytics-overview", path: "/analytics", title: "Analytics",
     backing: "stage_moves, outreach_messages, campaigns",
     blurb: "How hiring is going: hires, replies, where people drop, and what needs a look.",
+  },
+  "analytics-campaigns": {
+    id: "analytics-campaigns", path: "/analytics/campaigns", title: "Campaigns analytics",
+    backing: "campaigns, campaign_candidates, stage_moves",
+    blurb: "Every campaign as a set: which are moving, where people drop and how long each step takes.",
+  },
+  "analytics-sourcing": {
+    id: "analytics-sourcing", path: "/analytics/sourcing", title: "Sourcing analytics",
+    backing: "campaign_seen, match_feedback",
+    blurb: "Who was found, from where, and how many were worth shortlisting.",
+  },
+  "analytics-outreach": {
+    id: "analytics-outreach", path: "/analytics/outreach", title: "Outreach analytics",
+    backing: "outreach_messages, calls",
+    blurb: "Whether emails and calls get answered, and which follow-up earns the answers.",
   },
   "analytics-recruiters": {
     id: "analytics-recruiters", path: "/analytics/recruiters", title: "Recruiters",
     backing: "stage_moves, outreach_messages, calls, tasks",
-    blurb: "What each person did in the period and what came of it. Recruiters see their own work.",
+    blurb: "What came of everyone's work, who carries how much, and who could use a hand.",
   },
-  "analytics-outreach": {
-    id: "analytics-outreach", path: "/analytics/outreach", title: "Outreach",
-    backing: "outreach_messages, calls",
-    blurb: "Whether emails and calls are getting answers, and which follow-up earns them.",
+  "analytics-campaign": {
+    id: "analytics-campaign", path: "/analytics/campaigns/view", title: "A campaign",
+    backing: "campaigns, campaign_candidates, stage_moves, outreach_messages, calls",
+    blurb: "One campaign's period: what came of it, who worked on it and how they reached people.",
   },
-  "analytics-pipeline": {
-    id: "analytics-pipeline", path: "/analytics/pipeline", title: "Pipeline",
-    backing: "campaign_candidates, stage_moves",
-    blurb: "Where people wait, how fast they move and where they come from.",
-  },
-  "analytics-campaigns": {
-    id: "analytics-campaigns", path: "/analytics/campaigns", title: "Campaigns",
-    backing: "campaigns, clients",
-    blurb: "Every campaign and client side by side, so the slow or quiet one is easy to see.",
+  "analytics-person": {
+    id: "analytics-person", path: "/analytics/recruiters/person", title: "A recruiter",
+    backing: "stage_moves, outreach_messages, calls, tasks, activity",
+    blurb: "One person's work over the period: outcomes first, then every call, email and move.",
   },
   /* ── campaign scope ── */
   /* The campaign itself. The sidebar's campaign row links here, so the name is
@@ -196,9 +210,8 @@ export type NavGroup = {
 export type NavItem = NavLeaf | NavGroup;
 export type NavSection = { id: string; label?: string; items: NavItem[] };
 
-/** The product-level nav. Analytics is the one group: five questions (how is hiring going, what is each person
- *  doing, are emails getting answers, where do people wait, how is each campaign going), one page each.
- *  Usage and Agent activity are no longer in the console's navigation (their old links redirect to Overview). */
+/** The product-level nav. Every row is a plain page: Analytics is one row whose hub opens its detail pages (no dropdown).
+ *  Usage and Agent activity are no longer in the console's navigation (their old links redirect to it). */
 export const NAV: NavSection[] = [
   {
     id: "main",
@@ -218,17 +231,8 @@ export const NAV: NavSection[] = [
       /* The work lists together: campaigns, the people on them, the emails, chats and calls made to them.
          (Clients is in the profile menu, beside Sign out: it is looked up, not worked in.) */
       { kind: "leaf", id: "calls", label: OUTREACH_LABEL, Icon: PaperPlaneTilt },
-      {
-        kind: "group", id: "analytics", label: "Analytics", Icon: ChartLineUp,
-        children: [
-          { id: "analytics-overview", label: "Overview" },
-          { id: "analytics-recruiters", label: "Recruiters" },
-          /* Not "Outreach": the page of every email and call has that name, and the two sit one above the other. */
-          { id: "analytics-outreach", label: "Outreach results" },
-          { id: "analytics-pipeline", label: "Pipeline" },
-          { id: "analytics-campaigns", label: "Campaigns" },
-        ],
-      },
+      /* One row, no dropdown: its first page is the hub, and the hub's four sections open the detail pages (plan revision 2). */
+      { kind: "leaf", id: "analytics-overview", label: "Analytics", Icon: ChartLineUp },
     ],
   },
 ];
@@ -253,9 +257,25 @@ export function navFor(standing: Standing | null | undefined): NavSection[] {
   }));
 }
 
+/**
+ * Who has the Recruiters page and another person's page: an organisation's owner and admins (`can(standing,
+ * "analytics.team")` in can.ts; a test holds the two together). A recruiter and a personal workspace have My work.
+ */
+const WITH_ANALYTICS_TEAM: readonly Standing[] = ["owner", "admin"];
+export const seesAnalyticsTeam = (standing: Standing | null | undefined): boolean => !standing || WITH_ANALYTICS_TEAM.includes(standing);
+
+/** My work: a person's own page in Analytics. */
+export const MY_WORK_HASH = "#/analytics/me";
+
+/** The sidebar row a page belongs to: every Analytics page lights the one Analytics row. */
+export function navRowOf(id: RouteId): RouteId {
+  return id.startsWith("analytics-") ? "analytics-overview" : id;
+}
+
 /** Whether this person has a page at this route (only everyone's calls is kept from some people). */
 export function routeAllowed(id: RouteId, standing: Standing | null | undefined): boolean {
   if (id === "teams") return hasTeams(standing);
+  if (id === "analytics-recruiters") return seesAnalyticsTeam(standing);
   return id !== "calls" || !standing || !WITHOUT_ALL_CALLS.includes(standing);
 }
 
@@ -268,6 +288,15 @@ export function hashForStanding(hash: string, standing: Standing | null | undefi
   const id = routeFromHash(hash);
   /* Teams is not sent anywhere: a recruiter who follows a link to it is told, calmly, that it isn't theirs. */
   if (id === "teams" || routeAllowed(id, standing)) return null;
+  /* Recruiters is not a page a recruiter has: the link lands, quietly, on their own page with the period it carried. */
+  if (id === "analytics-recruiters") {
+    const m = /\?(.*)$/.exec(redirectedHash(hash) ?? hash);
+    const keep = new URLSearchParams(m?.[1] ?? "");
+    const p = new URLSearchParams();
+    for (const k of ["days", "from", "to", "campaignId", "clientId"]) { const v = keep.get(k); if (v) p.set(k, v); }
+    const q = p.toString();
+    return q ? `${MY_WORK_HASH}?${q}` : MY_WORK_HASH;
+  }
   const named = campaignFromHash(hash) ?? campaignId;
   return named ? `#/campaign/outreach?campaign=${encodeURIComponent(named)}` : "#/";
 }
@@ -322,15 +351,6 @@ export function scopePick(count: number, load: { ready: boolean; failed: boolean
   return { state: "none", label: "No campaigns yet" };
 }
 
-/**
- * What the sidebar and quick find call a page. Recruiters and the owner of a personal workspace have no team to
- * compare, so the page about people is their own: "My work" rather than "Recruiters".
- */
-export const MY_WORK = "My work";
-export function navLabel(id: RouteId, label: string, standing: Standing | null | undefined): string {
-  return id === "analytics-recruiters" && (standing === "recruiter" || standing === "personal") ? MY_WORK : label;
-}
-
 /** Which group holds a route, so opening a child route opens its group. */
 export const GROUP_OF: Partial<Record<RouteId, string>> = (() => {
   const out: Partial<Record<RouteId, string>> = {};
@@ -351,6 +371,8 @@ const BY_PATH: Record<string, RouteId> = Object.assign(
   ...Object.values(ROUTES).map((r) => ({ [r.path]: r.id })),
   // Typed or bookmarked by people who expect Home to have a name.
   { "/home": "home" },
+  // My work is a person's own page in Analytics: the same page as a recruiter's, at an address of its own.
+  { "/analytics/me": "analytics-person" },
 );
 
 /** Where the agent's upcoming scheduled things are: Coming up, on Home. */
@@ -381,11 +403,13 @@ export function redirectedHash(hash: string): string | null {
   // Support is a section of Settings now, not a page of its own: an old link, the tour and quick find land on it there.
   if (path === "/support") return query ? `#/settings/support?${query}` : "#/settings/support";
   if (path === "/integrations" || path === "/extension") return "#/";
-  // Usage and Agent activity are out of the navigation: a link to either opens the Analytics overview, and the
-  // old Projects page is Campaigns now (its filters, which were never in the address, have nothing to carry).
+  // Usage and Agent activity are out of the navigation: a link to either opens Analytics.
   if (path === "/analytics/usage" || path === "/analytics/agent") return "#/analytics";
+  // Analytics' detail pages are pages again (plan revision 2): Recruiters, Outreach and Campaigns are not redirected. The
+  // old Overview address is the hub; the old Pipeline page and Projects (the old name of Campaigns) are Campaigns
+  // analytics, with the filters the link carried.
   if (path === "/analytics/overview") return query ? `#/analytics?${query}` : "#/analytics";
-  if (path === "/analytics/projects") return query ? `#/analytics/campaigns?${query}` : "#/analytics/campaigns";
+  if (path === "/analytics/pipeline" || path === "/analytics/projects") return query ? `#/analytics/campaigns?${query}` : "#/analytics/campaigns";
   // Calls became Outreach (emails, WhatsApp chats and calls in one place): old bookmarks, notifications and chat cards
   // for the page and for a campaign's own Calls open it, with whatever they carried.
   if (path === "/calls") return query ? `#/outreach?${query}` : "#/outreach";

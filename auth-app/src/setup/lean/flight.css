@@ -8,7 +8,7 @@
   --arr-ink-2: #5a483c;
   --arr-edge: #ecd9ca;
   --arr-dot: #e3c3ad;
-  --arr-accent: #ea5a1e;
+  --arr-accent: #d9501a;
   position: fixed;
   inset: 0;
   z-index: 2000;
@@ -104,9 +104,9 @@
   animation: arr-arrive 700ms var(--ease-out) 1750ms both;
 }
 @keyframes arr-arrive {
-  0% { box-shadow: 0 0 0 0 rgba(234, 90, 30, 0.35); scale: 1; }
+  0% { box-shadow: 0 0 0 0 rgba(217, 80, 26, 0.35); scale: 1; }
   45% { scale: 1.07; }
-  100% { box-shadow: 0 0 0 16px rgba(234, 90, 30, 0); scale: 1; }
+  100% { box-shadow: 0 0 0 16px rgba(217, 80, 26, 0); scale: 1; }
 }
 
 /* ── the words ── */

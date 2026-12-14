@@ -1,7 +1,7 @@
-import { Check, Sparkle } from "@phosphor-icons/react";
+import { Check } from "@phosphor-icons/react";
 import type { AutoSearchStatus } from "../api/autoSearch";
 import { whenWords } from "../autoSearchWords";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { setSources } from "../api/campaigns";
 import { openAutoSearch } from "../autoSearchOpen";
 import { useCampaignJd } from "../campaignJd";
@@ -31,6 +31,9 @@ import { FilterRail } from "./components/FilterRail";
 import { PeopleFeed } from "./components/PeopleFeed";
 import { SearchAction, SearchNote } from "./components/SearchStrip";
 import { ShowBar } from "./components/ShowBar";
+import { viewFileName, viewTable } from "./model/export";
+import { download, toCSV, toXLSX } from "../exportTable";
+import { recordExport } from "../api/exports";
 import { useArrivals } from "./hooks/useArrivals";
 import { useDecisions } from "./hooks/useDecisions";
 import { useFeedKeys } from "./hooks/useFeedKeys";
@@ -40,9 +43,10 @@ import { useSearchRun } from "./hooks/useSearchRun";
 import { useSeen } from "./hooks/useSeen";
 import type { EmptyAction } from "./model/emptyState";
 import { emptyKindOf } from "./model/emptyState";
-import { DEFAULT_SHOW, fitCounts, fitLabelOf, fitToneOf, groupPeople, isNew, narrowPeople, newCount, newTotal, nextNewId, type ShowState } from "./model/feed";
+import { DEFAULT_SHOW, fitCounts, fitLabelOf, fitToneOf, groupPeople, isNew, narrowPeople, newCount, newTotal, nextNewId, shortlistedOf, type ShowState } from "./model/feed";
 import { keywordsOf } from "./model/card";
-import { DEFAULT_SEARCH_SIZE, foundValue, type SearchSize } from "./model/words";
+import { DEFAULT_SEARCH_SIZE, type SearchSize } from "./model/words";
+import { FoundControl } from "./components/controls/FoundControl";
 import { demoFacts, demoState } from "./demo";
 import "./sourcingSection.css";
 
@@ -65,13 +69,15 @@ function caughtUpNext(auto: AutoSearchStatus | null): string {
   return at ? `Automated search looks again at ${at}. New people will show up here.` : "Automated search keeps looking. New people will show up here.";
 }
 
-export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onPickCampaign }: {
+export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onPickCampaign, onNewCampaign }: {
   campaignId: string;
   campaignName: string;
   onAgent: (prompt?: string, opts?: { send?: boolean }) => void;
   /** The campaigns this member may open, for the picker in the title; without them the title is only the name. */
   campaigns?: readonly CampaignRow[];
   onPickCampaign?: (row: CampaignRow) => void;
+  /** Starts a new campaign from the switcher; the page opens on it once made. Absent when the person can't create one. */
+  onNewCampaign?: (() => void) | undefined;
 }) {
   const toast = useToast();
   const may = useMayChangeCampaign(campaignId);
@@ -91,14 +97,25 @@ export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onP
   const people = found.set?.candidates ?? [];
   const decisions = useDecisions({ campaignId, set: found.set, yearsMax: found.yearsMax, may });
   const seen = useSeen(campaignId, people, found.reload);
-  const search = useSearchRun({ campaignId, onPeopleChanged: found.reload, watchToo: autoStatus?.state === "searching" });
+  const search = useSearchRun({ campaignId, onPeopleChanged: found.reload, watchToo: autoStatus?.state === "searching", autoScore: may });
   /* A search this member started, or automated search looking on its own. */
   const autoLooking = autoStatus?.state === "searching";
+  /* While automated search is on, its state is read again: the batch ending turns "Searching now" into "Next around 3 pm"
+     and takes the loader row away without a reload. */
+  const autoOn = autoStatus !== null && autoStatus.state !== "off" && autoStatus.state !== "paused";
+  useEffect(() => {
+    if (!autoOn) return undefined;
+    /* Quickly while a batch runs; now and then between batches, so a batch that starts and ends between reads (or a
+       "Search now") still moves the next time on. */
+    const t = window.setInterval(() => { if (!document.hidden) refreshCampaign(campaignId); }, autoLooking ? 5_000 : 15_000);
+    return () => window.clearInterval(t);
+  }, [autoOn, autoLooking, campaignId]);
   const searching = search.searching || autoLooking || !!demo?.searching;
 
   /* ── what the feed shows ── */
   const [show, setShow] = useState<ShowState>(DEFAULT_SHOW);
   const waiting = useMemo(() => people.filter((c) => !decisions.all[c.id]), [people, decisions.all]);
+  const shortlistedN = useMemo(() => shortlistedOf(people, decisions.all).length, [people, decisions.all]);
   const shown = useMemo(() => narrowPeople(people, decisions.all, seen.seen, show), [people, decisions.all, seen.seen, show]);
   const groups = useMemo(() => groupPeople(shown, show.sort), [shown, show.sort]);
   const order = useMemo(() => groups.flatMap((g) => g.people.map((c) => c.id)), [groups]);
@@ -106,7 +123,6 @@ export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onP
   const arrived = useArrivals(allIds, found.state === "ready");
   const fresh = newCount(waiting, seen.seen);
   const freshTotal = newTotal(waiting);
-  const unscored = waiting.filter((c) => c.scored === false).length;
   const person = useOpenPerson(campaignId, order, seen.markOpened);
   /* The words marked on the cards: what the role asks for (its requirements) and its title. */
   const requirementTexts = useMemo(
@@ -116,6 +132,16 @@ export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onP
   const keywords = useMemo(() => keywordsOf([campaignName, ...requirementTexts.split("\n")]), [campaignName, requirementTexts]);
 
   /* ── actions ── */
+  /** The list on screen, in its order, to a file. */
+  const exportView = (format: "csv" | "xlsx") => {
+    const list = groups.flatMap((g) => g.people);
+    const table = viewTable(list, decisions.all);
+    const name = viewFileName(campaignName, show, format);
+    if (format === "csv") download(toCSV(table), "text/csv;charset=utf-8", name);
+    else download(toXLSX(table), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
+    if (LIVE) void recordExport({ kind: "candidates", campaignId, format, rowCount: list.length, filters: { ...show } }).catch(() => {});
+    toast(`Exported ${list.length} ${list.length === 1 ? "person" : "people"}.`, "done");
+  };
   const [size, setSize] = useState<SearchSize>(DEFAULT_SEARCH_SIZE);
   const [filtersFocus, setFiltersFocus] = useState<{ group: string; n: number } | null>(null);
   const searchNow = useCallback(() => search.searchNow(size), [search.searchNow, size]);
@@ -179,6 +205,8 @@ export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onP
         hasJd,
         searching,
         exhausted: !!search.status?.exhausted || !!demo?.exhausted,
+        list: show.list,
+        shortlisted: shortlistedN,
       });
   const empty = firstRead ? (
     <SkeletonList count={5} label="Reading the people found" />
@@ -187,39 +215,75 @@ export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onP
   ) : null;
   const incoming = !searching ? null : search.searching || demo ? `Looking for up to ${size} more people…` : "Automated search is looking for more people…";
 
-  const openPerson = openId ? (candidateById(openId) ?? null) : null;
+  /* The click answers at once (the card lights up on this frame); the profile, the heaviest thing on the page, follows in a
+     background render React can drop if the next click or arrow press comes first, so moving down the list never waits on
+     the panel (13 Dec 2026: clicks spent ~50 ms building the panel before anything painted). */
+  /* On the page's first frame the column holds a shimmer and the profile is drawn on the frame after, so arriving costs
+     one light frame instead of one heavy one; the profile then fades in over the shimmer. */
+  const [pageDrawn, setPageDrawn] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setPageDrawn(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const deferredId = useDeferredValue(openId);
+  const panelId = pageDrawn ? deferredId : null;
+  const openPerson = panelId ? (candidateById(panelId) ?? null) : null;
+
+  /* While the profile's column opens or folds, the list narrows or widens every frame: for that third of a second only
+     the rows in view are laid out (the rest wait, sized as last seen), so the motion stays smooth. Set on the element
+     directly, not through state, so the page does not render again for it. */
+  const bodyRef = useRef<HTMLDivElement>(null);
+  /* While the list is first read, the column is held open with a shimmer in it, so the page never changes width as it loads. */
+  const hasProfile = Boolean(openId) || firstRead;
+  /* The first person opens by themselves as the page arrives (useOpenPerson): that is the page taking its shape, not the
+     recruiter opening someone, so the column is simply there, list and profile fading in together, with no slide and no
+     cards narrowing under it (owner, 14 Dec 2026). Opening and closing by hand after that slides. */
+  const firstOpen = useRef(true);
+  useLayoutEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return undefined;
+    if (hasProfile && firstOpen.current) {
+      firstOpen.current = false;
+      el.classList.add("is-settling");
+      const t = window.setTimeout(() => el.classList.remove("is-settling"), 120);
+      return () => window.clearTimeout(t);
+    }
+    el.classList.add("is-resizing");
+    const t = window.setTimeout(() => el.classList.remove("is-resizing"), 480);
+    return () => window.clearTimeout(t);
+  }, [hasProfile]);
+  /* The page comes in the way Home does (owner, 14 Dec 2026: "look how smoothly things appear in Home"): each part rises
+     6px and fades in, a beat after the one before. The class is on the page only while it arrives, so people found
+     later, opening someone or deciding never replay it. */
+  const pageRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = pageRef.current;
+    if (!el) return undefined;
+    el.classList.add("is-entering");
+    const t = window.setTimeout(() => el.classList.remove("is-entering"), 1100);
+    return () => window.clearTimeout(t);
+  }, []);
   const criteria = found.set ? { text: found.set.criteria.map((c) => c.text), short: found.set.criteria.map((c) => c.short) } : undefined;
 
   return (
-    <div className="snc">
+    <div className="snc" ref={pageRef}>
       <ControlBar
         campaign={
           campaigns && onPickCampaign ? (
-            <CampaignPicker current={{ id: campaignId, name: campaignName }} rows={campaigns} onPick={onPickCampaign} />
+            <CampaignPicker current={{ id: campaignId, name: campaignName }} rows={campaigns} onPick={onPickCampaign} onNew={onNewCampaign} />
           ) : (
             <h1 className="snc-title">{campaignName}</h1>
           )
         }
         end={<SearchHistoryButton campaignId={campaignId} iconOnly />}
       >
-        <div className="snc-ctl snc-found">
-          <span className="snc-found-words">
-            <span className="snc-ctl-k">People found</span>
-            {firstRead ? (
-              <span className="snc-sk is-jd" aria-label="Reading the people found" />
-            ) : (
-              <span className="snc-found-n">
-                {found.state === "failed" && !found.set ? "Couldn't read them" : foundValue(people.length, fresh)}
-              </span>
-            )}
-          </span>
-        </div>
+        <FoundControl people={people} reading={firstRead} failed={found.state === "failed" && !found.set} />
         <JdControl jd={jd} onOpen={() => setJdOpen(true)} />
         <SourcePicker mode={mode} disabled={!may} onChange={changeSource} />
         <AutoSearchControl campaignId={campaignId} status={autoStatus} saved={autoSaved} mayChange={may} />
       </ControlBar>
 
-      <div className={`snc-body${openPerson ? " has-profile" : ""}`}>
+      <div className={`snc-body${hasProfile ? " has-profile" : ""}`} ref={bodyRef}>
         <FilterRail campaignId={campaignId} campaignName={campaignName} meId={meId} mayChange={may} onSearch={searchNow} focus={filtersFocus} />
 
         <PeopleFeed
@@ -229,10 +293,13 @@ export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onP
                 show={show}
                 onChange={setShow}
                 counts={fitCounts(waiting)}
+                shortlisted={shortlistedN}
                 newCount={fresh}
                 newTotal={freshTotal}
                 onMarkAllSeen={seen.markAllSeen}
                 hasPeople={people.length > 0}
+                exportCount={order.length}
+                onExport={exportView}
                 action={
                   <SearchAction
                     mode={mode}
@@ -247,7 +314,7 @@ export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onP
               <SearchNote searching={search.searching || !!demo?.searching} problem={search.problem} outcome={search.outcome} />
             </>
           }
-          notices={
+          notices={show.list === "shortlisted" ? null : (
             <>
               {/* Everyone new opened: said once, quietly, with what happens next. Gone on the next visit. */}
               {freshTotal > 0 && fresh === 0 && (
@@ -259,15 +326,6 @@ export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onP
                     <b>You've seen everyone found so far.</b>
                     <span className="snc-caught-next">{caughtUpNext(autoStatus)}</span>
                   </span>
-                </p>
-              )}
-              {may && unscored > 0 && people.length > 0 && (
-                <p className="snc-notice" role="status">
-                  <span>{unscored === 1 ? "1 person isn't" : `${unscored} people aren't`} scored yet, so their fit is unknown.</span>
-                  <button type="button" className="snc-btn" disabled={search.scoring} onClick={search.scoreRest}>
-                    <Sparkle size={14} weight="fill" aria-hidden="true" />
-                    {search.scoring ? "Scoring…" : "Score them"}
-                  </button>
                 </p>
               )}
               {decisions.similar && may && (
@@ -286,7 +344,7 @@ export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onP
               )}
               {may && <SuggestNudge campaignId={campaignId} campaignName={campaignName} asked={decisions.asked} hidden={decisions.similar !== null} onAgent={onAgent} />}
             </>
-          }
+          )}
           empty={empty}
           incoming={incoming}
           groups={groups}
@@ -299,9 +357,12 @@ export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onP
           onOpen={person.open}
           onShortlist={decisions.shortlist}
           onReject={decisions.askReject}
+          shortlistedList={show.list === "shortlisted"}
+          onTakeBack={decisions.takeBack}
         />
 
         <div className="snc-profile">
+          {hasProfile && !openPerson && <ProfileSkeleton />}
           <ProfileSidebar
             docked
             scrim={false}
@@ -311,7 +372,7 @@ export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onP
             {...(person.step(1) ? { onNext: person.step(1) } : {})}
             {...(person.position ? { position: person.position } : {})}
             {...(goNextNew ? { nextNew: { left: newIds.size - (openId && newIds.has(openId) ? 1 : 0), go: goNextNew } } : {})}
-            verdict={openId ? decisions.all[openId] : undefined}
+            verdict={panelId ? decisions.all[panelId] : undefined}
             onVerdict={onVerdict}
             canDecide={may}
             campaignId={campaignId}
@@ -326,6 +387,29 @@ export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onP
         onPass={decisions.rejectWith}
       />
       <JobDescriptionPopup open={jdOpen} onClose={() => setJdOpen(false)} campaignId={campaignId} />
+    </div>
+  );
+}
+
+/** The profile's place while the page is first read: the shape of the profile header, its actions and tabs, shimmering. */
+function ProfileSkeleton() {
+  return (
+    <div className="snc-psk" aria-hidden="true">
+      <div className="snc-psk-who">
+        <span className="snc-sk snc-psk-face" />
+        <span className="snc-psk-id">
+          <span className="snc-sk is-name" />
+          <span className="snc-sk is-read" />
+        </span>
+      </div>
+      <div className="snc-psk-acts">
+        <span className="snc-sk is-btn" />
+        <span className="snc-sk is-btn" />
+      </div>
+      <span className="snc-sk snc-psk-tabs" />
+      {[92, 84, 70, 88, 60].map((w, i) => (
+        <span key={i} className="snc-sk is-read" style={{ width: `${w}%` }} />
+      ))}
     </div>
   );
 }

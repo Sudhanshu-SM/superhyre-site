@@ -1,5 +1,6 @@
+import { campaignInitials } from "./callsView";
 import {
-  ArrowClockwise, Bell, Buildings, CaretDown, CaretUpDown, Check, Compass, DotsThree, FolderDashed, FolderOpen,
+  ArrowClockwise, Bell, Buildings, CaretDown, CaretUpDown, Check, Compass, FolderDashed, FolderOpen,
   MagnifyingGlass, SidebarSimple, SignOut, User,
 } from "@phosphor-icons/react";
 import { findKey } from "./platform";
@@ -8,7 +9,7 @@ import { createPortal } from "react-dom";
 import { BorderGlow } from "./glow";
 import { Loader } from "./components/Loader";
 import { Shimmer, ShimmerRegion } from "./components/Shimmer";
-import { CAMPAIGN_NAV, footNavFor, GROUP_OF, navFor, navLabel, ROUTES, scopePick } from "./nav";
+import { CAMPAIGN_NAV, footNavFor, GROUP_OF, navFor, ROUTES, scopePick } from "./nav";
 import type { Icon } from "@phosphor-icons/react";
 import type { NavItem, NavLeaf, RouteId } from "./nav";
 import { CAMPAIGNS, currentWorkspace, workspacesFor } from "./workspaces";
@@ -21,7 +22,6 @@ import { CHOICES, setThemeChoice, useThemeChoice } from "./theme";
 import { firstGlyph } from "./ui";
 import { ROLE_LABEL, useSession, visibleCampaigns } from "./roleStore";
 import { standingOf } from "./can";
-import type { Standing } from "./can";
 import { setTabWorkspace } from "./api/client";
 import { pendingOrgName, readable, workspaceChanged } from "./api/identity";
 import { onboardingApi } from "./api/onboarding";
@@ -134,6 +134,13 @@ export function Nav({
   const [wsOpen, setWsOpen] = useState(false);
   const [meOpen, setMeOpen] = useState(false);
   const [scopeOpen, setScopeOpen] = useState(false);
+  /* The selected campaign's pages fold under its name, closed by default (owner, 14 Dec 2026); they open by themselves
+     when one of them is the page being shown, so the current page is never hidden. */
+  const onCampaignPage = CAMPAIGN_NAV.some((i) => i.id === route);
+  const [campOpen, setCampOpen] = useState(onCampaignPage);
+  useEffect(() => {
+    if (onCampaignPage) setCampOpen(true);
+  }, [onCampaignPage]);
   const [bellOpen, setBellOpen] = useState(false);
   const bellRef = useRef<HTMLButtonElement>(null);
   const wsRef = useRef<HTMLDivElement>(null);
@@ -142,6 +149,7 @@ export function Nav({
   const wsMenuId = useId();
   const meMenuId = useId();
   const scopeMenuId = useId();
+  const campaignListId = useId();
 
   /* The organisation is the tenant; the workspace is the scope inside it.
      See workspaces.ts — these were one value until they were not. */
@@ -447,7 +455,6 @@ export function Nav({
                     open={item.kind === "group" ? openGroups[item.id] === true : false}
                     onGroupClick={onGroupClick}
                     onGo={go}
-                    standing={standingOf(session)}
                   />
                 ))}
               </ul>
@@ -471,21 +478,21 @@ export function Nav({
                 in the order a user expects. */}
             {campaign.id ? (
               <div className="nav-scope" ref={scopeRef}>
-                <a
+                {/* A folder: pressing the name opens and closes its pages (Overview is the first of them). */}
+                <button
+                  type="button"
                   className="nav-row nav-scope-link"
-                  href={`#${ROUTES["campaign-overview"].path}`}
-                  aria-current={undefined}
+                  aria-expanded={campOpen}
+                  aria-controls={campaignListId}
                   data-label={campaign.name}
                   title={campaign.name}
-                  onClick={(e) => {
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                    e.preventDefault();
-                    go("campaign-overview");
-                  }}
+                  onClick={() => setCampOpen((v) => !v)}
                 >
-                  <FolderOpen className="nav-ico" size={ICON} weight={WEIGHT} aria-hidden="true" />
+                  {/* The campaign's own mark: its letters on a soft tint, the one accented thing in this block. */}
+                  <span className="nav-ico nav-scope-ico" aria-hidden="true"><span className="nav-scope-chip">{campaignInitials(campaign.name)}</span></span>
                   <span className="nav-label nav-fade">{campaign.name}</span>
-                </a>
+                  <CaretDown className={`nav-scope-fold nav-fade${campOpen ? " is-open" : ""}`} size={11} weight="bold" aria-hidden="true" />
+                </button>
 
                 <button
                   type="button"
@@ -494,9 +501,10 @@ export function Nav({
                   aria-expanded={scopeOpen}
                   aria-haspopup="menu"
                   aria-controls={scopeOpen ? scopeMenuId : undefined}
-                  aria-label={`Options for ${campaign.name}`}
+                  aria-label={`Switch campaign (now ${campaign.name})`}
+                  title="Switch campaign"
                 >
-                  <DotsThree size={16} weight="bold" aria-hidden="true" />
+                  <CaretUpDown size={15} weight="bold" aria-hidden="true" />
                 </button>
 
                 {scopeOpen && (
@@ -578,19 +586,28 @@ export function Nav({
               </div>
             )}
 
-            {campaign.id && <ul className="nav-list nav-campaign-list">
-              {CAMPAIGN_NAV.map((item) => (
-                <Row
-                  key={item.id}
-                  item={item}
-                  route={route}
-                  railed={railed}
-                  open={false}
-                  onGroupClick={onGroupClick}
-                  onGo={go}
-                />
-              ))}
-            </ul>}
+            {campaign.id && (
+              <div
+                className={`nav-campaign-fold${campOpen ? " is-open" : ""}`}
+                id={campaignListId}
+                /* Folded, its links are out of the tab order and hidden from screen readers too. */
+                ref={(el) => { if (el) el.toggleAttribute("inert", !campOpen); }}
+              >
+                <ul className="nav-list nav-campaign-list">
+                  {CAMPAIGN_NAV.map((item) => (
+                    <Row
+                      key={item.id}
+                      item={item}
+                      route={route}
+                      railed={railed}
+                      open={false}
+                      onGroupClick={onGroupClick}
+                      onGo={go}
+                    />
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </nav>
 
@@ -724,7 +741,7 @@ function useShortWindow(): boolean {
 }
 
 function Row({
-  item, route, railed, open, onGroupClick, onGo, standing,
+  item, route, railed, open, onGroupClick, onGo,
 }: {
   item: NavItem | NavLeaf;
   route: RouteId;
@@ -732,7 +749,6 @@ function Row({
   open: boolean;
   onGroupClick: (id: string) => void;
   onGo: (id: RouteId) => void;
-  standing?: Standing | null;
 }) {
   const short = useShortWindow();
   if (item.kind === "leaf") {
@@ -829,7 +845,7 @@ function Row({
                     onGo(child.id);
                   }}
                 >
-                  {navLabel(child.id, child.label, standing)}
+                  {child.label}
                 </a>
               </li>
             );

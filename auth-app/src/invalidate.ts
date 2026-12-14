@@ -411,7 +411,6 @@ export const VIEWS_OF_ROUTE: Readonly<Record<string, readonly View[]>> = {
   "campaign-forms": ["forms", "boards"],
   "campaign-calls": ["boards"],
   settings: ["members", "connections", "memory", "schedules", "clients"],
-  "analytics-outreach": ["campaigns"],
   "analytics-projects": ["campaigns", "boards"],
 };
 

@@ -683,6 +683,11 @@
 }
 
 .ps-sec { display: grid; gap: 12px; padding: 22px 0 24px; border-bottom: 1px solid var(--nav-rule); }
+/* A section that lands after the profile is read (the career, the education, in place of the shimmer) fades up into
+   place instead of appearing at once. */
+.ps-sec { animation: ps-sec-in 280ms var(--ease-out) both; }
+@keyframes ps-sec-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ps-sec { animation: none; } }
 .ps-sec.is-last { border-bottom: 0; }
 
 .ps-h { margin: 4px 0 0; font: 600 15px/1.3 var(--ui); letter-spacing: -0.014em; color: var(--ink); }

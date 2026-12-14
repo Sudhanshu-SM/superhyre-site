@@ -1,4 +1,4 @@
-import { CaretDown, Check, Checks, MagnifyingGlass, X } from "@phosphor-icons/react";
+import { BookmarkSimple, CaretDown, Check, Checks, DownloadSimple, FileCsv, FileXls, MagnifyingGlass, X } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { FitShown, ShowState, SortBy } from "../model/feed";
 
@@ -21,11 +21,13 @@ const SORT_OPTIONS: ReadonlyArray<readonly [SortBy, string]> = [
  * It never changes the next search (that is the filters, on the left). Owner, 11 Dec 2026: less to read, nothing that needs
  * explaining.
  */
-export function ShowBar({ show, onChange, counts, newCount, newTotal, onMarkAllSeen, hasPeople, action }: {
+export function ShowBar({ show, onChange, counts, shortlisted, newCount, newTotal, onMarkAllSeen, hasPeople, action, exportCount = 0, onExport }: {
   show: ShowState;
   onChange: (next: ShowState) => void;
   /** How many each fit tab holds. */
   counts: Record<FitShown, number>;
+  /** How many are shortlisted: the Shortlisted list's count. */
+  shortlisted: number;
   newCount: number;
   /** How many came in new on this visit: the count works down from it, and at none left it reads "All seen". */
   newTotal: number;
@@ -35,8 +37,13 @@ export function ShowBar({ show, onChange, counts, newCount, newTotal, onMarkAllS
   hasPeople: boolean;
   /** At the right end, after a divider: the search action. */
   action: ReactNode;
+  /** How many people the list on screen holds: what an export would carry. */
+  exportCount?: number;
+  /** Downloads the list on screen, in its order. */
+  onExport?: (format: "csv" | "xlsx") => void;
 }) {
   const set = <K extends keyof ShowState>(key: K, value: ShowState[K]) => onChange({ ...show, [key]: value });
+  const onList = show.list === "shortlisted";
   const [finding, setFinding] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const findOpen = finding || show.query !== "";
@@ -48,23 +55,36 @@ export function ShowBar({ show, onChange, counts, newCount, newTotal, onMarkAllS
     <div className="snc-tools">
       {hasPeople && (
         <div className="snc-show" role="toolbar" aria-label="Show">
-          <div className="snc-fits" role="radiogroup" aria-label="Fit">
+          <div className="snc-fits" role="radiogroup" aria-label="Which people">
             {FIT_TABS.filter(([v]) => v === "all" || counts[v] > 0 || show.fit === v).map(([v, words]) => (
               <button
                 key={v}
                 type="button"
                 role="radio"
-                aria-checked={show.fit === v}
-                className={`snc-fit-tab${show.fit === v ? " is-on" : ""}`}
-                onClick={() => set("fit", v)}
+                aria-checked={!onList && show.fit === v}
+                className={`snc-fit-tab${!onList && show.fit === v ? " is-on" : ""}`}
+                onClick={() => onChange({ ...show, list: "waiting", fit: v })}
               >
                 {words}
                 <span className="snc-fit-n">{counts[v]}</span>
               </button>
             ))}
+            {/* The people already shortlisted, as their own list after the fit tabs (owner, 14 Dec 2026). */}
+            <span className="snc-fits-gap" aria-hidden="true" />
+            <button
+              type="button"
+              role="radio"
+              aria-checked={onList}
+              className={`snc-fit-tab is-shortlist${onList ? " is-on" : ""}`}
+              onClick={() => onChange({ ...show, list: "shortlisted" })}
+            >
+              <BookmarkSimple size={14} weight={onList ? "fill" : "bold"} aria-hidden="true" />
+              Shortlisted
+              <span key={shortlisted} className="snc-fit-n is-bump">{shortlisted}</span>
+            </button>
           </div>
 
-          {(newCount > 0 || show.newOnly) && (
+          {!onList && (newCount > 0 || show.newOnly) && (
             <span className="snc-new-group">
               {/* Works down to none as people are opened, with a bar under it filling as it goes. */}
               <button
@@ -88,7 +108,7 @@ export function ShowBar({ show, onChange, counts, newCount, newTotal, onMarkAllS
               )}
             </span>
           )}
-          {newCount === 0 && newTotal > 0 && !show.newOnly && (
+          {!onList && newCount === 0 && newTotal > 0 && !show.newOnly && (
             <span className="snc-all-seen" role="status">
               <Check size={14} weight="bold" aria-hidden="true" />
               All seen
@@ -137,9 +157,46 @@ export function ShowBar({ show, onChange, counts, newCount, newTotal, onMarkAllS
             </select>
             <CaretDown size={12} weight="bold" aria-hidden="true" />
           </label>
+          {onExport && <ExportMenu count={exportCount} onExport={onExport} />}
         </div>
       )}
       <div className="snc-tools-act">{action}</div>
     </div>
+  );
+}
+
+/** "Export": the people on screen, as they are listed, to a CSV or an Excel file. */
+function ExportMenu({ count, onExport }: { count: number; onExport: (format: "csv" | "xlsx") => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const pick = (f: "csv" | "xlsx") => { setOpen(false); onExport(f); };
+  const who = `${count} ${count === 1 ? "person" : "people"}, in this order`;
+  return (
+    <span className="snc-exp" ref={box}>
+      <button type="button" className="snc-exp-btn" aria-haspopup="menu" aria-expanded={open} aria-label="Export" title="Export" disabled={count === 0} onClick={() => setOpen((o) => !o)}>
+        <DownloadSimple size={15} weight="bold" aria-hidden="true" />
+        <span className="snc-exp-word">Export</span>
+      </button>
+      {open && (
+        <span className="snc-exp-menu" role="menu">
+          <button type="button" role="menuitem" className="snc-exp-item" onClick={() => pick("xlsx")}>
+            <FileXls size={18} aria-hidden="true" />
+            <span><b>Excel</b><small>{who}</small></span>
+          </button>
+          <button type="button" role="menuitem" className="snc-exp-item" onClick={() => pick("csv")}>
+            <FileCsv size={18} aria-hidden="true" />
+            <span><b>CSV</b><small>{who}</small></span>
+          </button>
+        </span>
+      )}
+    </span>
   );
 }

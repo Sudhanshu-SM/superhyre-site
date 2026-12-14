@@ -69,13 +69,11 @@ describe("the sidebar's head", () => {
     expect(css).toMatch(/@media \(min-width: 1024px\) and \(max-height: 800px\) \{\s*\.nav-campaign \{ margin-top: 6px; \}\s*\}/);
   });
 
-  it("leaves the collapsed rail's head as it was", () => {
-    const rail = /\/\* The collapsed rail keeps its compact head[^]*?\n\}/.exec(css)?.[0] ?? "";
-    expect(rail).toContain(".nav.is-railed .nav-head { height: 48px; padding-top: 0; margin-bottom: 0; }");
-    expect(rail).toContain(".nav.is-railed .nav-ws-block { padding-top: 0; padding-bottom: 8px; }");
-    expect(rail).toContain(".nav.is-railed .nav-ws-trigger { min-height: 0; }");
-    expect(rail).toContain(".nav.is-railed .nav-tools { padding-bottom: 12px; }");
-    expect(rail).toContain(".nav.is-railed .nav-find { height: 34px; }");
-    expect(rail).toContain(".nav.is-railed .nav-body { padding-top: 0; }");
+  // Owner, 14 Dec 2026: nothing moves vertically when the sidebar folds, so the rail has no compact head of its own.
+  it("keeps the collapsed rail at the open panel's heights", () => {
+    expect(css).not.toMatch(/\.nav\.is-railed \.nav-head \{[^}]*height/);
+    expect(css).not.toMatch(/\.nav\.is-railed \.nav-(ws-block|tools|body|find) \{[^}]*(padding|height)/);
+    expect(css).not.toMatch(/\.nav\.is-railed \{ --nav-row-h/);
+    expect(css).toContain(".nav.is-railed .nav-nudge { margin-right: calc((var(--nav-icon-box) - 22px) / 2); }");
   });
 });

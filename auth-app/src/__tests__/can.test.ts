@@ -30,6 +30,8 @@ const MATRIX: ReadonlyArray<readonly [Capability, boolean, boolean, boolean, boo
   ["member.setRole", false, true, true, false],
   ["member.remove", false, true, false, false],
   // The Teams page is for the owner and admins; making and deleting a team is the owner's
+  // See the whole team in Analytics (Recruiters, anyone's page); everyone else has My work
+  ["analytics.team", false, true, true, false],
   ["teams.manage", false, true, true, false],
   ["teams.create", false, true, false, false],
   // Organisation name, logo, join policy

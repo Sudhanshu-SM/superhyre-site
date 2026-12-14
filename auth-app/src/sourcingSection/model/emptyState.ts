@@ -5,7 +5,7 @@ import type { EmptyArtName } from "../../EmptyArt";
  * (tested in __tests__/sourcingFeed.test.ts): the feed only draws what this returns.
  */
 
-export type EmptyKind = "no-jd" | "ready" | "searching" | "nobody-new" | "failed" | "all-reviewed" | "hidden-by-show";
+export type EmptyKind = "no-jd" | "ready" | "searching" | "nobody-new" | "failed" | "all-reviewed" | "hidden-by-show" | "no-shortlist";
 
 export type EmptyInput = {
   /** The people found could not be read. */
@@ -20,6 +20,9 @@ export type EmptyInput = {
   searching: boolean;
   /** The source has nobody new inside the filters. */
   exhausted: boolean;
+  /** The Shortlisted list is open, and how many are on it. */
+  list?: "waiting" | "shortlisted";
+  shortlisted?: number;
 };
 
 export function emptyKindOf(s: EmptyInput): EmptyKind | null {
@@ -29,6 +32,7 @@ export function emptyKindOf(s: EmptyInput): EmptyKind | null {
     if (!s.hasJd) return "no-jd";
     return s.exhausted ? "nobody-new" : "ready";
   }
+  if (s.list === "shortlisted") return (s.shortlisted ?? 0) === 0 ? "no-shortlist" : s.shown === 0 ? "hidden-by-show" : null;
   if (s.waiting === 0) return s.searching ? "searching" : "all-reviewed";
   return s.shown === 0 ? "hidden-by-show" : null;
 }
@@ -85,5 +89,11 @@ export const EMPTY_COPY: Record<EmptyKind, EmptyCopy> = {
     title: "Nobody here with these choices",
     line: "The people found are still there. Show everyone to see them.",
     actions: [["clear-show", "Show everyone"]],
+  },
+  "no-shortlist": {
+    art: { name: "empty-candidates", size: 152 },
+    title: "Nobody shortlisted yet",
+    line: "Shortlist people from the list and they gather here, ready for outreach.",
+    actions: [["clear-show", "Back to the people found"]],
   },
 };

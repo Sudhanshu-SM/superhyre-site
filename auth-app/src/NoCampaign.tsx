@@ -41,7 +41,10 @@ export function NoCampaign({
   onPick,
   onNew,
   onAll,
+  forSourcing = false,
 }: {
+  /** On Sourcing: says what a campaign is for here, and "New campaign" makes one in place. */
+  forSourcing?: boolean;
   rows: readonly CampaignRow[];
   canCreate: boolean;
   onPick: (row: CampaignRow) => void;
@@ -54,10 +57,12 @@ export function NoCampaign({
       <section className="nc" aria-labelledby="nc-h">
         <WaitingFolder />
         <div className="nc-body">
-          <h1 id="nc-h" className="nc-h">No campaign selected</h1>
+          <h1 id="nc-h" className="nc-h">{forSourcing ? (recent.length ? "Pick a campaign to search for" : "Start a campaign to search for people") : "No campaign selected"}</h1>
           <p className="nc-lede">
             {recent.length
-              ? "Choose one in the sidebar, or pick up where you left off."
+              ? forSourcing ? "Sourcing finds people for one campaign at a time. Pick one, or start a new one." : "Choose one in the sidebar, or pick up where you left off."
+              : canCreate && forSourcing
+                ? "Add the job description and I'll set up the search filters from it, then find people."
               : canCreate
                 ? "There are no campaigns here yet. Start one and the agent can begin finding people."
                 : "You're not on any campaigns yet. An admin can add you to one."}
@@ -86,8 +91,8 @@ export function NoCampaign({
               </button>
             )}
             {rows.length > recent.length && (
-              <button type="button" className="nc-link" onClick={onAll}>
-                See all {rows.length} campaigns
+              <button type="button" className="ct-btn" onClick={onAll}>
+                See all {rows.length} campaigns <ArrowRight size={14} aria-hidden="true" />
               </button>
             )}
           </div>

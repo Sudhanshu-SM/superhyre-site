@@ -1,4 +1,4 @@
-import { BookmarkSimple, Briefcase, Check, Clock, LinkedinLogo, MapPin, Question, Sparkle, X } from "@phosphor-icons/react";
+import { BookmarkSimple, Check, LinkedinLogo, Question, X } from "@phosphor-icons/react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import { Face, requirementLabel } from "../../Sourcing";
@@ -8,7 +8,10 @@ import type { FitTone } from "../model/feed";
 
 export type PersonCardProps = {
   person: Candidate;
-  fit: { tone: FitTone; label: string };
+  /* The fit as two plain values, not an object made fresh on every render, so memo holds and a click elsewhere in the
+     list re-renders only the cards it changed. */
+  fitTone: FitTone;
+  fitLabel: string;
   /** Said on the card only when the group it sits in does not already say it (Best fit groups by fit). */
   showFit: boolean;
   isNew: boolean;
@@ -18,11 +21,14 @@ export type PersonCardProps = {
   active: boolean;
   /** This member may shortlist and reject on the campaign. */
   mayDecide: boolean;
+  /** On the shortlist already: the card offers taking them off it instead of Shortlist and Reject. */
+  shortlisted?: boolean;
   /** The words the role asks for (model/card keywordsOf), marked on the card. */
   keywords: ReadonlySet<string>;
   onOpen: (id: string) => void;
   onShortlist: (id: string) => void;
   onReject: (id: string) => void;
+  onTakeBack?: (id: string) => void;
 };
 
 /** A press on a button or link inside the card is that control's, not "open this person". */
@@ -42,7 +48,8 @@ const readOf = (p: Candidate) => (p.summary ?? "").replace(/^[^:]{1,40}:\s*/, ""
  * The two groups of rows stack in a narrow or middle feed and stand side by side in a wide one, so the card fills its
  * width instead of leaving it blank. A press anywhere else on the card opens their full profile beside the list.
  */
-export const PersonCard = memo(function PersonCard({ person, fit, showFit, isNew, arriving, active, mayDecide, keywords, onOpen, onShortlist, onReject }: PersonCardProps) {
+export const PersonCard = memo(function PersonCard({ person, fitTone, fitLabel, showFit, isNew, arriving, active, mayDecide, shortlisted = false, keywords, onOpen, onShortlist, onReject, onTakeBack }: PersonCardProps) {
+  const fit = { tone: fitTone, label: fitLabel };
   const facts = useMemo(() => cardFactsOf(person, requirementLabel, keywords), [person, keywords]);
   const open = () => onOpen(person.id);
   const row = (label: CardRow["label"]) => facts.rows.find((r) => r.label === label);
@@ -80,7 +87,7 @@ export const PersonCard = memo(function PersonCard({ person, fit, showFit, isNew
         if (e.key === "Enter" && !fromControl(e)) open();
       }}
     >
-      <Face c={person} size={44} />
+      <Face c={person} size={48} eager />
       {/* Not opened yet (owner, 13 Dec 2026): a green tag on the card's top-right corner, and the card reads as unread until
           they are, the way new mail does. A label, not a control: opening the card is what clears it. */}
       {(isNew || clearing) && <NewRibbon />}
@@ -96,14 +103,27 @@ export const PersonCard = memo(function PersonCard({ person, fit, showFit, isNew
             )}
           </h3>
           <p className="snc-meta">
-            {facts.years && <Meta icon={<Briefcase size={14} aria-hidden="true" />}>{facts.years}</Meta>}
-            {facts.location && <Meta icon={<MapPin size={14} aria-hidden="true" />}>{facts.location}</Meta>}
-            {facts.tenure && <Meta icon={<Clock size={14} aria-hidden="true" />}>{facts.tenure}</Meta>}
+            {/* Plain words, no icon on each (an icon per fact is the commonest tell of a stock card). */}
+            {facts.years && <span className="snc-meta-item">{facts.years}</span>}
+            {facts.location && <span className="snc-meta-item">{facts.location}</span>}
+            {facts.tenure && <span className="snc-meta-item">{facts.tenure}</span>}
             {facts.flags.map((f) => <span key={f} className="snc-flag">{f}</span>)}
           </p>
           <div className="snc-end">
             {showFit && <span className={`snc-fit is-${fit.tone}`}>{fit.label}</span>}
-            {mayDecide && (
+            {shortlisted ? (
+              <button
+                type="button"
+                className="snc-btn is-sm is-kept"
+                disabled={!mayDecide || !onTakeBack}
+                onClick={() => onTakeBack?.(person.id)}
+                aria-label={`Take ${person.name} off the shortlist`}
+                title={mayDecide ? "Take off the shortlist" : "Shortlisted"}
+              >
+                <BookmarkSimple size={14} weight="fill" aria-hidden="true" />
+                <span className="snc-act-label">Shortlisted</span>
+              </button>
+            ) : mayDecide && (
               <>
                 <button type="button" className="snc-btn is-sm is-keep" onClick={() => onShortlist(person.id)} aria-label={`Shortlist ${person.name}`}>
                   <BookmarkSimple size={14} weight="bold" aria-hidden="true" />
@@ -119,7 +139,6 @@ export const PersonCard = memo(function PersonCard({ person, fit, showFit, isNew
 
         {read && (
           <p className="snc-read">
-            <Sparkle size={12} weight="fill" aria-hidden="true" />
             <span>{read}</span>
           </p>
         )}
@@ -187,14 +206,6 @@ export const PersonCard = memo(function PersonCard({ person, fit, showFit, isNew
   );
 });
 
-function Meta({ icon, children }: { icon: ReactNode; children: ReactNode }) {
-  return (
-    <span className="snc-meta-item">
-      {icon}
-      {children}
-    </span>
-  );
-}
 
 function Row({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
   return (

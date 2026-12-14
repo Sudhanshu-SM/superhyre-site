@@ -52,8 +52,16 @@ export function pollDelay(attempt: number): number {
 
 /* ── the store ── */
 
-type Entry = { specs: Specs | null; run: SpecRun | null; error: string | null };
-const EMPTY: Entry = { specs: null, run: null, error: null };
+type Entry = {
+  specs: Specs | null;
+  run: SpecRun | null;
+  error: string | null;
+  /** Drafts this console asked for that have not answered yet (`draftSpec`): the server runs these in the request, not as a run. */
+  asked: number;
+  /** Why the last draft this console asked for failed; cleared by the next one. */
+  draftError: string | null;
+};
+const EMPTY: Entry = { specs: null, run: null, error: null, asked: 0, draftError: null };
 const entries = new Map<string, Entry>();
 const listeners = new Set<() => void>();
 const watchers = new Map<string, number>();
@@ -66,7 +74,8 @@ const emit = () => { for (const l of listeners) l(); };
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 
 const entryOf = (id: string): Entry => entries.get(id) ?? EMPTY;
-const drafting = (e: Entry) => draftingNow(e.run, e.specs?.latest);
+const drafting = (e: Entry) => e.asked > 0 || draftingNow(e.run, e.specs?.latest);
+const setEntry = (id: string, patch: Partial<Entry>) => { entries.set(id, { ...entryOf(id), ...patch }); emit(); };
 
 async function newestRun(campaignId: string): Promise<SpecRun | null> {
   try {
@@ -76,6 +85,13 @@ async function newestRun(campaignId: string): Promise<SpecRun | null> {
     // An older server, or a run list this person can't read: the spec itself still loads.
     return null;
   }
+}
+
+/** A read that started before a draft landed must not take the drafted spec away: the newer latest wins. */
+function newer(read: Specs, have: Specs | null): Specs {
+  const a = read.latest, b = have?.latest;
+  if (!b || (a && (a.version > b.version || (a.version === b.version && Date.parse(a.createdAt) >= Date.parse(b.createdAt))))) return read;
+  return { latest: b, approved: read.approved ?? have?.approved ?? null };
 }
 
 /** Reads the spec and the newest spec run now. Resolves once the store has them. */
@@ -90,9 +106,11 @@ export function reloadSpec(campaignId: string): Promise<void> {
       newestRun(campaignId),
     ]);
     if (asked !== epoch) return;
+    /* What this console is drafting right now is kept: a read that lands mid-draft must not say the draft is over. */
+    const now = entryOf(campaignId);
     const next: Entry = specs.ok
-      ? { specs: specs.s, run: latestRun, error: null }
-      : { specs: was.specs, run: latestRun ?? was.run, error: messageOf(specs.err) };
+      ? { specs: newer(specs.s, now.specs), run: latestRun, error: null, asked: now.asked, draftError: now.draftError }
+      : { specs: now.specs ?? was.specs, run: latestRun ?? was.run, error: messageOf(specs.err), asked: now.asked, draftError: now.draftError };
     entries.set(campaignId, next);
     emit();
     /* A draft that was on its way has landed (or ended): the campaign's log and figures catch up. */
@@ -101,6 +119,34 @@ export function reloadSpec(campaignId: string): Promise<void> {
   })().finally(() => { if (loading.get(campaignId) === run) loading.delete(campaignId); });
   loading.set(campaignId, run);
   return run;
+}
+
+/**
+ * The one way the console drafts a campaign's role spec (from the job description saved on it, pasted text, or a file).
+ * Every screen showing that campaign's requirements reads the same store, so all of them say "drafting" while it runs,
+ * show the spec the moment it lands, and say why if it failed. Never call `specApi.draft` / `draftFromFile` directly
+ * (a test holds this): a screen that does is left showing a spec read from before the draft.
+ */
+export function draftSpec(campaignId: string, from: { jdText?: string | undefined; file?: File | undefined } = {}): Promise<SpecRow> {
+  setEntry(campaignId, { asked: entryOf(campaignId).asked + 1, draftError: null });
+  const call = from.file ? specApi.draftFromFile(campaignId, from.file) : specApi.draft(campaignId, from.jdText);
+  const done = (patch: Partial<Entry>) => {
+    const e = entryOf(campaignId);
+    setEntry(campaignId, { ...patch, asked: Math.max(0, e.asked - 1) });
+    refreshCampaign(campaignId);
+    void reloadSpec(campaignId).catch(() => undefined);
+  };
+  return call.then(
+    (row) => {
+      const e = entryOf(campaignId);
+      done({ specs: { latest: row, approved: e.specs?.approved ?? null }, error: null });
+      return row;
+    },
+    (err: unknown) => {
+      done({ draftError: messageOf(err) });
+      throw err;
+    },
+  );
 }
 
 /** While something is watching and a draft is on its way, the next read is already booked. */
@@ -153,22 +199,30 @@ export type CampaignSpec = {
   drafting: boolean;
   /** The last draft ended without a spec. */
   failed: boolean;
+  /** Why the last draft asked from this console failed, in words to show. */
+  draftError: string | null;
   error: string | null;
   reload: () => Promise<void>;
 };
 
-/** The campaign's role spec, kept fresh while a draft is on its way. Nothing is asked on fixtures. */
-export function useCampaignSpec(campaignId: string): CampaignSpec {
-  useEffect(() => (LIVE && campaignId ? watch(campaignId) : undefined), [campaignId]);
-  const e = useSyncExternalStore(subscribe, () => entryOf(campaignId));
-  const reload = useCallback(() => reloadSpec(campaignId), [campaignId]);
+/** The campaign's role spec as the store holds it now (what `useCampaignSpec` shows, without the reload). */
+export function specState(campaignId: string): Omit<CampaignSpec, "reload"> {
+  const e = entryOf(campaignId);
   return {
     ready: !LIVE || e.specs !== null || e.error !== null,
     latest: e.specs?.latest ?? null,
     approved: e.specs?.approved ?? null,
     drafting: LIVE && drafting(e),
-    failed: draftFailed(e.run, e.specs?.latest),
+    failed: e.draftError !== null || draftFailed(e.run, e.specs?.latest),
+    draftError: e.draftError,
     error: e.error,
-    reload,
   };
+}
+
+/** The campaign's role spec, kept fresh while a draft is on its way. Nothing is asked on fixtures. */
+export function useCampaignSpec(campaignId: string): CampaignSpec {
+  useEffect(() => (LIVE && campaignId ? watch(campaignId) : undefined), [campaignId]);
+  useSyncExternalStore(subscribe, () => entryOf(campaignId));
+  const reload = useCallback(() => reloadSpec(campaignId), [campaignId]);
+  return { ...specState(campaignId), reload };
 }

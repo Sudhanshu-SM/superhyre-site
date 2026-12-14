@@ -1,0 +1,10 @@
+/* The hub's own bits; everything else is the kit (../kit/kit.css). Tokens only. */
+.axh2-out { display: grid; gap: 16px; padding: 4px 20px 16px; }
+.axh2-out-h { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
+.axh2-pair { display: grid; justify-items: end; gap: 0; }
+.axh2-pair b { font: var(--type-num-md); letter-spacing: var(--track-num-md); color: var(--ink); font-weight: 500; }
+.axh2-pair small { font: var(--type-caption); color: var(--ink-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .axh2-out * { transition: none; }
+}
