@@ -1,3 +1,4 @@
+import type { SourceProblem } from "../SourceProblemDialog";
 import { api } from "./client";
 
 /**
@@ -12,6 +13,8 @@ export type AutoSearchStatus = {
   nextAt: string | null;
   reason: string | null;
   agentId: string | null;
+  /** The last batch could not get people from its source, and why: shown once in a pop-up. Absent from older servers. */
+  problem?: { why: SourceProblem; at: string } | null;
 };
 
 export type AutoSearchSettings = {

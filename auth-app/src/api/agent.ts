@@ -1,3 +1,4 @@
+import type { SourceProblem } from "../SourceProblemDialog";
 import type { Adding, AddingGroup } from "../attachContract";
 import { api } from "./client";
 
@@ -495,7 +496,16 @@ export type SourcingStatus = {
   /** A search or a scoring going now, with its run to follow. Absent from older servers. */
   running?: { runId: string; kind: "search" | "rescore" } | null;
   /** The latest search or scoring that has ended, so a screen that was following it can show it done. Absent from older servers. */
-  lastRun?: { runId: string; kind: "search" | "rescore"; status: "done" | "failed" | "cancelled"; finishedAt: string | null } | null;
+  lastRun?: {
+    runId: string;
+    kind: "search" | "rescore";
+    status: "done" | "failed" | "cancelled";
+    finishedAt: string | null;
+    /** Why its outside source brought nobody (switched off, turned down, used up, no answer); absent from older servers. */
+    problem?: SourceProblem | null;
+    /** A failed run's own words. */
+    error?: string | null;
+  } | null;
   requests: number;
   nextSize: number;
   exhausted: boolean;

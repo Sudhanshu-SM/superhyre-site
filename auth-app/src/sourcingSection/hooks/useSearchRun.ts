@@ -7,6 +7,7 @@ import { LIVE } from "../../api/client";
 import { getSet, putSet } from "../../liveCandidates";
 import { useToast } from "../../toast";
 import { demoSearch } from "../demo";
+import type { SearchTrouble } from "../../SourceProblemDialog";
 
 export type SearchRun = {
   /** The campaign's sourcing as the server says it stands; null until read. */
@@ -19,6 +20,11 @@ export type SearchRun = {
   problem: string | null;
   /** How the search this page started ended, in words ("Found 4 new people"); null until one ends. */
   outcome: string | null;
+  /** The search this page started could not get people from its source, or stopped: the page shows it in a pop-up. */
+  trouble: SearchTrouble | null;
+  clearTrouble: () => void;
+  /** The last Search now again, the same size. */
+  retry: () => void;
   /** Searches with the saved filters; `want` is how many people to look for. Rejects, with why, when it didn't start. */
   searchNow: (want: number) => Promise<void>;
   /** Scores the people found and not read yet. */
@@ -49,6 +55,8 @@ export function useSearchRun({ campaignId, onPeopleChanged, watchToo, autoScore 
   const [justStarted, setJustStarted] = useState(false);
   const [startedRun, setStartedRun] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<string | null>(null);
+  const [trouble, setTrouble] = useState<SearchTrouble | null>(null);
+  const lastWant = useRef(0);
   /* How many people the campaign had when the search was pressed, to say how many it added. */
   const shownBefore = useRef<number | null>(null);
   const changed = useRef(onPeopleChanged);
@@ -76,6 +84,13 @@ export function useSearchRun({ campaignId, onPeopleChanged, watchToo, autoScore 
     shownBefore.current = null;
     if (before === null) return;
     const added = Math.max(0, status.shown - before);
+    const last = status.lastRun;
+    /* A source that could not be used, or a search that stopped, is said in a pop-up: not a toast that reads like "nobody fits". */
+    if (last.status === "failed" || last.problem) {
+      setTrouble(last.status === "failed" ? { why: "failed", error: last.error ?? null } : { why: last.problem!, error: null, found: added });
+      setOutcome(added > 0 ? `Found ${added} new ${added === 1 ? "person" : "people"}.` : null);
+      return;
+    }
     const words = status.lastRun.status === "failed"
       ? "The search stopped before it finished. Try again."
       : added > 0
@@ -124,6 +139,8 @@ export function useSearchRun({ campaignId, onPeopleChanged, watchToo, autoScore 
     async (want: number) => {
       setProblem(null);
       setOutcome(null);
+      setTrouble(null);
+      lastWant.current = want;
       setStarting(true);
       if (!LIVE) {
         await demoSearch(campaignId, want, putSet, getSet).finally(() => setStarting(false));
@@ -164,6 +181,9 @@ export function useSearchRun({ campaignId, onPeopleChanged, watchToo, autoScore 
     scoring: running?.kind === "rescore",
     problem,
     outcome,
+    trouble,
+    clearTrouble: () => setTrouble(null),
+    retry: () => { if (lastWant.current > 0) void searchNow(lastWant.current).catch(() => undefined); },
     searchNow,
     scoreRest,
   };

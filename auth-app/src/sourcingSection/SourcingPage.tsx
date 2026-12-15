@@ -24,6 +24,7 @@ import { AutoSearchControl } from "./components/controls/AutoSearchControl";
 import { JdControl } from "./components/controls/JdControl";
 import { CampaignPicker } from "./components/controls/CampaignPicker";
 import { SourcePicker } from "./components/controls/SourcePicker";
+import { autoProblemSeen, markAutoProblemSeen, SourceProblemDialog } from "../SourceProblemDialog";
 import { ControlBar } from "./components/ControlBar";
 import { SkeletonList } from "./components/CardSkeleton";
 import { EmptyState } from "./components/EmptyState";
@@ -112,6 +113,17 @@ export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onP
   }, [autoOn, autoLooking, campaignId]);
   const searching = search.searching || autoLooking || !!demo?.searching;
 
+  /* Automated search could not get people from its source: said once in a pop-up for each time it began, then not again. */
+  const autoProblem = autoStatus?.problem ?? null;
+  const [autoProblemOpen, setAutoProblemOpen] = useState(false);
+  useEffect(() => {
+    setAutoProblemOpen(!!autoProblem && !autoProblemSeen(campaignId, autoProblem.at));
+  }, [autoProblem?.at, autoProblem, campaignId]);
+  const closeAutoProblem = () => {
+    if (autoProblem) markAutoProblemSeen(campaignId, autoProblem.at);
+    setAutoProblemOpen(false);
+  };
+
   /* ── what the feed shows ── */
   const [show, setShow] = useState<ShowState>(DEFAULT_SHOW);
   const waiting = useMemo(() => people.filter((c) => !decisions.all[c.id]), [people, decisions.all]);
@@ -187,7 +199,7 @@ export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onP
       ...(goNextNew ? { nextNew: goNextNew } : {}),
       ...(may && openId ? { shortlist: () => decisions.shortlist(openId), reject: () => decisions.askReject(openId) } : {}),
     },
-    decisions.rejecting === null && !jdOpen,
+    decisions.rejecting === null && !jdOpen && !search.trouble && !autoProblemOpen,
   );
 
   const fitOf = useCallback((c: Candidate) => ({ tone: fitToneOf(c), label: fitLabelOf(c) }), []);
@@ -387,6 +399,12 @@ export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onP
         onPass={decisions.rejectWith}
       />
       <JobDescriptionPopup open={jdOpen} onClose={() => setJdOpen(false)} campaignId={campaignId} />
+      <SourceProblemDialog trouble={search.trouble} from="search" onClose={search.clearTrouble} onRetry={search.retry} />
+      <SourceProblemDialog
+        trouble={!search.trouble && autoProblemOpen && autoProblem ? { why: autoProblem.why } : null}
+        from="auto"
+        onClose={closeAutoProblem}
+      />
     </div>
   );
 }
