@@ -145,21 +145,42 @@ describe("a person's card", () => {
         ],
       } as unknown as MatchResultView,
     });
-    const facts = cardFactsOf(c, (t) => t, keywordsOf(["Advanced SQL and A/B testing", "Product Analyst"]));
+    const facts = cardFactsOf(c, (t) => t, keywordsOf(["Advanced SQL and A/B testing", "Product Analyst"]), ["Product Analyst", "SQL"]);
     expect(facts).toMatchObject({ years: "5 yrs", tenure: "2 yrs a job", location: "Bengaluru", flags: ["Open to work"] });
     expect(facts.rows.map((r) => r.label)).toEqual(["Current", "Previous", "Education", "Skills"]);
     expect(text(facts.rows[0])).toEqual(["Product Analyst at Swiggy"]);
     expect(marked(facts.rows[0])).toEqual(["Product Analyst"]);
     expect(facts.rows[1]).toMatchObject({ more: 1 });
     expect(text(facts.rows[2])).toEqual(["B.Tech, IIT Kharagpur"]);
-    /* The role's skills come first, marked; the rest are counted. */
+    /* A filter's skills first, then the role's, the rest counted; only what a filter names is marked. */
     expect(text(facts.rows[3]).slice(0, 2)).toEqual(["SQL", "A/B testing"]);
-    expect(marked(facts.rows[3])).toEqual(["SQL", "A/B testing"]);
+    expect(marked(facts.rows[3])).toEqual(["SQL"]);
     expect(facts.rows[3]).toMatchObject({ more: 10 });
     /* Nice-to-haves are not must-haves; a clear miss is named before one still to check. */
     expect(facts.must).toMatchObject({ met: 2, total: 4, gap: { text: "Python", kind: "missing" } });
     /* The check line: met first, then the miss, then what is still to check. */
     expect(facts.must?.items.map((i) => i.state)).toEqual(["met", "met", "missing", "to check"]);
+  });
+
+  it("marks only filter values, each once on a card, and never a company the filters don't name", () => {
+    const c = person("d", {
+      headline: "Equity Research Analyst at Motilal Oswal | CFA Charterholder",
+      glance: {
+        jobs: [{ title: "Equity Research Analyst", company: "Motilal Oswal", current: true }, { title: "Risk Analyst", company: "Kotak Securities", current: false }],
+        schools: [{ school: "NMIMS Mumbai", degree: "MBA" }],
+        skills: ["CFA Charterholder", "Valuation", "Financial Modeling"],
+        skillCount: 3,
+      },
+    } as never);
+    const facts = cardFactsOf(c, (t) => t, keywordsOf(["Valuation", "Analyst"]), ["Equity Research Analyst", "CFA", "MBA"], "Equity research analyst, CFA charterholder, MBA.");
+    expect(facts.rows.map((r) => [r.label, marked(r)])).toEqual([
+      ["Current", ["Equity Research Analyst"]],
+      ["Previous", []],
+      ["Education", ["MBA"]],
+      ["Skills", ["CFA"]],
+    ]);
+    /* Already marked above: the read line repeats none of them. */
+    expect(facts.read.filter((m) => m.hit)).toEqual([]);
   });
 
   it("never says 'not listed': the role and skills come from the headline, and empty rows are left out", () => {
@@ -168,7 +189,7 @@ describe("a person's card", () => {
       totalYears: 0,
       result: { display: { label: "Needs more evidence", tone: "needs_evidence", note: null }, requirements: [{ text: "AWS", verdict: "unknown", importance: "must" }] } as unknown as MatchResultView,
     });
-    const facts = cardFactsOf(c, (t) => t, keywordsOf(["Production experience with Terraform"]));
+    const facts = cardFactsOf(c, (t) => t, keywordsOf(["Production experience with Terraform"]), ["Terraform"]);
     expect(facts.years).toBeNull();
     expect(facts.rows.map((r) => r.label)).toEqual(["Current", "Skills"]);
     expect(text(facts.rows[0])).toEqual(["Platform Engineer at CRED"]);

@@ -138,7 +138,7 @@ export type Match = {
   score: number | null;
   tier: "A" | "B" | "C" | null;
   knockedOut: string | null;
-  judgement: { verdicts: Verdict[]; strengths: string[]; concerns: string[] } | null;
+  judgement: { verdicts: Verdict[]; strengths: string[]; concerns: string[]; highlights?: string[] } | null;
   /** Fit, coverage, status, the requirement-level verdicts and the audit facts. Absent from older servers. */
   display?: MatchFit["display"];
   fit?: MatchFit["fit"];
@@ -480,7 +480,7 @@ export type MatchProfile = {
   stage: "rules" | "features" | "judged" | null;
   score: number | null;
   tier: "A" | "B" | "C" | null;
-  judgement: { verdicts: Verdict[]; strengths: string[]; concerns: string[] } | null;
+  judgement: { verdicts: Verdict[]; strengths: string[]; concerns: string[]; highlights?: string[] } | null;
 } & Partial<Omit<MatchFit, "score">> & { knockedOut?: string | null };
 
 export type SourcingStatus = {

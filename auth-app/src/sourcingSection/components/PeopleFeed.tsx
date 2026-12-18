@@ -25,6 +25,8 @@ export type FeedPeopleProps = {
   mayDecide: boolean;
   /** The words the role asks for, marked on every card. */
   keywords: ReadonlySet<string>;
+  /** The campaign's filter values, marked where a card shows them whole. */
+  filterTerms: readonly string[];
   onOpen: (id: string) => void;
   onShortlist: (id: string) => void;
   onReject: (id: string) => void;
@@ -96,7 +98,7 @@ export function PeopleFeed({ toolbar, notices, empty, incoming, ...people }: Fee
   );
 }
 
-const FeedGroups = memo(function FeedGroups({ groups, fitOf, isNew, arrived, openId, mayDecide, keywords, onOpen, onShortlist, onReject, shortlistedList, onTakeBack }: FeedPeopleProps) {
+const FeedGroups = memo(function FeedGroups({ groups, fitOf, isNew, arrived, openId, mayDecide, keywords, filterTerms, onOpen, onShortlist, onReject, shortlistedList, onTakeBack }: FeedPeopleProps) {
   const still = useReducedMotion();
   /* The open person's card is kept in view as the arrow keys move down the list. */
   useEffect(() => {
@@ -187,6 +189,7 @@ const FeedGroups = memo(function FeedGroups({ groups, fitOf, isNew, arrived, ope
                   shortlisted={shortlistedList}
                   onTakeBack={onTakeBack}
                   keywords={keywords}
+                  filterTerms={filterTerms}
                   delay={(arrivalOrder.get(person.id) ?? 0) * STAGGER_S}
                   still={Boolean(still)}
                   onOpen={onOpen}

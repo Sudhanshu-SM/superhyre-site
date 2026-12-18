@@ -1,3 +1,4 @@
+import { splitByTerms } from "../../filterMarks";
 import type { Candidate } from "../../sourcing";
 
 /**
@@ -11,8 +12,11 @@ import type { Candidate } from "../../sourcing";
  * skills come from the person's headline ("Platform Engineer at CRED | Terraform, Docker, Linux").
  */
 
-/** A piece of a line; `hit` pieces are words the role asks for, `org` is the company in a job line. */
-export type Mark = { text: string; hit: boolean; org?: true };
+/**
+ * A piece of a line; `hit` pieces are words the role asks for, `org` is the company in a job line, and `filter` names the
+ * campaign filter value the piece matched exactly (filterMarks.ts): the strongest mark, over the other two.
+ */
+export type Mark = { text: string; hit: boolean; org?: true; filter?: string; point?: true };
 
 export type CardRow = {
   label: "Current" | "Previous" | "Education" | "Skills";
@@ -35,6 +39,10 @@ export type MustHaves = {
 export type MustState = "met" | "missing" | "to check";
 
 export type CardFacts = {
+  /** The model's read, with filter values marked. */
+  read: Mark[];
+  /** The place, with a filter's city or country marked. */
+  place: Mark[];
   /** "4 yrs"; null when the source gave no dates. */
   years: string | null;
   /** "2 yrs a job" on average; null with one job or no dates. */
@@ -82,8 +90,18 @@ export function keywordsOf(texts: readonly string[]): ReadonlySet<string> {
   return out;
 }
 
-/** Splits a line into marked and plain pieces, keeping every character. */
-export function markText(text: string, keywords: ReadonlySet<string>): Mark[] {
+/**
+ * Splits a line into marked and plain pieces, keeping every character. A filter value found whole (`terms`) is marked as
+ * such first; the role's words are looked for in the rest.
+ */
+export function markText(text: string, keywords: ReadonlySet<string>, terms: readonly string[] = []): Mark[] {
+  if (terms.length) {
+    return splitByTerms(text, terms).flatMap((p): Mark[] => (p.term ? [{ text: p.text, hit: true, filter: p.term }] : markWords(p.text, keywords)));
+  }
+  return markWords(text, keywords);
+}
+
+function markWords(text: string, keywords: ReadonlySet<string>): Mark[] {
   const out: Mark[] = [];
   let last = 0;
   const push = (piece: string, hit: boolean) => {
@@ -111,6 +129,7 @@ export function markText(text: string, keywords: ReadonlySet<string>): Mark[] {
 }
 
 const hits = (marks: readonly Mark[]) => marks.some((m) => m.hit);
+const filterHits = (marks: readonly Mark[]) => marks.some((m) => m.filter);
 
 /** "Platform Engineer at CRED | Terraform, Docker, Linux" → the role, and the skills after the bar. */
 export function headlineParts(headline: string): { role: string; skills: string[] } {
@@ -151,17 +170,6 @@ export function isSkill(text: string): boolean {
   return !/^(?:driving|crafting|passionate|building|helping|creating|delivering|turning|making|aspiring|seeking|dedicated)\b/i.test(t);
 }
 
-/** "Senior Backend Engineer at Thoughtworks": the title marked for the role's words, the company kept apart to highlight. */
-function jobMarks(title: string, company: string, keywords: ReadonlySet<string>): Mark[] {
-  if (!company) return markText(title, keywords);
-  const org: Mark = { text: company, hit: false, org: true };
-  return title ? [...markText(title, keywords), { text: " at ", hit: false }, org] : [org];
-}
-/** A headline's role ("Platform Engineer at CRED") split the same way, at its last " at ". */
-function roleMarks(role: string, keywords: ReadonlySet<string>): Mark[] {
-  const at = role.toLowerCase().lastIndexOf(" at ");
-  return at > 0 ? jobMarks(role.slice(0, at), role.slice(at + 4).trim(), keywords) : markText(role, keywords);
-}
 const yearsWords = (n: number) => (n >= 1 ? `${Math.round(n)} ${Math.round(n) === 1 ? "yr" : "yrs"}` : null);
 
 /**
@@ -171,25 +179,71 @@ const yearsWords = (n: number) => (n >= 1 ? `${Math.round(n)} ${Math.round(n) ==
 /** "individual contributor" → "Individual contributor"; "iOS" and "GA4" stay as written. */
 const capitalised = (text: string): string => (/^[a-z](?![A-Z])/.test(text) ? text[0]!.toUpperCase() + text.slice(1) : text);
 
-export function cardFactsOf(c: Candidate, short: (text: string) => string, keywords: ReadonlySet<string> = new Set()): CardFacts {
+export function cardFactsOf(
+  c: Candidate,
+  short: (text: string) => string,
+  keywords: ReadonlySet<string> = new Set(),
+  /** The campaign's filter values (filterMarks.ts filterTermsOf), marked where the card shows them whole. */
+  terms: readonly string[] = [],
+  /** The line under the name (the model's read, or the headline). */
+  readText = "",
+): CardFacts {
   const head = headlineParts(c.headline);
   const jobs = jobsOf(c).filter((j) => j.title || j.company);
   const school = schoolOf(c);
-  const marked = (text: string) => markText(text, keywords);
+  /* Only what the filters ask for is marked (owner, 17 Dec 2026: "only the relevant parts", one orange pen): not every
+     company, not each word of the role. The role's words still order the skills. */
+  /* Two marks, two shades of the same orange: a filter's value (deeper), and an essential point the judge named about this
+     person (lighter). A filter's value wins where both cover the same words. */
+  const points = c.keyPoints ?? [];
+  const onlyFilters = (text: string): Mark[] =>
+    splitByTerms(text, terms).flatMap((p): Mark[] =>
+      p.term
+        ? [{ text: p.text, hit: true, filter: p.term }]
+        : splitByTerms(p.text, points).map((q) => (q.term ? { text: q.text, hit: true, point: true as const } : { text: q.text, hit: false })),
+    );
 
   const rows: CardRow[] = [];
-  const current = jobs[0] ? jobMarks(jobs[0].title, jobs[0].company, keywords) : head.role ? roleMarks(head.role, keywords) : null;
-  if (current) rows.push({ label: "Current", items: [current], more: 0 });
-  if (jobs[1]) rows.push({ label: "Previous", items: [jobMarks(jobs[1].title, jobs[1].company, keywords)], more: Math.max(0, jobs.length - 2) });
-  if (school) rows.push({ label: "Education", items: [[{ text: [school.degree, school.school].filter(Boolean).join(", "), hit: false }]], more: 0 });
-  /* The skills the role asks for first, then the rest in the order the profile lists them. */
+  const job = (title: string, company: string): Mark[] =>
+    company ? [...(title ? [...onlyFilters(title), { text: " at ", hit: false }] : []), ...onlyFilters(company)] : onlyFilters(title);
+  const headRole = (role: string): Mark[] => {
+    const at = role.toLowerCase().lastIndexOf(" at ");
+    return at > 0 ? job(role.slice(0, at), role.slice(at + 4).trim()) : onlyFilters(role);
+  };
+  const current = jobs[0] ? job(jobs[0].title, jobs[0].company) : head.role ? headRole(head.role) : null;
+  const previous = jobs[1] ? job(jobs[1].title, jobs[1].company) : null;
+  /* Skills a filter names first, then the role's, then the rest in the order the profile lists them. */
   const all = skillsOf(c, head.skills);
-  const skills = all.map(marked).sort((a, b) => Number(hits(b)) - Number(hits(a)));
+  const roleWord = (text: string) => hits(markText(text, keywords));
+  const skills = all
+    .map((text) => ({ marks: onlyFilters(text), role: roleWord(text) }))
+    .sort((a, b) => Number(filterHits(b.marks)) - Number(filterHits(a.marks)) || Number(hits(b.marks)) - Number(hits(a.marks)) || Number(b.role) - Number(a.role))
+    .map((x) => x.marks);
+  const shownSkills = skills.slice(0, MAX_SKILLS);
+  const education = school ? onlyFilters([school.degree, school.school].filter(Boolean).join(", ")) : null;
+  const read = onlyFilters(readText);
+
+  /* Each filter value is marked once on a card, where it tells most: the current job, the one before, the skills, the
+     school, then the line under the name. "CFA" in the skills is not marked again in the read. */
+  const seen = new Set<string>();
+  const once = (marks: Mark[]): Mark[] =>
+    marks.map((m) => {
+      if (!m.filter && !m.point) return m;
+      const key = (m.filter ?? `point:${m.text}`).toLowerCase();
+      if (seen.has(key)) return { text: m.text, hit: false };
+      seen.add(key);
+      return m;
+    });
+  const placeOnce = once(onlyFilters(c.location));
+  if (current) rows.push({ label: "Current", items: [once(current)], more: 0 });
+  if (previous) rows.push({ label: "Previous", items: [once(previous)], more: Math.max(0, jobs.length - 2) });
+  const skillRow = shownSkills.map(once);
+  if (education) rows.push({ label: "Education", items: [once(education)], more: 0 });
   if (skills.length) {
     const total = Math.max(all.length, c.glance?.skillCount ?? 0);
-    const shown = skills.slice(0, MAX_SKILLS);
-    rows.push({ label: "Skills", items: shown, more: Math.max(0, total - shown.length) });
+    rows.push({ label: "Skills", items: skillRow, more: Math.max(0, total - shownSkills.length) });
   }
+  const readOnce = once(read);
 
   const musts = (c.result?.requirements ?? []).filter((r) => r.importance === "knockout" || r.importance === "must");
   const missing = musts.find((r) => r.verdict === "not_met");
@@ -208,6 +262,8 @@ export function cardFactsOf(c: Candidate, short: (text: string) => string, keywo
 
   const flags = [c.openToWork ? "Open to work" : "", c.recentlyChangedJob ? "Changed job recently" : ""].filter(Boolean);
   return {
+    read: readOnce,
+    place: placeOnce,
     years: yearsWords(c.totalYears),
     tenure: jobs.length > 1 && c.avgTenure >= 1 ? `${Math.round(c.avgTenure)} ${Math.round(c.avgTenure) === 1 ? "yr" : "yrs"} a job` : null,
     location: c.location,

@@ -122,6 +122,24 @@ function isoOf(label: string | undefined): string | null {
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 /**
+ * The essential points to mark on a person (owner, 17 Dec 2026): the judge names them, each found in the profile by the
+ * server. A judgement made before it did has none; its met verdicts' quotes stand in, the short ones only (a mark, not a
+ * sentence), so people judged earlier are marked too.
+ */
+export function keyPointsOf(j: { verdicts: ReadonlyArray<{ verdict: string; evidence?: string }>; highlights?: readonly string[] } | null | undefined): string[] {
+  if (!j) return [];
+  if (j.highlights?.length) return [...j.highlights];
+  const out: string[] = [];
+  for (const v of j.verdicts) {
+    const q = (v.evidence ?? "").replace(/\s+/g, " ").trim();
+    if (v.verdict !== "met" || !q || /\u2026|\.{3}/.test(q) || q.split(" ").length > 6) continue;
+    if (!out.some((x) => x.toLowerCase() === q.toLowerCase())) out.push(q);
+    if (out.length >= 4) break;
+  }
+  return out;
+}
+
+/**
  * One person for the console's candidate surfaces. A match alone (a search result) gives the
  * header, the fit and the reason; the profile, once loaded, adds the history, schooling and skills.
  */
@@ -135,6 +153,7 @@ export function candidateFromMatch(
   const pr = profile?.profile;
   const verdicts = new Map((profile?.judgement ?? m.judgement)?.verdicts.map((v) => [v.requirementId, v.verdict]));
   const strengths = (profile?.judgement ?? m.judgement)?.strengths ?? [];
+  const points = keyPointsOf(profile?.judgement ?? m.judgement);
   const checkOf = (id: string) => result?.requirements.find((r) => r.id === id)?.verdict ?? verdicts.get(id) ?? "unknown";
   const title = pr?.currentTitle ?? m.currentTitle;
   const company = pr?.currentCompanyName ?? m.currentCompanyName;
@@ -154,6 +173,7 @@ export function candidateFromMatch(
     school: schools[0] ? { name: schools[0].name, hue: hueFor(schools[0].name) } : { name: "", hue: hueFor(m.fullName) },
     summary: read ? `${firstName(m.fullName)}: ${read}.` : "",
     highlights: strengths.slice(0, 2),
+    ...(points.length ? { keyPoints: points } : {}),
     meets: criteria.map((c) => checkOf(c.id) === "met"),
     // The marks are the judge's verdicts: a person ranked on features alone (a score, no judgement yet) has none,
     // and "does not meet" would say a judgement nobody made. Only a judged person has marks to read.

@@ -153,6 +153,11 @@ export type Candidate = {
   /** The agent's one-line read, with the phrases that earned the match. */
   summary: string;
   highlights: readonly string[];
+  /**
+   * The judge's essential points about this profile for the role, in the profile's own words (keyPointsOf): marked on
+   * the card and in the profile in the lighter orange. Absent before they are judged.
+   */
+  keyPoints?: readonly string[];
   /** Which of the three ranking criteria this profile meets. */
   meets: readonly boolean[];
   /** False when the ranking has not judged this person yet: their marks are unknown, not misses. */

@@ -25,6 +25,8 @@ export type PersonCardProps = {
   shortlisted?: boolean;
   /** The words the role asks for (model/card keywordsOf), marked on the card. */
   keywords: ReadonlySet<string>;
+  /** The campaign's filter values (filterMarks.ts), marked where the card shows them whole. Kept by the page, so memo holds. */
+  filterTerms: readonly string[];
   onOpen: (id: string) => void;
   onShortlist: (id: string) => void;
   onReject: (id: string) => void;
@@ -48,16 +50,16 @@ const readOf = (p: Candidate) => (p.summary ?? "").replace(/^[^:]{1,40}:\s*/, ""
  * The two groups of rows stack in a narrow or middle feed and stand side by side in a wide one, so the card fills its
  * width instead of leaving it blank. A press anywhere else on the card opens their full profile beside the list.
  */
-export const PersonCard = memo(function PersonCard({ person, fitTone, fitLabel, showFit, isNew, arriving, active, mayDecide, shortlisted = false, keywords, onOpen, onShortlist, onReject, onTakeBack }: PersonCardProps) {
+export const PersonCard = memo(function PersonCard({ person, fitTone, fitLabel, showFit, isNew, arriving, active, mayDecide, shortlisted = false, keywords, filterTerms, onOpen, onShortlist, onReject, onTakeBack }: PersonCardProps) {
   const fit = { tone: fitTone, label: fitLabel };
-  const facts = useMemo(() => cardFactsOf(person, requirementLabel, keywords), [person, keywords]);
+  const readText = readOf(person) || person.headline;
+  const facts = useMemo(() => cardFactsOf(person, requirementLabel, keywords, filterTerms, readText), [person, keywords, filterTerms, readText]);
   const open = () => onOpen(person.id);
   const row = (label: CardRow["label"]) => facts.rows.find((r) => r.label === label);
   const now = row("Current");
   const before = row("Previous");
   const school = row("Education");
   const skills = row("Skills");
-  const read = readOf(person) || person.headline;
   const toCheck = (facts.must?.items ?? []).filter((i) => i.state === "to check").map((i) => i.text);
 
   /* Opened: the tag shrinks away and the green fades, over half a second, instead of vanishing. */
@@ -105,7 +107,7 @@ export const PersonCard = memo(function PersonCard({ person, fitTone, fitLabel, 
           <p className="snc-meta">
             {/* Plain words, no icon on each (an icon per fact is the commonest tell of a stock card). */}
             {facts.years && <span className="snc-meta-item">{facts.years}</span>}
-            {facts.location && <span className="snc-meta-item">{facts.location}</span>}
+            {facts.location && <span className="snc-meta-item"><Marked marks={facts.place} /></span>}
             {facts.tenure && <span className="snc-meta-item">{facts.tenure}</span>}
             {facts.flags.map((f) => <span key={f} className="snc-flag">{f}</span>)}
           </p>
@@ -137,9 +139,9 @@ export const PersonCard = memo(function PersonCard({ person, fitTone, fitLabel, 
           </div>
         </div>
 
-        {read && (
+        {readText && (
           <p className="snc-read">
-            <span>{read}</span>
+            <span><Marked marks={facts.read} /></span>
           </p>
         )}
 
@@ -158,7 +160,11 @@ export const PersonCard = memo(function PersonCard({ person, fitTone, fitLabel, 
                     {before.more > 0 && <span className="snc-more"> +{before.more} more</span>}
                   </Row>
                 )}
-                {school && <Row label="Education">{school.items[0]?.map((m) => m.text).join("")}</Row>}
+                {school && (
+                  <Row label="Education">
+                    <Marked marks={school.items[0] ?? []} />
+                  </Row>
+                )}
               </dl>
             )}
             {match && (
@@ -238,7 +244,11 @@ function Marked({ marks }: { marks: readonly Mark[] }) {
   return (
     <>
       {marks.map((m, i) =>
-        m.org ? (
+        m.filter ? (
+          <mark key={i} className="snc-filter" title={`Matches your filter: ${m.filter}`}>{m.text}</mark>
+        ) : m.point ? (
+          <mark key={i} className="snc-hit" title="A key point about this person">{m.text}</mark>
+        ) : m.org ? (
           <mark key={i} className="snc-org">{m.text}</mark>
         ) : m.hit ? (
           <mark key={i} className="snc-hit">{m.text}</mark>

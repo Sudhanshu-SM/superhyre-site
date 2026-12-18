@@ -1,4 +1,4 @@
-import { BookmarkSimple, CaretDown, Check, Checks, DownloadSimple, FileCsv, FileXls, MagnifyingGlass, X } from "@phosphor-icons/react";
+import { BookmarkSimple, CaretDown, Check, Checks, FileArrowDown, FileCsv, FileXls, MagnifyingGlass, X } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { FitShown, ShowState, SortBy } from "../model/feed";
 
@@ -182,7 +182,7 @@ function ExportMenu({ count, onExport }: { count: number; onExport: (format: "cs
   return (
     <span className="snc-exp" ref={box}>
       <button type="button" className="snc-exp-btn" aria-haspopup="menu" aria-expanded={open} aria-label="Export" title="Export" disabled={count === 0} onClick={() => setOpen((o) => !o)}>
-        <DownloadSimple size={15} weight="bold" aria-hidden="true" />
+        <FileArrowDown size={19} aria-hidden="true" />
         <span className="snc-exp-word">Export</span>
       </button>
       {open && (

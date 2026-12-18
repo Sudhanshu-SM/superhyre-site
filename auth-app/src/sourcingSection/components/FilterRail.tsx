@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useCampaignFilters } from "../../campaignFilters";
+import type { CampaignFilters } from "../../campaignFilters";
 import type { Values } from "../../filters";
 import { FiltersPanel } from "../../FiltersPanel";
 
@@ -8,7 +8,9 @@ import { FiltersPanel } from "../../FiltersPanel";
  * so a filter changed in either place is changed in both. "Search again" there saves them and searches from here.
  * Always open here: no fold arrow (owner, 11 Dec 2026).
  */
-export function FilterRail({ campaignId, campaignName, meId, mayChange, onSearch, focus }: {
+export function FilterRail({ filters, campaignId, campaignName, meId, mayChange, onSearch, focus }: {
+  /** The campaign's filters (useCampaignFilters), read once by the page: the cards mark what they ask for. */
+  filters: CampaignFilters;
   campaignId: string;
   campaignName: string;
   meId: string;
@@ -18,7 +20,6 @@ export function FilterRail({ campaignId, campaignName, meId, mayChange, onSearch
   /** Opens at this group; `n` changes each time it is asked. */
   focus: { group: string; n: number } | null;
 }) {
-  const filters = useCampaignFilters(campaignId);
   const search = useCallback(
     async (values: Values) => {
       await filters.save(values);

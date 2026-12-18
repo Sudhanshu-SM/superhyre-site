@@ -1,7 +1,7 @@
 import {
   ArrowUpRight, CaretLeft, CaretRight, GithubLogo, LinkedinLogo, MapPin, X,
 } from "@phosphor-icons/react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CandidateDetail } from "./api/candidates";
 import { agentApi } from "./api/agent";
@@ -12,6 +12,8 @@ import { MatchResult } from "./MatchResult";
 import { Loader } from "./components/Loader";
 import { ShimmerRegion, ShimmerText } from "./components/Shimmer";
 import { useFullCandidate } from "./profileLoad";
+import { FilterMarked, FilterTermsContext, KeyPointsContext } from "./FilterMarked";
+import { hasTerm, termsFoundIn } from "./filterMarks";
 import { openerNow, restoreFocus, trapTab } from "./components/focusTrap";
 import { ContactSideLine } from "./ContactsFetch";
 import { ContactEditable } from "./ContactEditable";
@@ -58,9 +60,12 @@ export type ProfileSidebarProps = {
   campaignId?: string | null;
   /** Changes when the person was moved from outside (the board): their places on campaigns are read again, so the Status row never lags. */
   refresh?: number;
+  /** The campaign's filter values (filterMarks.ts): marked wherever the profile shows them whole, and named under the header. */
+  filterTerms?: readonly string[];
 };
 
 const EXIT_MS = 240;
+const NO_TERMS: readonly string[] = [];
 const DOCKED_EXIT_MS = 400;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -102,7 +107,7 @@ function useWorkspaceRow(id: string, inWorkspace: boolean, refresh = 0): Candida
 }
 
 export function ProfileSidebar({
-  candidate, onClose, onPrev, onNext, position, nextNew, verdict, onVerdict, scrim = true, docked = false, criteria, canDecide = true, extra, campaignId = null, refresh = 0,
+  candidate, onClose, onPrev, onNext, position, nextNew, verdict, onVerdict, scrim = true, docked = false, criteria, canDecide = true, extra, campaignId = null, refresh = 0, filterTerms = NO_TERMS,
 }: ProfileSidebarProps): JSX.Element | null {
   /* The last candidate stays rendered through the exit animation. */
   const [shown, setShown] = useState<Candidate | null>(candidate);
@@ -192,6 +197,7 @@ export function ProfileSidebar({
           <IconBtn label="Close (Esc)" onClick={onClose}><X size={16} weight="bold" /></IconBtn>
         </div>
 
+        <FilterTermsContext.Provider value={filterTerms}>
         <Profile
           key={shown.id}
           c={shown}
@@ -204,6 +210,7 @@ export function ProfileSidebar({
           campaignId={campaignId}
           refresh={refresh}
         />
+        </FilterTermsContext.Provider>
       </aside>
     </div>
   );
@@ -240,6 +247,15 @@ function Profile({
   const [careerAsk, setCareerAsk] = useState<"idle" | "busy" | "waiting" | "held" | "failed">("idle");
   const [careerTry, setCareerTry] = useState(0);
   const { candidate: c, loading } = useFullCandidate(summary, campaignId, careerTry);
+  const terms = useContext(FilterTermsContext);
+  /* Every filter value the profile shows whole, from any line of it: named once under the header, so a CFA in a role's
+     description three jobs down is seen without reading for it. */
+  const matched = useMemo(() => termsFoundIn([
+    c.headline, c.location, c.about, c.current.name, c.school.name,
+    ...c.jobs.flatMap((j) => [j.org.name, ...j.roles.flatMap((r) => [r.title, r.body ?? "", ...(r.skills ?? [])])]),
+    ...c.schools.flatMap((x) => [x.org.name, x.degree ?? ""]),
+    ...Object.values(c.skills).flat(),
+  ], terms), [c, terms]);
   const undated = c.jobs.some((j) => j.roles.some((r) => !r.start && !r.end));
   /* The search gives titles without dates; the full career comes from a profile fetch that takes a little while. */
   useEffect(() => {
@@ -335,6 +351,7 @@ function Profile({
   useEffect(() => () => { if (jumping.current) window.clearTimeout(jumping.current); }, []);
 
   return (
+    <KeyPointsContext.Provider value={c.keyPoints ?? NO_TERMS}>
     <div className={`ps-view is-${dir}`}>
       <div className="ps-body" ref={bodyRef} onScroll={spy}>
         <header className="ps-who">
@@ -355,7 +372,7 @@ function Profile({
           </div>
           {(c.location || c.openToWork) && (
             <p className="ps-meta">
-              {c.location && <span><MapPin size={14} aria-hidden="true" />{c.location}</span>}
+              {c.location && <span><MapPin size={14} aria-hidden="true" /><span><FilterMarked text={c.location} /></span></span>}
               {c.openToWork && <span className="ps-otw">Open to work</span>}
             </p>
           )}
@@ -363,6 +380,12 @@ function Profile({
             {c.current.name && <span><Logo name={c.current.name} hue={c.current.hue} />{c.current.name}</span>}
             {c.school.name && <span><Logo name={c.school.name} hue={c.school.hue} />{c.school.name}</span>}
           </p>
+          {matched.length > 0 && (
+            <p className="ps-matched">
+              <span className="ps-matched-k">Matches your filters</span>
+              <span>{matched.join(", ")}</span>
+            </p>
+          )}
           <div ref={actsRef} className="ps-acts">
             {canDecide && <Verdicts verdict={verdict} onVerdict={onVerdict} name={c.name} />}
           </div>
@@ -419,7 +442,7 @@ function Profile({
           {c.about && (
             <>
               <h3 className="ps-h">About</h3>
-              <p className="ps-about">{c.about}</p>
+              <p className="ps-about"><FilterMarked text={c.about} /></p>
             </>
           )}
           {row && row.notes.length > 0 && (
@@ -478,8 +501,8 @@ function Profile({
                 <li key={s.org.name}>
                   <Logo name={s.org.name} hue={s.org.hue} size={40} />
                   <div>
-                    <p className="ps-job-org">{s.org.name}</p>
-                    {s.degree && <p className="ps-job-role">{s.degree}</p>}
+                    <p className="ps-job-org"><FilterMarked text={s.org.name} /></p>
+                    {s.degree && <p className="ps-job-role"><FilterMarked text={s.degree} /></p>}
                     {s.years && <p className="ps-job-d">{s.years}</p>}
                   </div>
                 </li>
@@ -501,7 +524,9 @@ function Profile({
             <div key={group} className="ps-skill-group">
               <p className="ps-k">{group}</p>
               <ul className="ps-skills">
-                {list.map((s) => <li key={s} className={ASKED.test(s) ? "is-asked" : undefined}>{s}</li>)}
+                {list.map((s) => (
+                  <li key={s} className={hasTerm(s, terms) || (!terms.length && ASKED.test(s)) ? "is-asked" : hasTerm(s, c.keyPoints ?? NO_TERMS) ? "is-point" : undefined}>{s}</li>
+                ))}
               </ul>
             </div>
           ))}
@@ -516,6 +541,7 @@ function Profile({
         {canDecide && <Verdicts verdict={verdict} onVerdict={onVerdict} name={c.name} />}
       </div>
     </div>
+    </KeyPointsContext.Provider>
   );
 }
 
@@ -535,7 +561,7 @@ function JobBlock({ job }: { job: Job }) {
       <div className="ps-job-main">
         {multi ? (
           <>
-            <p className="ps-job-org">{job.org.name}</p>
+            <p className="ps-job-org"><FilterMarked text={job.org.name} /></p>
             <p className="ps-job-d">{job.span}</p>
             <ol className="ps-roles">
               {job.roles.map((r) => <li key={r.start} className="ps-role"><RoleBody role={r} /></li>)}
@@ -543,8 +569,8 @@ function JobBlock({ job }: { job: Job }) {
           </>
         ) : (
           <>
-            <p className="ps-job-org">{one.title}</p>
-            <p className="ps-job-role">{job.org.name}</p>
+            <p className="ps-job-org"><FilterMarked text={one.title} /></p>
+            <p className="ps-job-role"><FilterMarked text={job.org.name} /></p>
             <RoleBody role={one} bare />
           </>
         )}
@@ -568,7 +594,7 @@ function RoleBody({ role, bare = false }: { role: Job["roles"][number]; bare?: b
     <>
       {!bare && (
         <p className="ps-role-t">
-          {role.title}
+          <span><FilterMarked text={role.title} /></span>
           {role.promotion && <span className="ps-promo">Promotion</span>}
         </p>
       )}
@@ -577,7 +603,7 @@ function RoleBody({ role, bare = false }: { role: Job["roles"][number]; bare?: b
       )}
       {role.body && (
         <>
-          <p ref={bodyRef} className={`ps-role-body${more ? "" : " is-clamped"}`}>{role.body}</p>
+          <p ref={bodyRef} className={`ps-role-body${more ? "" : " is-clamped"}`}><FilterMarked text={role.body} /></p>
           {long && (
             <button type="button" className="ps-more" onClick={() => setMore((m) => !m)}>
               {more ? "Show less" : "Read more"}
@@ -585,7 +611,7 @@ function RoleBody({ role, bare = false }: { role: Job["roles"][number]; bare?: b
           )}
         </>
       )}
-      {role.skills && <p className="ps-role-skills"><b>Skills</b> {role.skills.join(" · ")}</p>}
+      {role.skills && <p className="ps-role-skills"><b>Skills</b> <FilterMarked text={role.skills.join(" · ")} /></p>}
     </>
   );
 }

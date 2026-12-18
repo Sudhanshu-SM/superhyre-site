@@ -1011,3 +1011,25 @@
 .sd-p p { margin: 0 0 6px; }
 .sd-place { display: flex; align-items: center; gap: 10px; margin: 0 24px 12px; color: var(--ink); cursor: pointer; }
 .sd-place input { width: 16px; height: 16px; accent-color: var(--accent-fill); cursor: pointer; }
+
+/* A filter's value found whole in the profile (FilterMarked, filterMarks.ts; owner, 17 Dec 2026: "CFA present in a profile
+   should be properly highlighted", in orange only). The same orange pen the Sourcing cards use (.snc-hit): a swipe over the
+   lower part of the word, text at full ink, so it reads in both themes. oklch, not hex, so the generated dark theme keeps it
+   orange. */
+.fm-hit, .fm-point {
+  --fm-pen: 0.72 0.19 50;
+  padding: 0 0.28em; margin: 0 -0.1em; border-radius: 0.6em 0.25em; color: var(--ink); font-weight: 500;
+  background-color: transparent;
+  background-image: linear-gradient(100deg, oklch(var(--fm-pen) / 0.46), oklch(var(--fm-pen) / 0.74) 5%, oklch(var(--fm-pen) / 0.62) 92%, oklch(var(--fm-pen) / 0.4));
+  background-size: 100% 60%; background-position: 0 88%; background-repeat: no-repeat;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+/* Two shades of the one orange (owner, 17 Dec 2026): a filter's value a little deeper and fuller, the judge's key point
+   the lighter, everyday pen. */
+.fm-hit { --fm-pen: 0.62 0.2 38; font-weight: 600; }
+@media (forced-colors: active) { .fm-hit, .fm-point { background: Mark; color: MarkText; } }
+.ps-skills li.is-point { border-color: oklch(0.78 0.13 55); }
+
+/* Under the profile's header: the filter values the profile shows, named once in plain words. */
+.ps-matched { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 10px 0 0; font: 400 13px/20px var(--ui); color: var(--ink); }
+.ps-matched-k { color: var(--ink-2); }

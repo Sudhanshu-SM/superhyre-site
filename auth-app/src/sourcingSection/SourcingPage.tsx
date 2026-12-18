@@ -29,6 +29,8 @@ import { ControlBar } from "./components/ControlBar";
 import { SkeletonList } from "./components/CardSkeleton";
 import { EmptyState } from "./components/EmptyState";
 import { FilterRail } from "./components/FilterRail";
+import { useCampaignFilters } from "../campaignFilters";
+import { filterTermsOf } from "../filterMarks";
 import { PeopleFeed } from "./components/PeopleFeed";
 import { SearchAction, SearchNote } from "./components/SearchStrip";
 import { ShowBar } from "./components/ShowBar";
@@ -142,6 +144,11 @@ export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onP
     [people],
   );
   const keywords = useMemo(() => keywordsOf([campaignName, ...requirementTexts.split("\n")]), [campaignName, requirementTexts]);
+  /* The filters applied to the campaign's searches (the panel on the left shows the same ones): a value a profile shows
+     whole, such as CFA, is marked on its card and in its profile. Kept by its words so the cards' memo holds. */
+  const campaignFilters = useCampaignFilters(campaignId);
+  const termsKey = filterTermsOf(campaignFilters.applied).join("\u0000");
+  const filterTerms = useMemo(() => (termsKey ? termsKey.split("\u0000") : []), [termsKey]);
 
   /* ── actions ── */
   /** The list on screen, in its order, to a file. */
@@ -296,7 +303,7 @@ export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onP
       </ControlBar>
 
       <div className={`snc-body${hasProfile ? " has-profile" : ""}`} ref={bodyRef}>
-        <FilterRail campaignId={campaignId} campaignName={campaignName} meId={meId} mayChange={may} onSearch={searchNow} focus={filtersFocus} />
+        <FilterRail filters={campaignFilters} campaignId={campaignId} campaignName={campaignName} meId={meId} mayChange={may} onSearch={searchNow} focus={filtersFocus} />
 
         <PeopleFeed
           toolbar={
@@ -366,6 +373,7 @@ export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onP
           openId={openId}
           mayDecide={may}
           keywords={keywords}
+          filterTerms={filterTerms}
           onOpen={person.open}
           onShortlist={decisions.shortlist}
           onReject={decisions.askReject}
@@ -388,6 +396,7 @@ export function SourcingPage({ campaignId, campaignName, onAgent, campaigns, onP
             onVerdict={onVerdict}
             canDecide={may}
             campaignId={campaignId}
+            filterTerms={filterTerms}
             {...(criteria ? { criteria } : {})}
           />
         </div>
