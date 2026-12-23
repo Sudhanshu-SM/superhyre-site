@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Superhyre Cursor: save candidates with a double right-click</title>
+<link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<meta name="description" content="Double right-click a candidate on LinkedIn or Naukri and they’re in your Superhyre campaign. Download Superhyre Cursor for Windows." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/style.css" />
+<style>
+  /* The home page's look (style.css, .home). Only what that page doesn’t have is here. */
+  .cursor{--fill:#CC4D17;--link:#B8430F;font-family:'Figtree',system-ui,sans-serif;} /* --fill is DESIGN.md's --accent-fill; --link is it darkened to read on the cream */
+  .cursor .hero{padding-bottom:24px;}
+  .cursor .hero-body{text-align:center;text-wrap:pretty;}
+  .downloads{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:16px;margin-top:14px;}
+  .downloads > div{display:flex;flex-direction:column;align-items:center;gap:8px;width:270px;max-width:100%;}
+  .dl{
+    display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;padding:12px 24px;
+    border:1.5px solid var(--fill);border-radius:100px;background:var(--fill);color:#fff;
+    font-weight:500;font-size:18px;text-decoration:none;transition:background-color .15s,border-color .15s;
+  }
+  .dl:hover{background:#B8430F;border-color:#B8430F;}
+  .dl svg{width:20px;height:20px;flex:none;fill:currentColor;}
+  .dl.off{background:transparent;border-color:rgba(29,20,16,.35);border-style:dashed;color:#5b514a;}
+  .downloads small{font-size:14px;line-height:1.45;color:#5b514a;text-align:center;}
+  .guide{max-width:768px;margin:0 auto;padding:40px 24px 72px;font-size:18px;line-height:1.7;color:#1a1a1a;}
+  .guide h2{font-weight:400;font-size:26px;line-height:1.3;color:var(--black);margin:48px 0 14px;}
+  .guide ol{padding-left:26px;}
+  .guide li{margin-bottom:12px;padding-left:6px;}
+  .guide li::marker{color:var(--link);font-weight:500;}
+  .guide b{font-weight:500;color:var(--black);}
+  .guide p + p{margin-top:14px;}
+  .guide a{color:var(--link);text-underline-offset:3px;}
+  .cursor :focus-visible{outline:2px solid var(--fill);outline-offset:3px;}
+  @media(max-width:600px){
+    .cursor .hero{padding-bottom:8px;}
+    .guide{padding-top:16px;}
+  }
+  @media(prefers-reduced-motion:reduce){.dl{transition:none;}}
+</style>
+</head>
+<body class="home cursor">
+<div class="page page--home">
+
+  <header class="topbar">
+    <a class="logo" href="/" aria-label="SuperHyre home"><img class="logo-img" src="/assets/logo.svg" alt="SuperHyre"></a>
+  </header>
+
+  <main>
+  <section class="hero">
+    <div class="hero-art">
+      <span class="hand hand--left" aria-hidden="true"></span>
+      <svg class="wordmark" viewBox="0 0 1180 184" role="img" aria-label="Superhyre Cursor" xmlns="http://www.w3.org/2000/svg">
+        <text x="560" y="146" text-anchor="middle" textLength="840" lengthAdjust="spacingAndGlyphs"
+          font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-weight="500" font-size="180" fill="#EA5A1E"
+        >CURSOR</text>
+        <!-- The app's own pointer and star. -->
+        <path d="M0 0V74L17 58L29 86L43 80L31 53H55Z" transform="translate(1012 62)" fill="#ff9500" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/>
+        <path d="M12 0C13 7.5 16.5 11 24 12 16.5 13 13 16.5 12 24 11 16.5 7.5 13 0 12 7.5 11 11 7.5 12 0Z" transform="translate(1062 14) scale(2.3)" fill="#ff9500"/>
+      </svg>
+      <span class="hand hand--right" aria-hidden="true"></span>
+    </div>
+    <div class="hero-stage">
+      <div class="hero-text">
+        <h1 class="lede">Double right-click a candidate.<br>They’re in your campaign.</h1>
+        <p class="hero-body">Superhyre Cursor turns your pointer orange and saves people from LinkedIn and Naukri without you leaving the page. Pick a campaign once, and everyone you save goes to it.</p>
+        <div class="downloads">
+          <div>
+            <a class="dl" href="Superhyre-Cursor-Setup.exe" download>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4.6 10.9 3.4V11.4H2ZM12.1 3.2 22 1.8V11.4H12.1ZM2 12.6H10.9V20.6L2 19.4ZM12.1 12.6H22V22.2L12.1 20.8Z"/></svg>
+              Download for Windows</a>
+            <small>Windows 10 or 11, 64-bit, 4 MB</small>
+          </div>
+          <div>
+            <span class="dl off">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.7 12.7c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.9-.8-3-.8c-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.2.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.2.9-1.3 1.3-2.5 1.3-2.6 0 0-2.5-.9-2.5-3.8ZM14.4 5.9c.6-.8 1.1-1.9 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3Z"/></svg>
+              macOS</span>
+            <small>Not ready yet, Windows only for now</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="guide">
+    <h2>How it works</h2>
+    <ol>
+      <li><b>Pick a campaign.</b> Triple right-click on LinkedIn or Naukri and choose where people should go. It stays chosen until you change it.</li>
+      <li><b>Open someone’s page.</b> On LinkedIn, open their profile. On Naukri, their profile or a list of results both work.</li>
+      <li><b>Double right-click.</b> The star flares orange, and they’re on their way to your campaign.</li>
+    </ol>
+    <p>From LinkedIn, Superhyre fills in the whole profile. From Naukri, it takes what’s on the page, including salary and notice period, then looks for their LinkedIn and adds it only when it’s sure it’s the same person.</p>
+    <p>A single right-click still opens your browser’s menu.</p>
+
+    <h2>Setting it up</h2>
+    <ol>
+      <li><b>Run the installer.</b> The app isn’t signed with Microsoft yet, so Windows may show “Windows protected your PC”. Check that the file came from superhyre.com, then choose More info and Run anyway.</li>
+      <li><b>Sign in.</b> Use the email you use for Superhyre. It sends you a code.</li>
+      <li><b>Add the reader key.</b> The app needs it to read a candidate’s page. Ask whoever runs Superhyre at your company.</li>
+    </ol>
+
+    <h2>What it looks at</h2>
+    <p>The app checks the address of the page you’re on, to know when it’s LinkedIn or Naukri. The address stays on your computer unless you save someone.</p>
+    <p>When you double right-click, it takes a picture of that browser window and sends it to Superhyre’s reader, which picks out the candidate’s details. The picture is deleted from your computer once it’s been read.</p>
+
+    <p style="margin-top:48px"><a href="mailto:punith@superhyre.com" class="contact-link">Talk to us</a> if you don’t have a Superhyre account, or something isn’t working.</p>
+  </section>
+  </main>
+
+</div>
+
+<div class="modal-overlay" id="contactModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Contact us">
+    <button class="modal-close" type="button" aria-label="Close">&times;</button>
+    <a class="modal-wa" href="https://wa.me/919481828319?text=Hi%20SuperHyre%2C%20I%27d%20like%20to%20talk%20about%20hiring." target="_blank" rel="noopener">
+      <svg class="wa-logo" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M20.08 4.04A11.31 11.31 0 0012.05.7C5.79.7.7 5.79.7 12.04c0 1.99.52 3.94 1.51 5.66L.6 23.4l5.83-1.53a11.3 11.3 0 005.62 1.43h.01c6.26 0 11.35-5.09 11.35-11.34 0-3.03-1.18-5.88-3.33-8.02z" fill="#25D366" stroke="#25D366" stroke-width="1.6" stroke-linejoin="round"/><path d="M17.47 14.38c-.29-.15-1.7-.84-1.96-.93-.26-.1-.45-.15-.64.15-.19.29-.74.93-.9 1.12-.17.19-.33.22-.62.07-.29-.15-1.22-.45-2.32-1.43-.86-.77-1.44-1.71-1.6-2-.17-.29-.02-.45.13-.6.13-.13.29-.33.44-.5.15-.17.19-.29.29-.48.1-.19.05-.36-.02-.5-.07-.15-.64-1.55-.88-2.12-.23-.56-.47-.48-.64-.49l-.55-.01c-.19 0-.5.07-.76.36-.26.29-1 .98-1 2.38s1.02 2.76 1.17 2.95c.15.19 2.02 3.08 4.9 4.32.68.29 1.22.47 1.63.6.69.22 1.31.19 1.8.12.55-.08 1.7-.69 1.94-1.37.24-.67.24-1.24.17-1.37-.07-.12-.26-.19-.55-.34zM12.05 21.5h-.01a9.4 9.4 0 01-4.8-1.32l-.34-.2-3.57.94.95-3.48-.22-.36a9.4 9.4 0 01-1.44-5.01c0-5.2 4.23-9.43 9.44-9.43 2.52 0 4.89.98 6.67 2.77a9.36 9.36 0 012.76 6.67c0 5.2-4.23 9.43-9.44 9.43zm8.03-17.46A11.31 11.31 0 0012.05.7C5.79.7.7 5.79.7 12.04c0 1.99.52 3.94 1.51 5.66L.6 23.4l5.83-1.53a11.3 11.3 0 005.62 1.43h.01c6.26 0 11.35-5.09 11.35-11.34 0-3.03-1.18-5.88-3.33-8.02z" fill="#fff"/></svg>
+      Chat on WhatsApp
+    </a>
+    <p class="modal-num"><a href="tel:+919481828319">+91 94818 28319</a></p>
+    <p class="modal-num"><a href="mailto:punith@superhyre.com">punith@superhyre.com</a></p>
+  </div>
+</div>
+<script src="/contact.js"></script>
+</body>
+</html>
