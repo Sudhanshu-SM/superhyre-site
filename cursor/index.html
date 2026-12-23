@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
 <link rel="icon" href="/favicon.ico" sizes="any" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-<meta name="description" content="Double right-click a candidate on LinkedIn or Naukri and they’re in your Superhyre campaign. Download Superhyre Cursor for Windows." />
+<meta name="description" content="Double right-click a candidate on LinkedIn or Naukri and they’re in your Superhyre campaign. Download Superhyre Cursor for Windows or Mac." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500&display=swap" rel="stylesheet" />
@@ -26,7 +26,6 @@
   }
   .dl:hover{background:#B8430F;border-color:#B8430F;}
   .dl svg{width:20px;height:20px;flex:none;fill:currentColor;}
-  .dl.off{background:transparent;border-color:rgba(29,20,16,.35);border-style:dashed;color:#5b514a;}
   .downloads small{font-size:14px;line-height:1.45;color:#5b514a;text-align:center;}
   .guide{max-width:768px;margin:0 auto;padding:40px 24px 72px;font-size:18px;line-height:1.7;color:#1a1a1a;}
   .guide h2{font-weight:400;font-size:26px;line-height:1.3;color:var(--black);margin:48px 0 14px;}
@@ -77,10 +76,10 @@
             <small>Windows 10 or 11, 64-bit, 4 MB</small>
           </div>
           <div>
-            <span class="dl off">
+            <a class="dl" href="Superhyre-Cursor.dmg" download>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.7 12.7c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.9-.8-3-.8c-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.2.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.2.9-1.3 1.3-2.5 1.3-2.6 0 0-2.5-.9-2.5-3.8ZM14.4 5.9c.6-.8 1.1-1.9 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3Z"/></svg>
-              macOS</span>
-            <small>Not ready yet, Windows only for now</small>
+              Download for macOS</a>
+            <small>macOS 12 or later, 12 MB</small>
           </div>
         </div>
       </div>
@@ -97,9 +96,20 @@
     <p>From LinkedIn, Superhyre fills in the whole profile. From Naukri, it takes what’s on the page, including salary and notice period, then looks for their LinkedIn and adds it only when it’s sure it’s the same person.</p>
     <p>A single right-click still opens your browser’s menu.</p>
 
+    <h2>Installing on Windows</h2>
+    <p>Run the installer. The app isn’t signed with Microsoft yet, so Windows may show “Windows protected your PC”. Check that the file came from superhyre.com, then choose More info and Run anyway.</p>
+
+    <h2>Installing on a Mac</h2>
+    <ol>
+      <li><b>Drag it to Applications.</b> Open the download, which is for both Apple Silicon and Intel Macs, drag Superhyre Cursor across, then open it from Applications.</li>
+      <li><b>Let it open.</b> The app isn’t signed with Apple yet, so macOS stops it the first time. Check that the file came from superhyre.com, then go to System Settings, Privacy &amp; Security, and choose Open Anyway.</li>
+      <li><b>Allow two things.</b> The app’s window asks for Accessibility, to notice your double right-click, and Screen Recording, to take the picture. Finish the first before you start the second. If macOS offers to quit and reopen the app, say yes.</li>
+      <li><b>Say yes once more.</b> With your first save, macOS may say the app wants to “bypass the system private window picker”. Choose Allow.</li>
+    </ol>
+    <p>The star follows your pointer by itself, but on a Mac only you can turn the pointer orange. The app’s Settings has a button that takes you to the right place.</p>
+
     <h2>Setting it up</h2>
     <ol>
-      <li><b>Run the installer.</b> The app isn’t signed with Microsoft yet, so Windows may show “Windows protected your PC”. Check that the file came from superhyre.com, then choose More info and Run anyway.</li>
       <li><b>Sign in.</b> Use the email you use for Superhyre. It sends you a code.</li>
       <li><b>Add the reader key.</b> The app needs it to read a candidate’s page. Ask whoever runs Superhyre at your company.</li>
     </ol>
