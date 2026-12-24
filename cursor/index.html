@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Superhyre Cursor: save candidates with a double right-click</title>
+<title>Superhyre Cursor: save candidates with two clicks</title>
 <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
 <link rel="icon" href="/favicon.ico" sizes="any" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-<meta name="description" content="Double right-click a candidate on LinkedIn, Sales Navigator or Naukri and they’re in your Superhyre campaign. Download Superhyre Cursor for Windows or Mac." />
+<meta name="description" content="Two clicks on a candidate on LinkedIn, Sales Navigator or Naukri and they’re in your Superhyre campaign. Download Superhyre Cursor for Windows or Mac." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500&display=swap" rel="stylesheet" />
@@ -34,11 +34,17 @@
   .guide li::marker{color:var(--link);font-weight:500;}
   .guide b{font-weight:500;color:var(--black);}
   .guide p + p{margin-top:14px;}
+  .guide dl{display:grid;grid-template-columns:auto 1fr;gap:10px 24px;margin:0;}
+  .guide dt{font-weight:500;color:var(--black);}
+  .guide dd{margin:0;}
+  .guide dl + p{margin-top:18px;}
   .guide a{color:var(--link);text-underline-offset:3px;}
   .cursor :focus-visible{outline:2px solid var(--fill);outline-offset:3px;}
   @media(max-width:600px){
     .cursor .hero{padding-bottom:8px;}
     .guide{padding-top:16px;}
+    .guide dl{grid-template-columns:1fr;gap:0;}
+    .guide dd{margin-bottom:12px;}
   }
   @media(prefers-reduced-motion:reduce){.dl{transition:none;}}
 </style>
@@ -66,8 +72,8 @@
     </div>
     <div class="hero-stage">
       <div class="hero-text">
-        <h1 class="lede">Double right-click a candidate.<br>They’re in your campaign.</h1>
-        <p class="hero-body">Superhyre Cursor turns your pointer orange and saves people from LinkedIn, Sales Navigator and Naukri without you leaving the page. Pick a campaign once, and everyone you save goes to it.</p>
+        <h1 class="lede">Two clicks on a candidate.<br>They’re in your campaign.</h1>
+        <p class="hero-body">Superhyre Cursor turns your pointer orange and saves people from LinkedIn, Sales Navigator and Naukri without you leaving the page. It’s a double right-click on Windows and a double tap on a Mac.</p>
         <div class="downloads">
           <div>
             <a class="dl" href="Superhyre-Cursor-Setup.exe" download>
@@ -89,13 +95,35 @@
   <section class="guide">
     <h2>How it works</h2>
     <ol>
-      <li><b>Pick a campaign.</b> Triple right-click on LinkedIn, Sales Navigator or Naukri and choose where people should go. It stays chosen until you change it.</li>
+      <li><b>Pick a campaign.</b> Triple right-click on LinkedIn, Sales Navigator or Naukri, or triple tap on a Mac, and choose where people should go. It stays chosen until you change it.</li>
       <li><b>Open someone’s page.</b> On LinkedIn, open their profile. On Sales Navigator and Naukri, a list of people works too.</li>
-      <li><b>Double right-click.</b> The star flares orange, and they’re on their way to your campaign.</li>
+      <li><b>Double right-click, or double tap on a Mac.</b> The star flares orange, and they’re on their way to your campaign.</li>
     </ol>
     <p>From LinkedIn and Sales Navigator, Superhyre fills in the whole profile. From Naukri, it takes what’s on the page, including salary and notice period, then looks for their LinkedIn and adds it only when it’s sure it’s the same person.</p>
     <p>Nobody is added twice. If someone is on the campaign already, a label by your pointer says so.</p>
-    <p>A single right-click still opens your browser’s menu.</p>
+    <p>On Windows, a single right-click still opens your browser’s menu. On a Mac, taps on links, buttons and boxes you type in do what they always did, and save nobody.</p>
+
+    <h2>Switching campaigns quickly</h2>
+    <p>Press <b>Ctrl+Alt+C</b> on Windows, or <b>Control+Command+C</b> (⌃⌘C) on a Mac, whichever app you’re in. Your recent campaigns are on top with a number beside them: press the number to switch, or type to find another. 1 is always the campaign you used before this one.</p>
+
+    <h2>Who fits which role</h2>
+    <p>Superhyre ranks everyone you save against your open campaigns, not only the one you saved them to. The app shows the best ones first, says why, and adds them to another campaign with one click. You can also list everyone by how well they fit one role. It works for campaigns whose requirements are approved in Superhyre.</p>
+
+    <h2>Google Sheets and other CRMs</h2>
+    <p>In the app’s Settings, switch on Google Sheets and Superhyre makes a sheet in your Drive, with a new row for everyone you save. For another CRM, paste its webhook address, or one from Zapier or Make, and everyone you save goes there too.</p>
+
+    <h2>Turning it off</h2>
+    <dl>
+      <dt>For now</dt>
+      <dd>Press <b>Ctrl+Alt+O</b> on Windows, or <b>Control+Command+O</b> (⌃⌘O) on a Mac. Nothing is saved, and on Windows your pointer goes back to normal. The same keys turn it on again.</dd>
+      <dt>Until you open it again</dt>
+      <dd>Choose Quit from the app’s icon, near the clock on Windows or in the menu bar on a Mac.</dd>
+      <dt>At start-up</dt>
+      <dd>Switch off “Open by itself” in the app’s Settings.</dd>
+      <dt>For good</dt>
+      <dd>Uninstall it from Windows Settings, Apps, or drag it from Applications to the Trash on a Mac.</dd>
+    </dl>
+    <p>On a Mac the orange pointer is a setting you made yourself, so change that back in System Settings, Accessibility, Display, Pointer.</p>
 
     <h2>Installing on Windows</h2>
     <p>Run the installer. The app isn’t signed with Microsoft yet, so Windows may show “Windows protected your PC”. Check that the file came from superhyre.com, then choose More info and Run anyway.</p>
@@ -104,17 +132,18 @@
     <ol>
       <li><b>Drag it to Applications.</b> Open the download, which is for both Apple Silicon and Intel Macs, drag Superhyre Cursor across, then open it from Applications.</li>
       <li><b>Let it open.</b> The app isn’t signed with Apple yet, so macOS stops it the first time. Check that the file came from superhyre.com, then go to System Settings, Privacy &amp; Security, and choose Open Anyway.</li>
-      <li><b>Allow two things.</b> The app’s window asks for Accessibility, to notice your double right-click, and Screen Recording, to take the picture. Finish the first before you start the second. If macOS offers to quit and reopen the app, say yes.</li>
+      <li><b>Allow two things.</b> The app’s window asks for Accessibility, to notice your double tap, and Screen Recording, to take the picture. Finish the first before you start the second. If macOS offers to quit and reopen the app, say yes.</li>
       <li><b>Say yes once more.</b> With your first save, macOS may say the app wants to “bypass the system private window picker”. Choose Allow.</li>
     </ol>
     <p>The star follows your pointer by itself, but on a Mac only you can turn the pointer orange. The app’s Settings has a button that takes you to the right place.</p>
+    <p>Tap with one finger. If a light tap does nothing on your Mac, press the trackpad instead, or switch on Tap to click in System Settings, Trackpad.</p>
 
     <h2>Setting it up</h2>
     <p>Sign in with Google, or with a code sent to your Superhyre email. That’s all it needs.</p>
 
     <h2>What it looks at</h2>
-    <p>The app checks the address of the page you’re on, to know when it’s LinkedIn, Sales Navigator or Naukri. The address stays on your computer unless you save someone.</p>
-    <p>When you double right-click, it takes a picture of that browser window and sends it to Superhyre, which picks out the candidate’s details. The picture is deleted from your computer once it’s been read.</p>
+    <p>The app checks the address of the page you’re on, to know when it’s LinkedIn, Sales Navigator or Naukri. On a Mac it also checks whether you tapped a link or a button. All of that stays on your computer unless you save someone.</p>
+    <p>When you save someone, it takes a picture of that browser window and sends it to Superhyre, which picks out the candidate’s details. The picture is deleted from your computer once it’s been read. Copies go to a Google Sheet or another app only if you switch that on.</p>
 
     <p style="margin-top:48px"><a href="mailto:punith@superhyre.com" class="contact-link">Talk to us</a> if you don’t have a Superhyre account, or something isn’t working.</p>
   </section>
