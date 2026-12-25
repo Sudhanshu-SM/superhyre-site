@@ -1,1 +1,0 @@
-const a="Didn't send",i="It didn't go out.",e={"Gmail didn't allow this send.":"Gmail didn't accept this email. Reconnect Gmail and try again."};function o(n){if(n==="bounced")return"Bounced";const t=(n??"").replace(/\s*in Settings → Connections/i,"").trim();return e[t]??(t||i)}export{a as S,o as p};

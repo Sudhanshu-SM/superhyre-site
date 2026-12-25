@@ -21,10 +21,10 @@
 /* The links people share are plain paths on this site: superhyre.com/public/apply/<key> for an application form and
    superhyre.com/public/review/<token> for a client's review page. A `#` is dropped by chat apps and mail clients, so
    the shared link has none; this page, which GitHub Pages shows for any address that is not a file, sends the person
-   on to the page inside the console (any ?src= or utm_ tracking goes along). */
+   on to the page on interview.superhyre.com, where forms and review pages moved (any ?src= or utm_ tracking goes along). */
 (function () {
   var m = /^\/public\/(apply|review)\/([^\/?#]+)\/?$/.exec(location.pathname);
-  if (m) location.replace("/access/#/" + m[1] + "/" + m[2] + location.search);
+  if (m) location.replace("https://interview.superhyre.com/" + m[1] + "/" + m[2] + location.search);
 })();
 </script>
 </head>
