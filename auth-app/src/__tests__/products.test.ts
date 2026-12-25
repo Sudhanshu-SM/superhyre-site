@@ -2,9 +2,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  ALL_OPEN, hiddenRoutes, loadProducts, missingLine, productOf, productOpen, productsNow, resetProducts, statusFrom,
+  ALL_OPEN, hiddenRoutes, loadProducts, missingLine, productOf, productOpen, productsFrom, productsNow, resetProducts, statusFrom,
 } from "../products";
-import type { Product, ProductStatus } from "../products";
 import { buildEntries } from "../Palette";
 import { noWorkspace, organisationToOpen } from "../App";
 import { ONBOARDING_URL } from "../config";
@@ -25,12 +24,35 @@ describe("which pages are a product's", () => {
   });
 });
 
-describe("what core.has_product answers", () => {
+describe("what my_workspace_products answers", () => {
   it("is read strictly: anything but the four answers is not an answer", () => {
     for (const s of ["active", "suspended", "requested", "none"]) expect(statusFrom(s)).toBe(s);
     expect(statusFrom("ACTIVE")).toBe("unknown");
     expect(statusFrom(null)).toBe("unknown");
     expect(statusFrom({ status: "active" })).toBe("unknown");
+  });
+
+  it("reads one row per product, and leaves out what it does not know", () => {
+    expect(productsFrom([
+      { product: "interview_agent", status: "active" },
+      { product: "sourcing", status: "active" },
+      { product: "outreach", status: "requested" },
+    ])).toEqual({ sourcing: "active", outreach: "requested" });
+    expect(productsFrom([{ product: "sourcing", status: "none" }])).toEqual({ sourcing: "none", outreach: "unknown" });
+    expect(productsFrom([{ product: "outreach", status: "paused" }, { product: "sourcing", status: "suspended" }]))
+      .toEqual({ sourcing: "suspended", outreach: "unknown" });
+  });
+
+  it("takes no rows (not a member, or nothing read) as not knowing, never as not having it", () => {
+    for (const rows of [[], null, undefined, "active", { product: "sourcing", status: "active" }]) {
+      expect(productsFrom(rows)).toEqual({ sourcing: "unknown", outreach: "unknown" });
+    }
+  });
+
+  it("does not pick between two rows that disagree", () => {
+    expect(productsFrom([
+      { product: "sourcing", status: "active" }, { product: "sourcing", status: "none" }, { product: "outreach", status: "none" },
+    ])).toEqual({ sourcing: "unknown", outreach: "none" });
   });
 
   it("opens a page only while the product is active, holds it while asking, and shows it when nothing could be asked", () => {
@@ -82,13 +104,31 @@ describe("a link to a product the workspace does not have", () => {
 
 describe("reading a workspace's products", () => {
   afterEach(() => resetProducts());
-  const answers = (map: Record<Product, ProductStatus | "unknown">) => async (_org: string, p: Product) => map[p];
+  const rows = (sourcing: string, outreach: string) => [
+    { product: "interview_agent", status: "active" }, { product: "sourcing", status: sourcing }, { product: "outreach", status: outreach },
+  ];
 
-  it("asks for both products of the workspace", async () => {
+  it("asks once for the workspace, not once per product", async () => {
     const asked: string[] = [];
-    const got = await loadProducts("org-1", { ask: async (org, p) => { asked.push(`${org}:${p}`); return p === "sourcing" ? "active" : "none"; } });
-    expect(asked.sort()).toEqual(["org-1:outreach", "org-1:sourcing"]);
+    const got = await loadProducts("org-1", { ask: async (org) => { asked.push(org); return rows("active", "none"); } });
+    expect(asked).toEqual(["org-1"]);
     expect(got).toEqual({ sourcing: "active", outreach: "none" });
+  });
+
+  it("asks again only for another workspace, or when told to", async () => {
+    let asked = 0;
+    const ask = async () => { asked += 1; return rows("active", "active"); };
+    await loadProducts("org-1", { ask });
+    await loadProducts("org-1", { ask });
+    expect(asked).toBe(1);
+    await loadProducts("org-1", { ask, force: true });
+    await loadProducts("org-2", { ask });
+    expect(asked).toBe(3);
+  });
+
+  it("shows the pages when the answer has no rows", async () => {
+    expect(await loadProducts("org-1", { ask: async () => [] })).toEqual({ sourcing: "unknown", outreach: "unknown" });
+    expect(hiddenRoutes(productsNow()).size).toBe(0);
   });
 
   it("opens everything with no workspace to ask about", async () => {
@@ -103,16 +143,17 @@ describe("reading a workspace's products", () => {
   it("lets the newest workspace have the last word", async () => {
     let release: () => void = () => {};
     const slow = new Promise<void>((r) => { release = r; });
-    const first = loadProducts("old", { ask: async () => { await slow; return "active"; } });
-    await loadProducts("new", { ask: answers({ sourcing: "none", outreach: "none" }) });
+    const first = loadProducts("old", { ask: async () => { await slow; return rows("active", "active"); } });
+    await loadProducts("new", { ask: async () => rows("none", "none") });
     release();
     await first;
     expect(productsNow()).toEqual({ sourcing: "none", outreach: "none" });
   });
 
-  it("asks core.has_product with the publishable client, by its own argument names", () => {
+  it("asks public.my_workspace_products with the publishable client, by its own argument name, and never core", () => {
     const src = readFileSync(resolve(SRC, "products.ts"), "utf8");
-    expect(src).toContain('supabase.schema("core").rpc("has_product", { p_org: org, p_product: product })');
+    expect(src).toContain('supabase.rpc("my_workspace_products", { p_org: org })');
+    expect(src).not.toContain('schema("core")');
   });
 });
 

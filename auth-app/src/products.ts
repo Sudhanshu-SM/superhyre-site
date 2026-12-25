@@ -5,16 +5,17 @@ import { supabase } from "./supabase";
 /**
  * Which Superhyre products the workspace has, and the pages each one owns.
  *
- * The database decides: `core.has_product(org, product)` answers `active`, `suspended`, `requested` or `none`
- * (a suspended workspace reads as suspended for everything it has). It is granted to `authenticated` and runs as
- * its definer, so the signed-in person asks it directly with the publishable key; it reads no more than the
- * `core.org_products` rows their own membership already lets them read.
+ * The database decides. `public.my_workspace_products(p_org)` answers, in one call, a row `(product, status)` for
+ * each product, with status `active`, `suspended`, `requested` or `none`, and only when the signed-in person is a
+ * member of that workspace: anyone else gets no rows. It is granted to `authenticated` and runs as its definer, so
+ * the person asks it directly with the publishable key. (It lives in `public` because the browser is served no
+ * other schema; `core.has_product` is the same answer for the server.)
  *
  * A page that belongs to a product is shown only while that product is `active`. While the answer is on its way the
  * pages wait on a loader and the sidebar keeps them out, so nothing flashes in and out.
  *
- * When the answer cannot be had at all (the request fails, or the project does not serve the `core` schema to the
- * browser), the workspace is treated as it was before products existed: everything shows, and the API stays the one
+ * When the answer cannot be had (the request fails, or it comes back with no rows), the workspace is treated as it
+ * was before products existed: everything shows, and the API stays the one
  * that refuses what the workspace may not do. Hiding every workspace's Sourcing and Outreach because a read failed
  * would take them from people who have them.
  */
@@ -42,9 +43,30 @@ export function productOf(route: RouteId): Product | null {
 
 const STATUSES: readonly string[] = ["active", "suspended", "requested", "none"];
 
-/** The function's answer, read strictly: anything else is not an answer. */
+/** One status, read strictly: anything else is not an answer. */
 export function statusFrom(value: unknown): ProductStatus | "unknown" {
   return typeof value === "string" && STATUSES.includes(value) ? (value as ProductStatus) : "unknown";
+}
+
+type Answer = Readonly<Record<Product, ProductStatus | "unknown">>;
+const NOT_KNOWN: Answer = { sourcing: "unknown", outreach: "unknown" };
+
+/**
+ * The function's rows, read strictly. No rows (not a member, or nothing could be read) is not knowing, never "doesn't
+ * have it"; nor is a product missing from the rows, or a row twice with two different answers.
+ */
+export function productsFrom(rows: unknown): Answer {
+  if (!Array.isArray(rows) || rows.length === 0) return NOT_KNOWN;
+  const out: Record<Product, ProductStatus | "unknown"> = { ...NOT_KNOWN };
+  const seen = new Set<Product>();
+  for (const row of rows) {
+    const product = (row as { product?: unknown } | null)?.product;
+    if (product !== "sourcing" && product !== "outreach") continue;
+    const status = statusFrom((row as { status?: unknown }).status);
+    out[product] = seen.has(product) && out[product] !== status ? "unknown" : status;
+    seen.add(product);
+  }
+  return out;
 }
 
 /** Shown, kept out, or not known yet. `unknown` shows the page (see above); `loading` holds it. */
@@ -80,12 +102,13 @@ export function missingLine(product: Product, state: ProductState): { title: str
 export const ALL_OPEN: Products = { sourcing: "active", outreach: "active" };
 const LOADING: Products = { sourcing: "loading", outreach: "loading" };
 
-type Ask = (org: string, product: Product) => Promise<ProductStatus | "unknown">;
+/** The workspace's rows, as the function gives them; or what it throws. */
+type Ask = (org: string) => Promise<unknown>;
 
-/** `core.has_product`, as the signed-in person. */
-const askDatabase: Ask = async (org, product) => {
-  const { data, error } = await supabase.schema("core").rpc("has_product", { p_org: org, p_product: product });
-  return error ? "unknown" : statusFrom(data);
+/** `public.my_workspace_products`, once per workspace, as the signed-in person. */
+const askDatabase: Ask = async (org) => {
+  const { data, error } = await supabase.rpc("my_workspace_products", { p_org: org });
+  return error ? null : data;
 };
 
 let current: Products = ALL_OPEN;
@@ -113,10 +136,10 @@ export async function loadProducts(org: string | null, { force = false, ask = as
   const mine = ++asking;
   if (org !== forOrg) publish(LOADING);
   forOrg = org;
-  const answers = await Promise.all(PRODUCTS.map((p) => ask(org, p).catch(() => "unknown" as const)));
+  const answer = productsFrom(await ask(org).catch(() => null));
   /* A newer question (another workspace, a sign-out) has the last word. */
   if (mine !== asking) return current;
-  publish({ sourcing: answers[0] ?? "unknown", outreach: answers[1] ?? "unknown" });
+  publish(answer);
   return current;
 }
 

@@ -68,11 +68,13 @@ Signing up here runs the same server-side machinery:
   `personal` (no workspace), this app sends it to the Interview Agent's onboarding at
   `https://app.superhyre.com/onboarding` (`ONBOARDING_URL` in `src/config.ts`), where a
   workspace is created or the domain's existing one is joined. There is no set-up here.
-- `core.has_product(org, product)` — whether the workspace has Sourcing and Outreach
-  (`active`, `suspended`, `requested`, `none`). `src/products.ts` asks it with the
-  publishable key as the signed-in person and hides those pages unless `active`. It is
-  reached as `supabase.schema("core")`, so it needs `core` among the project's exposed
-  schemas; if the call fails, the pages stay shown and the API remains the gate.
+- `public.my_workspace_products(p_org)` — the workspace's products, one row each
+  (`product`, `status`: `active`, `suspended`, `requested`, `none`), and only for a
+  member of it (anyone else gets no rows). `src/products.ts` asks it once per workspace
+  with the publishable key as the signed-in person and hides the Sourcing and Outreach
+  pages unless `active`. It is in `public` because the browser is served no other
+  schema (`core.has_product` is the server's view of the same thing). If the call fails
+  or returns no rows, the pages stay shown and the API remains the gate.
 - `public.extension_bootstrap()` — called after sign-in to render the *real* workspace
   the database assigned, rather than guessing from the JWT.
 
