@@ -46,12 +46,12 @@ describe("the tab title", () => {
     for (const t of [...titles, SIGN_IN_TITLE, SET_UP_TITLE]) expect(t).not.toContain("—");
   });
 
-  it("titles the sign-in and the set-up in their own words", () => {
+  it("titles the sign-in and the invite screen in their own words", () => {
     expect(SIGN_IN_TITLE).toBe("Sign in · SuperHyre");
     expect(SET_UP_TITLE).toBe("Welcome · SuperHyre");
     const app = src("App.tsx");
     expect(app).toContain("<DocTitle title={SIGN_IN_TITLE} />");
-    expect(app.match(/<DocTitle title=\{SET_UP_TITLE\} \/>/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(app.match(/<DocTitle title=\{SET_UP_TITLE\} \/>/g)?.length).toBeGreaterThanOrEqual(1);
   });
 
   it("is stated by the console for every page but Settings, which knows its own section", () => {

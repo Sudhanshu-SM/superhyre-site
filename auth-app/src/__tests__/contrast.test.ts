@@ -33,7 +33,7 @@ const ratio = (a: string, b: string): number => {
 
 const light = tokens(read("access.css"), ":root {");
 const dark = tokens(read("theme/theme.css"), 'html:root[data-theme="dark"] {');
-const lean = tokens(read("setup/lean/lean.css"), ".lx {");
+const lean = tokens(read("screens/lean.css"), ".lx {");
 /** A token's value in a theme, following one `var(--x)` hop into the light set. */
 const val = (theme: Record<string, string>, name: string): string => {
   const raw = theme[name] ?? light[name];
@@ -92,7 +92,7 @@ describe("the set-up and the sign-in (peach, light in both themes)", () => {
   // The darkest peach any text sits on, and the sky.
   const PEACH = "#f6cfbb";
   it("keeps the call to action, the links and the placeholders at the floor", () => {
-    const css = read("setup/lean/lean.css");
+    const css = read("screens/lean.css");
     // The CTA wears the one button fill, flat: a gradient put its label at 3.72:1.
     expect(css).toMatch(/\.nx-cta \{[^}]*background: var\(--btn-fill\);[^}]*color: var\(--btn-ink\);/s);
     expect(ratio(val(light, "--btn-ink"), val(light, "--btn-fill"))).toBeGreaterThanOrEqual(FLOOR);

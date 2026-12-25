@@ -11,6 +11,7 @@ import { standingOf } from "./can";
 import type { Standing } from "./can";
 import { useSession } from "./roleStore";
 import type { RouteId, SettingsSection } from "./nav";
+import { hiddenRoutes, useProducts } from "./products";
 
 
 /**
@@ -48,7 +49,7 @@ export function settingsPages(inOrg: boolean): ReadonlyArray<{ id: SettingsSecti
    router, three consumers and one model.
    Takes the campaign name because the campaign-scoped rows are grouped under
    it, and it changes when the switcher changes it. */
-export function buildEntries(campaignName: string, standing?: Standing | null): Entry[] {
+export function buildEntries(campaignName: string, standing?: Standing | null, hidden: ReadonlySet<RouteId> = new Set()): Entry[] {
   const out: Entry[] = [];
   /* Everyone's calls is not a place a recruiter has: theirs are each campaign's own Calls, listed under it below. */
   for (const section of navFor(standing)) {
@@ -77,7 +78,8 @@ export function buildEntries(campaignName: string, standing?: Standing | null): 
   }
   // Clients lives in the profile menu now, so quick find is how it is one keystroke away.
   out.push({ id: "clients", label: "Clients", group: "Account", hint: ROUTES.clients.title });
-  return out;
+  /* The pages of a product this workspace does not have are not offered (products.ts). */
+  return hidden.size ? out.filter((e) => !hidden.has(e.id)) : out;
 }
 
 type Props = {
@@ -129,7 +131,8 @@ export function Palette({ open, onClose, onNavigate, campaignName, onOpenCampaig
   const listRef = useRef<HTMLUListElement>(null);
 
   const standing = standingOf(useSession());
-  const entries = useMemo(() => buildEntries(campaignName, standing), [campaignName, standing]);
+  const products = useProducts();
+  const entries = useMemo(() => buildEntries(campaignName, standing, hiddenRoutes(products)), [campaignName, standing, products]);
   const { hits, failed } = useQuickFind(open, query);
 
   const results = useMemo((): Row[] => {

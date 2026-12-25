@@ -22,15 +22,12 @@ import { CHOICES, setThemeChoice, useThemeChoice } from "./theme";
 import { firstGlyph } from "./ui";
 import { ROLE_LABEL, useSession, visibleCampaigns } from "./roleStore";
 import { standingOf } from "./can";
-import { setTabWorkspace } from "./api/client";
-import { pendingOrgName, readable, workspaceChanged } from "./api/identity";
-import { onboardingApi } from "./api/onboarding";
-import type { OrgMatch } from "./api/onboarding";
-import { answerInvitation, useNotifications } from "./homeStore";
-import { isolationLine, requestSentLine, workspaceHint } from "./membership";
+import { readable } from "./api/identity";
+import { isolationLine, workspaceHint } from "./membership";
 import type { OrgRole } from "./api/identity";
 import type { LiveAccount } from "./Console";
 import { requestTour } from "./tour/useTour";
+import { hiddenRoutes, useProducts } from "./products";
 
 const ORG_ROLE_LABEL: Readonly<Record<OrgRole, string>> = { owner: "Owner", admin: "Admin", recruiter: "Recruiter" };
 
@@ -137,6 +134,9 @@ export function Nav({
   /* The selected campaign's pages fold under its name, closed by default (owner, 14 Dec 2026); they open by themselves
      when one of them is the page being shown, so the current page is never hidden. */
   const onCampaignPage = CAMPAIGN_NAV.some((i) => i.id === route);
+  /* The pages of a product this workspace does not have are not offered (products.ts). */
+  const products = useProducts();
+  const hidden = useMemo(() => hiddenRoutes(products), [products]);
   const [campOpen, setCampOpen] = useState(onCampaignPage);
   useEffect(() => {
     if (onCampaignPage) setCampOpen(true);
@@ -157,54 +157,13 @@ export function Nav({
   const current = currentWorkspace(name, organizationName);
   const orgLevel = workspaces.filter((w) => w.level === "org");
 
-  /* Connected: the personal workspace and the organisation, really switched. */
+  /* Connected: the organisation this account is in. There is no workspace of one's own any more: an account
+     outside every organisation is sent to onboarding before the console opens (App.tsx). */
   const [wsError, setWsError] = useState<string | null>(null);
   const liveActive = live?.me.workspaces.find((w) => w.active);
   const liveOrg = live?.me.workspaces.find((w) => w.kind === "org");
-  const pending = live ? pendingOrgName(live.me) : null;
-  /* In Personal with an organisation they could be in (one that invited them, or one on their work address): the
-     switcher offers it, so choosing "Not now" at sign-up never leaves the way in hidden in Settings. */
-  const notices = useNotifications();
-  const invited = notices.items.find((n) => n.invitation && n.open !== false && !n.invitation.blockedBy)?.invitation ?? null;
-  const [onDomain, setOnDomain] = useState<OrgMatch | null>(null);
-  const mayOffer = !!live && !liveOrg && !pending && !invited && !live.me.onboarding.personalEmail;
-  useEffect(() => {
-    if (!wsOpen || !mayOffer || onDomain) return;
-    let alive = true;
-    onboardingApi.organisationByDomain().then((m) => { if (alive && m) setOnDomain(m); }, () => {});
-    return () => { alive = false; };
-  }, [wsOpen, mayOffer, onDomain]);
-  const offered: { id: string; name: string; hint: string } | null = !live || liveOrg || pending ? null
-    : invited ? { id: "join:invite", name: `Join ${invited.organisationName}`, hint: "You were invited" }
-    : onDomain ? { id: "join:domain", name: onDomain.joinMode === "direct" ? `Join ${onDomain.name}` : `Ask to join ${onDomain.name}`, hint: onDomain.joinMode === "direct" ? "Your team is already here" : "An admin there approves it" }
-    : null;
-  const takeOffer = async () => {
-    if (!live) return;
-    setWsError(null);
-    try {
-      if (invited) {
-        const note = notices.items.find((n) => n.invitation?.id === invited.id);
-        const done = note ? await answerInvitation(note.id, true) : { ok: false as const };
-        if (!done.ok) return;
-        setWsOpen(false);
-        await live.reload();
-        live.say?.(`You're in ${invited.organisationName}.`);
-      } else if (onDomain) {
-        const r = await onboardingApi.joinOrganisation(onDomain.id);
-        setWsOpen(false);
-        if (r.status === "requested") { await live.reload(); live.say?.(requestSentLine(onDomain.name)); return; }
-        setTabWorkspace(r.organisationId);
-        workspaceChanged();
-        await live.reload();
-        live.say?.(`You're in ${onDomain.name}.`);
-      }
-    } catch (err) {
-      setWsError(readable(err));
-    }
-  };
-  /* "Personal" and the organisation's own name: a workspace is called by what it is, not by whose it is. */
-  const personalName = "Personal";
-  const wsName = live ? (liveActive?.kind === "org" ? liveActive.name : personalName) : current.name;
+  /* The organisation's own name: a workspace is called by what it is, not by whose it is. */
+  const wsName = live ? (liveOrg?.name ?? "") : current.name;
 
   /* A recruiter's switcher lists only the campaigns they are on. */
   const session = useSession();
@@ -332,23 +291,15 @@ export function Nav({
                  The organisation is named in the closing note rather than as a
                  group label — it is the boundary these belong to, not a
                  heading of peers. */
-              groups={live ? [
-                {
-                  id: "personal",
-                  label: "Personal",
-                  items: [{ id: "personal", name: personalName, hint: workspaceHint({ kind: "personal", role: null }), Icon: User, current: liveActive?.kind !== "org" }],
-                },
-                ...(liveOrg || pending || offered ? [{
-                  id: "org",
-                  label: "Organisation",
-                  items: liveOrg ? [{
-                    id: liveOrg.organizationId ?? "org", name: liveOrg.name,
-                    hint: workspaceHint(liveOrg),
-                    Icon: Buildings, logoUrl: liveOrg.logoUrl, current: liveOrg.active,
-                  }] : pending ? [{ id: "pending", name: pending, hint: "Waiting for an admin to approve you", Icon: Buildings, disabled: true }]
-                    : offered ? [{ id: offered.id, name: offered.name, hint: offered.hint, Icon: Buildings }] : [],
-                }] : []),
-              ] : [
+              groups={live ? (liveOrg ? [{
+                id: "org",
+                label: "Organisation",
+                items: [{
+                  id: liveOrg.organizationId ?? "org", name: liveOrg.name,
+                  hint: workspaceHint(liveOrg),
+                  Icon: Buildings, logoUrl: liveOrg.logoUrl, current: liveOrg.active,
+                }],
+              }] : []) : [
                 {
                   id: "personal",
                   label: "Personal",
@@ -370,9 +321,8 @@ export function Nav({
               note={live ? wsError ?? (liveActive ? isolationLine(liveActive) : undefined) : organizationName?.trim() ? `Everything shared here belongs to ${organizationName.trim()}` : undefined}
               onPick={(item) => {
                 if (!live || item.current) { setWsOpen(false); return; }
-                if (item.id.startsWith("join:")) { void takeOffer(); return; }
                 setWsError(null);
-                live.switchWorkspace(item.id === "personal" ? null : item.id)
+                live.switchWorkspace(item.id)
                   .catch((err: unknown) => setWsError(readable(err)));
               }}
               onClose={() => { setWsOpen(false); setWsError(null); }}
@@ -391,7 +341,7 @@ export function Nav({
             {/* The organisation's own initial, so the chip is identity rather
                 than decoration. */}
             <span className="nav-ws-chip" aria-hidden="true">
-              <OrgMark name={wsName} fill logoUrl={live && liveActive?.kind === "org" ? liveActive.logoUrl : null} />
+              <OrgMark name={wsName} fill logoUrl={live ? liveOrg?.logoUrl ?? null : null} />
             </span>
             {/* One line, not two. The hint ("Your organization" / "Personal
                 workspace") used to sit under the name here and it was the
@@ -446,7 +396,7 @@ export function Nav({
             <div className="nav-sec" key={section.id}>
               {section.label && <h2 className="nav-sec-label nav-fade">{section.label}</h2>}
               <ul className="nav-list">
-                {section.items.map((item) => (
+                {section.items.filter((item) => item.kind !== "leaf" || !hidden.has(item.id)).map((item) => (
                   <Row
                     key={item.id}
                     item={item}
@@ -594,7 +544,7 @@ export function Nav({
                 ref={(el) => { if (el) el.toggleAttribute("inert", !campOpen); }}
               >
                 <ul className="nav-list nav-campaign-list">
-                  {CAMPAIGN_NAV.map((item) => (
+                  {CAMPAIGN_NAV.filter((item) => !hidden.has(item.id)).map((item) => (
                     <Row
                       key={item.id}
                       item={item}
@@ -711,10 +661,9 @@ export function Nav({
                 <span className="nav-me-name">{name}</span>
                 <span className="nav-me-org">
                   {live
-                    ? liveActive?.kind === "org"
-                      ? liveActive.role ? `${ORG_ROLE_LABEL[liveActive.role]} at ${liveActive.name}` : liveActive.name
-                      /* Personal is yours alone: there is no role in it to name. */
-                      : "Personal"
+                    ? liveOrg
+                      ? liveOrg.role ? `${ORG_ROLE_LABEL[liveOrg.role]} at ${liveOrg.name}` : liveOrg.name
+                      : ""
                     : `${ROLE_LABEL[session.role]} at ${organizationName?.trim() || "no organisation"}`}
                 </span>
               </span>

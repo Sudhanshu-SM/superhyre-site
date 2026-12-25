@@ -125,13 +125,13 @@ describe("a tab on a workspace that is no longer the active one", () => {
     await client.api("GET", "/v1/campaigns").catch(() => {});
 
     expect(seen).toEqual([
-      { removed: true, line: "You're no longer a member of Acme. You're in Personal now.", leave: true },
+      { removed: true, line: "You're no longer a member of Acme.", leave: true },
       { removed: false, line: "Something changed. Updating.", leave: false },
     ]);
   });
 
   it("names where it landed, in words a person uses", () => {
     expect(client.landedLine("Acme")).toBe("You're in Acme now.");
-    expect(client.landedLine(null)).toBe("You're in Personal now.");
+    expect(client.landedLine(null)).toBe("Something changed.");
   });
 });

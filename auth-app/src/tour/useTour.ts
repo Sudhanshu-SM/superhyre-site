@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useFlight } from "../setup/lean/flight";
+import { useFlight } from "../screens/flight";
 
 /**
  * When the first-run tour shows, and what it remembers.

@@ -5,13 +5,13 @@ import { personFromBoard } from "../api/campaigns";
 import { passReasonText } from "../PassReason";
 
 describe("being removed from an organisation", () => {
-  it("says so and leaves for Personal", () => {
+  it("says so and leaves the organisation", () => {
     const removed = new ApiError(403, "forbidden", "You're no longer a member of Acme", {
       removed: true,
       workspaceChanged: true,
     });
     expect(afterMismatch(removed)).toEqual({
-      notice: "You're no longer a member of Acme. You're in Personal now.",
+      notice: "You're no longer a member of Acme.",
       leaveOrg: true,
     });
   });

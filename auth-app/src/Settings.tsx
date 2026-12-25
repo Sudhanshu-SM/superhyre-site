@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { ApiError, setTabWorkspace } from "./api/client";
-import { activeOrg, identityApi, pendingOrgName, readable, workspaceChanged } from "./api/identity";
-import { onboardingApi } from "./api/onboarding";
-import type { OrgMatch } from "./api/onboarding";
-import type { JoinPolicy, PersonalImportOffer, Workspace } from "./api/identity";
+import { activeOrg, identityApi, readable } from "./api/identity";
+import type { JoinPolicy, Workspace } from "./api/identity";
 import { useToast } from "./Contacts";
 import type { LiveAccount } from "./Console";
 import { settingsSectionFromHash } from "./nav";
@@ -15,22 +12,18 @@ import { LogoPicker } from "./LogoPicker";
 import { isUploadedLogo } from "./logoImage";
 import { canonicalZone } from "./schedulesView";
 import { SettingsConnections } from "./SettingsConnections";
-import { nameFromDomain } from "./setup/lean/steps";
-import {
-  importedLine, importOfferLine, isolationLine, joinOfferButton, joinOfferLine, joinPolicyLabel, requestSentLine, ROLE_LABEL,
-} from "./membership";
+import { isolationLine, joinPolicyLabel } from "./membership";
 import "./newcampaign.css";
 import "./workspace.css";
 import "./settings.css";
 import { Loader } from "./components/Loader";
 import { SupportPage } from "./SupportPage";
-import { ShimmerRegion, ShimmerText } from "./components/Shimmer";
 
 /**
  * Settings, connected to the API: one short list on the left and one panel
  * on the right. The people and teams are on the Teams page now. Organisation
- * is where an owner or admin edits it, and where someone in Personal starts one
- * (or, being in one already, goes back to it).
+ * is where an owner or admin edits it. A workspace is made, or joined, in the
+ * Interview Agent's onboarding, not here.
  */
 
 const LABEL: Record<SettingsSection, string> = {
@@ -60,8 +53,8 @@ export function SettingsPage({ account, onAgent }: {
   const org = activeOrg(account.me);
   const manages = org?.role === "owner" || org?.role === "admin";
   const active = account.me.workspaces.find((w) => w.active);
-  /* Organisation is where it is managed (a recruiter reads it) and, from Personal, where one is started or gone back to. */
-  const sections = SECTIONS;
+  /* Organisation is where it is managed (a recruiter reads it). Without one there is nothing to show there. */
+  const sections = org ? SECTIONS : SECTIONS.filter((id) => id !== "organisation");
   const asked = useSection();
   const section = asked && sections.includes(asked) ? asked : "profile";
 
@@ -94,8 +87,6 @@ export function SettingsPage({ account, onAgent }: {
             <Profile key={account.me.user.id} account={account} />
           ) : section === "organisation" && org ? (
             <Organisation key={org.organizationId} account={account} org={org} manages={manages} />
-          ) : section === "organisation" ? (
-            <StartOrganisation account={account} />
           ) : section === "support" ? (
             <SupportPage account={{ name: account.me.user.fullName ?? "", email: account.me.user.email }} />
           ) : (
@@ -196,58 +187,6 @@ function Profile({ account }: { account: LiveAccount }) {
   );
 }
 
-/**
- * Nothing is copied from a person's own space into an organisation when they join. If they have
- * candidates saved in Personal, this one line lets them choose to copy them; Personal keeps its own.
- */
-function PersonalImport({ account, org }: { account: LiveAccount; org: Workspace }) {
-  const user = account.me.user.id;
-  const key = `superhyre.import-personal.${user}.${org.organizationId}`;
-  const [offer, setOffer] = useState<PersonalImportOffer | null>(null);
-  const [dismissed, setDismissed] = useState(() => {
-    try { return window.localStorage.getItem(key) === "1"; } catch { return false; }
-  });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const toast = useToast();
-  useEffect(() => {
-    let live = true;
-    identityApi.personalImportOffer().then((o) => { if (live) setOffer(o); }, () => {});
-    return () => { live = false; };
-  }, [org.organizationId]);
-  const line = importOfferLine(offer, org.name, dismissed);
-  if (!line) return error ? <p className="st-err t-body-sm" role="alert">{error}</p> : null;
-  const copy = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const done = await identityApi.importPersonal();
-      toast(importedLine(done.candidates, org.name, done.skipped));
-      setOffer(offer ? { ...offer, imported: true } : offer);
-    } catch (err) {
-      setError(readable(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const later = () => {
-    try { window.localStorage.setItem(key, "1"); } catch { /* it asks again next time */ }
-    setDismissed(true);
-  };
-  return (
-    <div className="st-import">
-      <p className="st-quiet t-body">{line}</p>
-      <p className="st-acts">
-        <button type="button" className="ncx-btn is-primary is-sm" disabled={busy} onClick={() => void copy()}>
-          {busy ? <><Loader size="sm" tone="inherit" />Copying</> : "Copy them"}
-        </button>
-        <button type="button" className="ncx-btn is-sm" disabled={busy} onClick={later}>Not now</button>
-      </p>
-      {error && <p className="st-err t-body-sm" role="alert">{error}</p>}
-    </div>
-  );
-}
-
 function Organisation({ account, org, manages }: { account: LiveAccount; org: Workspace; manages: boolean }) {
   if (!manages) {
     /* A recruiter reads the organisation; changing it is for owners and admins. */
@@ -256,7 +195,6 @@ function Organisation({ account, org, manages }: { account: LiveAccount; org: Wo
         <h2 className="st-h t-title-sm">Organisation</h2>
         <p className="st-read t-body">{org.name}</p>
         <p className="st-quiet t-body-sm">Admins of {org.name} manage its name, logo and who can join.</p>
-        <PersonalImport account={account} org={org} />
       </div>
     );
   }
@@ -373,159 +311,10 @@ function OrganisationForm({ account, org }: { account: LiveAccount; org: Workspa
           </p>
         )}
       </div>
-      <PersonalImport account={account} org={org} />
       <footer className="st-foot">
         {error ? <span className="st-err t-body-sm" role="alert">{error}</span> : <span />}
         <button type="submit" className="ncx-btn is-primary" disabled={!dirty || !!nameError || !!logoError || busy} aria-busy={busy || undefined}>
           {busy ? <><Loader size="sm" tone="inherit" />Saving</> : "Save"}
-        </button>
-      </footer>
-    </form>
-  );
-}
-
-/**
- * Organisation, seen from Personal. In none yet: start one, which makes this person its owner. In one
- * already (a person is in at most one): say so and take them there, since it can only be managed from inside.
- */
-function StartOrganisation({ account }: { account: LiveAccount }) {
-  const { me } = account;
-  const member = me.workspaces.find((w) => w.kind === "org");
-  const suggested = me.onboarding.personalEmail ? "" : nameFromDomain(me.onboarding.domain);
-  const [name, setName] = useState(suggested);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  /* The organisation already on their work address, if one is: asking to join it comes before starting another.
-     Undefined while that is being looked up. */
-  const [found, setFound] = useState<OrgMatch | null | undefined>(undefined);
-  const [sent, setSent] = useState<string | null>(pendingOrgName(me));
-  useEffect(() => {
-    if (member || me.onboarding.personalEmail) { setFound(null); return; }
-    let live = true;
-    onboardingApi.organisationByDomain().then((m) => { if (live) setFound(m); }, () => { if (live) setFound(null); });
-    return () => { live = false; };
-  }, [member, me.onboarding.personalEmail]);
-  const n = name.trim();
-  const ready = n.length >= 2 && n.length <= 80;
-
-  if (member) {
-    return (
-      <div className="st-sec">
-        <h2 className="st-h t-title-sm">Organisation</h2>
-        <p className="st-quiet t-body">
-          You're {member.role === "admin" ? "an admin" : member.role === "owner" ? "the owner" : "a recruiter"} at {member.name}. {member.name}'s
-          campaigns, candidates and clients are kept apart from your Personal ones.
-        </p>
-        <p className="st-acts">
-          <button type="button" className="ncx-btn is-primary" disabled={busy}
-            onClick={() => {
-              setBusy(true);
-              void account.switchWorkspace(member.organizationId).catch((err: unknown) => { setError(readable(err)); setBusy(false); });
-            }}>
-            Open {member.name}
-          </button>
-          {member.role && <span className="st-meta t-body-sm">{ROLE_LABEL[member.role]}</span>}
-        </p>
-        {error && <p className="st-err t-body-sm" role="alert">{error}</p>}
-      </div>
-    );
-  }
-
-  /* Joins at once where the organisation allows it for this address, otherwise asks. */
-  const join = async (org: OrgMatch) => {
-    setBusy(true);
-    setError(null);
-    try {
-      const r = await onboardingApi.joinOrganisation(org.id);
-      if (r.status === "requested") {
-        setSent(org.name);
-        setBusy(false);
-        return;
-      }
-      setTabWorkspace(r.organisationId);
-      workspaceChanged();
-      await account.reload();
-      account.say?.(`You're in ${org.name}.`);
-    } catch (err) {
-      setError(readable(err));
-      setBusy(false);
-    }
-  };
-
-  if (sent) {
-    return (
-      <div className="st-sec">
-        <h2 className="st-h t-title-sm">Organisation</h2>
-        <p className="st-quiet t-body">{requestSentLine(sent)}</p>
-      </div>
-    );
-  }
-
-  if (found === undefined) {
-    return (
-      <div className="st-sec">
-        <h2 className="st-h t-title-sm">Organisation</h2>
-        <ShimmerRegion label="Loading organisation"><ShimmerText lines={2} /></ShimmerRegion>
-      </div>
-    );
-  }
-
-  if (found) {
-    return (
-      <div className="st-sec">
-        <h2 className="st-h t-title-sm">Organisation</h2>
-        <p className="st-quiet t-body">{joinOfferLine(found.name, found.joinMode)}</p>
-        <p className="st-acts">
-          <button type="button" className="ncx-btn is-primary" disabled={busy} onClick={() => void join(found)}>
-            {busy ? <><Loader size="sm" tone="inherit" />One moment</> : joinOfferButton(found.name, found.joinMode)}
-          </button>
-        </p>
-        {error && <p className="st-err t-body-sm" role="alert">{error}</p>}
-      </div>
-    );
-  }
-
-  const create = async () => {
-    if (!ready) return;
-    setBusy(true);
-    setError(null);
-    try {
-      /* A name on SuperHyre already: asking to join it comes first (looking is never a reason to stop). */
-      const m = await onboardingApi.lookupOrganisation(n).catch(() => null);
-      if (m) { setFound(m); setBusy(false); return; }
-      const made = await identityApi.createOrganisation({ name: n, logoUrl: null });
-      setTabWorkspace(made.organisationId);
-      workspaceChanged();
-      await account.reload();
-      account.say?.(`${n} is ready. You're its owner.`);
-    } catch (err) {
-      /* The name is already on SuperHyre (a race, or a lookup that could not be made): show that one, to ask to join. */
-      if (err instanceof ApiError && err.code === "organisation_exists") {
-        const m = await onboardingApi.lookupOrganisation(n).catch(() => null);
-        if (m) { setFound(m); setBusy(false); return; }
-      }
-      setError(readable(err));
-      setBusy(false);
-    }
-  };
-
-  return (
-    <form className="st-sec" onSubmit={(e) => { e.preventDefault(); void create(); }} noValidate>
-      <h2 className="st-h t-title-sm">Organisation</h2>
-      <p className="st-quiet t-body">
-        Start an organisation to work with a team. You'd be its owner, and what you do there stays apart from
-        Personal, which only you can see.
-      </p>
-      <div className="ncx-grid">
-        <Fld id="st-new-org" label="Organisation name" hint="Your company or agency.">
-          <input id="st-new-org" className="ncx-in" value={name} autoComplete="organization" maxLength={80}
-            aria-describedby="st-new-org-hint" onChange={(e) => setName(e.target.value)} />
-        </Fld>
-      </div>
-      <footer className="st-foot">
-        {error ? <span className="st-err t-body-sm" role="alert">{error}</span> : <span />}
-        <button type="submit" className="ncx-btn is-primary" disabled={!ready || busy}>
-          {busy ? <><Loader size="sm" tone="inherit" />Creating</> : "Create an organisation"}
         </button>
       </footer>
     </form>

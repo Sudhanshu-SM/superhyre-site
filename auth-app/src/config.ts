@@ -32,6 +32,10 @@ export function redirectTarget(): string {
   return `${window.location.origin}${window.location.pathname}`;
 }
 
+// Where an account with no workspace goes: the Interview Agent's onboarding, which is where a workspace is made
+// for the company, or the one its domain already has is joined. This console no longer has a set-up of its own.
+export const ONBOARDING_URL = "https://app.superhyre.com/onboarding";
+
 // Unlike the extension, the web flow does NOT use a client-side Google client
 // ID. `signInWithOAuth` hands off to Supabase's own /authorize endpoint, which
 // holds the client ID *and secret* server-side — that is the whole reason a web

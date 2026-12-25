@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """
 Turns the generated sign-up art into small transparent WebP files the app can load
-(auth-app/src/setup/art/<group>/<name>.webp).
+(auth-app/src/screens/art/<group>/<name>.webp). The set-up that used most of it is gone: the screens
+left (an invite link, an account that would not load) use only a few pictures, which are committed. Running
+this writes the whole set again; keep only what src/screens/ asks for.
 
     python3 scripts/build-signup-art.py            from auth-app/
 
@@ -44,7 +46,7 @@ from scipy import ndimage
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parent.parent / "assets"
 SRC = ASSETS / "sign-up-flow-transparent" if (ASSETS / "sign-up-flow-transparent").is_dir() else ASSETS / "sign-up-flow"
-OUT = HERE.parent / "src" / "setup" / "art"
+OUT = HERE.parent / "src" / "screens" / "art"
 
 # Output edge length (the longer side), by group; sprites and small pieces stay small.
 SIZE = {"hero": 1100, "star-dial": 512, "powers": 320, "props": 1024, "scenery": 2048, "effects": 512, "sprites": 256}

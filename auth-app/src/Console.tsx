@@ -56,6 +56,7 @@ import { SourcingPage } from "./sourcingSection/SourcingPage";
 import { SHOW_EVENT, showPhrase } from "./suggestNudge";
 import type { ShowAsk } from "./suggestNudge";
 import { canonicalZone } from "./schedulesView";
+import { missingLine, productOf, productOpen, useLoadProducts, useProducts } from "./products";
 
 /* The first-run tour is a file of its own; it draws nothing until someone is new here or asks for it. */
 const TourHost = lazy(() => import("./tour/Tour").then((m) => ({ default: m.TourHost })));
@@ -469,6 +470,14 @@ export function Console({ bootstrap, live, onSignOut, signingOut }: Props) {
      Nothing is sent until the list of campaigns has arrived, so "none" is never a guess. */
   const standing = standingOf(session);
   const routeOk = routeAllowed(route, standing);
+
+  /* Sourcing and Outreach are products a workspace has or not (products.ts). A page of one it does not have says
+     so, whoever follows the link; while the answer is on its way the page waits on its loader. */
+  useLoadProducts(live ? activeOrg(live.me)?.organizationId ?? null : null);
+  const products = useProducts();
+  const product = productOf(route);
+  const productState = product ? products[product] : null;
+  const productShown = productState ? productOpen(productState) : true;
   useEffect(() => {
     if (routeOk) return;
     if (LIVE && !campaignsReady && !campaign.id) return;
@@ -593,7 +602,12 @@ export function Console({ bootstrap, live, onSignOut, signingOut }: Props) {
           <Suspense fallback={<PageFallback />}>
           {/* Routes gain a real page here one at a time; everything still on
               Placeholder says so and names the table it will read. */}
-          {route === "home" && unknownLink ? (
+          {product && productShown === null ? (
+            <PageFallback />
+          ) : product && productState && productShown === false ? (
+            /* A product this workspace does not have (or has paused): a plain line, with Home one click away. */
+            <div className="con-page"><NotFound {...missingLine(product, productState)} onHome={() => navigate("home")} /></div>
+          ) : route === "home" && unknownLink ? (
             /* A link that names no page: say so, with Home one click away, rather than quietly showing Home. */
             <div className="con-page"><NotFound text="That link doesn't go anywhere. It may be old or mistyped." onHome={() => navigate("home")} /></div>
           ) : route === "home" ? (

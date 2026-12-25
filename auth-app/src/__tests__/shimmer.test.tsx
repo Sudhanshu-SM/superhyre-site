@@ -193,8 +193,8 @@ describe("where the Loader is still used", () => {
       return statSync(p).isDirectory() ? (f === "__tests__" || f === "node_modules" ? [] : walk(p)) : /\.tsx$/.test(f) ? [p] : [];
     });
 
-  /** The page-level loader: boot, sign-in, the route fallback (and the Sourced page's first read, which is the same wait), the public pages, the set-up. Every other wait shimmers. */
-  const ALLOWED = [/^main\.tsx$/, /^App\.tsx$/, /^consolePages\.tsx$/, /^setup\//, /^ApplyPage\.tsx$/, /^ReviewPage\.tsx$/, /^components\/Loader\.tsx$/, /^components\/PageLoader\.tsx$/];
+  /** The page-level loader: boot, sign-in, the route fallback (and the Sourced page's first read, which is the same wait), the public pages, the screens outside the console. Every other wait shimmers. */
+  const ALLOWED = [/^main\.tsx$/, /^App\.tsx$/, /^consolePages\.tsx$/, /^screens\//, /^ApplyPage\.tsx$/, /^ReviewPage\.tsx$/, /^components\/Loader\.tsx$/, /^components\/PageLoader\.tsx$/];
 
   it("is a whole-screen loader outside inline busy buttons and rows", () => {
     const stray: string[] = [];

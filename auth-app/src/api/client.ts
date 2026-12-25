@@ -103,22 +103,22 @@ export function onWorkspaceMismatch(fn: ((failure: ApiError) => void) | null): v
 
 /**
  * What a tab does after a workspace mismatch. Removed from the organisation: say so, and
- * leave for Personal rather than being offered to rejoin it. Otherwise another tab switched
- * (or an approval moved them): follow it.
+ * leave it (an account left with no workspace goes on to onboarding, see App). Otherwise another
+ * tab switched (or an approval moved them): follow it.
  */
 export function afterMismatch(failure: ApiError): { notice: string; leaveOrg: boolean } {
   if (failure.details.removed === true) {
     const said = failure.message.trim().replace(/([^.!?])$/, "$1.").replace(/\bthat workspace\b/i, "that organisation");
-    return { notice: `${said} You're in Personal now.`, leaveOrg: true };
+    return { notice: said, leaveOrg: true };
   }
-  /* Another tab switched, or this person was let into an organisation while they sat in Personal. The line
-     is replaced by where they are once the account has been read (see App's `follow`). */
+  /* Another tab switched, or this person was let into an organisation meanwhile. The line is replaced by
+     where they are once the account has been read (see App's `follow`). */
   return { notice: "Something changed. Updating.", leaveOrg: false };
 }
 
 /** Where a tab lands after it followed a change: one calm line naming the place. */
 export function landedLine(organisationName: string | null): string {
-  return organisationName ? `You're in ${organisationName} now.` : "You're in Personal now.";
+  return organisationName ? `You're in ${organisationName} now.` : "Something changed.";
 }
 
 /* ── why the last load failed ────────────────────────────────────────────── */

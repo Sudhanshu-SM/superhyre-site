@@ -63,10 +63,16 @@ Signing up here runs the same server-side machinery:
   email domains with HTTP 400, **for Google sign-in as well as password sign-up**.
   `src/validate.ts` mirrors the domain list to fail before the round trip, but the
   database is the authority.
-- `core.handle_new_user` → `core.onboard_user` — assigns tenancy by email domain.
-  First work-email login on a domain becomes a solo user in `public`; the second
-  promotes the domain to an organization, provisions `tenant_<slug>`, and migrates
-  the first user's shortlist into it.
+- `core.handle_new_user` → `core.onboard_user` — makes the profile row and nothing
+  else: a new account has no workspace. When `/v1/me` scopes the account as
+  `personal` (no workspace), this app sends it to the Interview Agent's onboarding at
+  `https://app.superhyre.com/onboarding` (`ONBOARDING_URL` in `src/config.ts`), where a
+  workspace is created or the domain's existing one is joined. There is no set-up here.
+- `core.has_product(org, product)` — whether the workspace has Sourcing and Outreach
+  (`active`, `suspended`, `requested`, `none`). `src/products.ts` asks it with the
+  publishable key as the signed-in person and hides those pages unless `active`. It is
+  reached as `supabase.schema("core")`, so it needs `core` among the project's exposed
+  schemas; if the call fails, the pages stay shown and the API remains the gate.
 - `public.extension_bootstrap()` — called after sign-in to render the *real* workspace
   the database assigned, rather than guessing from the JWT.
 
