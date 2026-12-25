@@ -9,6 +9,7 @@ import { stylesReady } from "./stylesReady";
 import { Loader } from "./components/Loader";
 import { recoverFromMissingChunks } from "./chunkRecovery";
 import { startTheme } from "./theme";
+import { movedTo } from "./consoleMap";
 
 /* A deploy can remove the file a screen needs while a page is open or cached: reload once onto the current build. */
 recoverFromMissingChunks();
@@ -70,7 +71,12 @@ function Themed({ children }: { children: ReactNode }) {
 
 /* index.html does not wait for the stylesheet to paint its loader (src/build/asyncCss.ts); the app does, so it is never
    seen unstyled. */
-void stylesReady().then(() => {
+/* A page that has moved into the app opens there instead (consoleMap.ts). Anything else, or no answer, opens here. */
+void Promise.all([stylesReady(), movedTo(window.location.hash)]).then(([, to]) => {
+  if (to) {
+    window.location.replace(to);
+    return;
+  }
   createRoot(root).render(
     <StrictMode>
       <Root />

@@ -8,6 +8,8 @@ interface ImportMetaEnv {
   readonly VITE_API_URL?: string;
   /** Development only: a token for the local API when sign-in is skipped. */
   readonly VITE_DEV_API_TOKEN?: string;
+  /** The Superhyre app, which says which console pages have moved to it. Defaults to app.superhyre.com. */
+  readonly VITE_APP_URL?: string;
 }
 
 interface ImportMeta {
