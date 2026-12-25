@@ -18,13 +18,19 @@ describe("movedTo", () => {
     expect(await movedTo("#/analytics", answer({ moved: [], to: null }), APP)).toBeNull();
   });
 
-  it("never asks for the candidate form, the review page or an invite", async () => {
+  it("never asks for the review page or an invite", async () => {
     const f = answer({ to: `${APP}/x` });
-    expect(await movedTo("#/apply/abc", f, APP)).toBeNull();
     expect(await movedTo("#/review/tok", f, APP)).toBeNull();
     expect(await movedTo("#/invite/tok", f, APP)).toBeNull();
     expect(await movedTo("", f, APP)).toBeNull();
     expect(f).not.toHaveBeenCalled();
+  });
+
+  it("sends a candidate form to the interview site once it moved, and nothing else there", async () => {
+    const IV = "https://interview.superhyre.com";
+    expect(await movedTo("#/apply/key-1", answer({ to: `${IV}/apply/key-1` }), APP, IV)).toBe(`${IV}/apply/key-1`);
+    expect(await movedTo("#/apply/key-1", answer({ to: null }), APP, IV)).toBeNull();
+    expect(await movedTo("#/campaigns", answer({ to: `${IV}/acme` }), APP, IV)).toBeNull();
   });
 
   it("opens here when the app is down, slow to parse or answers with another site", async () => {
