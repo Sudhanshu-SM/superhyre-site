@@ -3,138 +3,34 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>SuperHyre</title>
-
-<!-- Unlinked from the marketing site by design, and told not to index itself by name to the search engines that honour it (a bare
-     `robots: noindex` can also keep chat apps from drawing a link preview, which this page needs).
-     This is the operator entrance, not a page anyone should arrive at from
-     search. -->
-<meta name="googlebot" content="noindex, nofollow" />
-<meta name="bingbot" content="noindex, nofollow" />
-<link rel="canonical" href="https://superhyre.com/access/" />
-<meta name="description" content="Source, shortlist and follow up with candidates in one place." />
-
-<!-- What a chat app (WhatsApp, Slack, LinkedIn) draws when this address is pasted: the title, one line and the picture.
-     It reads only this file, before any script runs, so these must be here and the picture's address absolute. The
-     picture is the mark, tinted, on an orange square tile, 240 x 240: under 300 px wide, chat apps draw it as a thumbnail beside
-     the words, the way the main site's link looks, rather than as a large banner. -->
-<meta property="og:type" content="website" />
-<meta property="og:site_name" content="SuperHyre" />
-<meta property="og:title" content="SuperHyre | AI Recruiting Assistant" />
-<meta property="og:description" content="Source, shortlist and follow up with candidates in one place." />
-<meta property="og:url" content="https://superhyre.com/access/" />
-<meta property="og:image" content="https://superhyre.com/assets/share/superhyre-logo-tile.png" />
-<meta property="og:image:secure_url" content="https://superhyre.com/assets/share/superhyre-logo-tile.png" />
-<meta property="og:image:type" content="image/png" />
-<meta property="og:image:width" content="240" />
-<meta property="og:image:height" content="240" />
-<meta property="og:image:alt" content="The SuperHyre mark on an orange tile." />
-<meta name="twitter:card" content="summary" />
-<meta name="twitter:title" content="SuperHyre | AI Recruiting Assistant" />
-<meta name="twitter:description" content="Source, shortlist and follow up with candidates in one place." />
-<meta name="twitter:image" content="https://superhyre.com/assets/share/superhyre-logo-tile.png" />
-
-<!-- The mark, as the tab's icon, inline: the app lives under /access/, so a root-relative icon was a 404 on every
-     load (and on a slow link, one more request in front of everything else). -->
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 35'%3E%3Cpath fill='%23ea5a1e' stroke='%23ea5a1e' stroke-miterlimit='10' d='M16.047 0.496124C16.0223 2.74925 16.6685 4.85749 17.9504 6.64333C19.9314 9.36012 22.9612 10.9359 26.1146 11.8233C28.2333 12.4029 30.3556 12.6674 32.605 12.6855V15.9384C30.3697 15.942 28.2969 16.4962 26.3159 17.4562C20.4611 20.3831 15.9694 26.7367 15.9129 33.4961L12.989 33.0868L12.0426 28.5008C11.3117 25.9579 10.3653 23.9656 7.78397 23.1252C6.90469 22.8427 6.03954 22.7014 5.11789 22.5963L1.34654 22.4551L0.60498 19.0464C2.40944 18.8218 4.13268 18.4378 5.79942 17.7315C12.8336 14.714 13.2221 7.87494 13.2362 0.829384L15.9023 0.496124'/%3E%3C/svg%3E" />
-<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-
-<!-- The page's own colour, before anything else arrives. The theme used to be applied by the console after it
-     mounted, which on a slow link left a cream (or white) page in front of a dark console for a second or more.
-     This reads the same two things the console reads (the person's saved choice, else the device), puts the
-     answer on <html> straight away, and draws a loader in plain CSS so there is something to look at while the
-     scripts download. The candidate's page (#/apply) is light by design and is left alone. -->
+<title>Superhyre</title>
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<!--
+  The Superhyre console that lived here moved into the Superhyre app at
+  app.superhyre.com. Application forms and client review pages moved to
+  interview.superhyre.com. This page sends every old link to its new home.
+  The last console build is the tag console-last-build in this repository.
+-->
+<script src="/access/map.js"></script>
 <script>
   (function () {
-    if (window.location.hash.indexOf("#/apply") === 0) return;
-    var choice = "system";
-    try {
-      var saved = window.localStorage.getItem("superhyre.theme");
-      if (saved === "light" || saved === "dark") choice = saved;
-    } catch (e) { /* a private window: the device decides */ }
-    var dark = choice === "dark" || (choice === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-    // A browser that has signed in here before is about to be given the console, whose surface is white in the
-    // light theme; one that has not is about to see the sign-in, on sand. (Same test as consoleChunk.ts.)
-    var app = false;
-    try {
-      for (var i = 0; i < window.localStorage.length; i += 1) {
-        var k = window.localStorage.key(i);
-        if (k && /^sb-.+-auth-token$/.test(k)) { app = true; break; }
-      }
-    } catch (e) { /* a private window: nothing is remembered */ }
-    if (app) document.documentElement.setAttribute("data-surface", "app");
+    var to = window.appAddressFor ? window.appAddressFor(location.hash) : "https://app.superhyre.com/";
+    location.replace(to);
   })();
 </script>
 <style>
-  html { background: #f6ece1; }
-  /* Signed in before: the console's own surface (white), so the first paint is the colour the shell lands on. */
-  html[data-surface="app"] { background: #ffffff; }
-  /* ...and the body too: the console's stylesheet paints <body> sand (the sign-in's ground) the moment it arrives,
-     which showed for one frame between this loader and the app's own session check. */
-  html[data-surface="app"] body { background: #ffffff; }
-  html[data-theme="dark"] { background: #171717; color-scheme: dark; }
-  body { margin: 0; }
-  /* The loader, as the console's own draws it (components/Loader.tsx, loader.css): the mark inside a ring that
-     travels round it. Replaced the moment the app mounts. */
-  .sh-boot { position: fixed; inset: 0; display: grid; place-items: center; }
-  .sh-boot-l { position: relative; display: grid; place-items: center; width: 64px; height: 64px; color: #ea5a1e; }
-  .sh-boot-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  .sh-boot-ring circle { fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.25; }
-  .sh-boot-track { opacity: 0.16; }
-  .sh-boot-arc { transform-origin: 50% 50%; animation: sh-turn 1.15s linear infinite, sh-breathe 1.9s ease-in-out infinite; }
-  .sh-boot-mark { width: 46%; height: 46%; display: block; animation: sh-spin 2.4s cubic-bezier(0.55, 0.05, 0.45, 0.95) infinite; will-change: transform; }
-  @keyframes sh-spin { from { transform: perspective(90px) rotateY(0deg); } to { transform: perspective(90px) rotateY(360deg); } }
-  @keyframes sh-turn { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
-  @keyframes sh-breathe { 0%, 100% { stroke-dasharray: 12 88; } 50% { stroke-dasharray: 40 60; } }
-  @media (prefers-reduced-motion: reduce) {
-    .sh-boot-mark { animation: none; }
-    .sh-boot-arc { animation: none; stroke-dasharray: 28 72; transform: rotate(-90deg); }
-    .sh-boot-ring { animation: sh-pulse 2.4s ease-in-out infinite; }
-    @keyframes sh-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
-  }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; align-items: center; justify-content: center; font: 16px/1.5 Figtree, system-ui, -apple-system, "Segoe UI", sans-serif; color: #111; background: #fff; }
+  main { max-width: 26rem; padding: 0 1.5rem; text-align: center; }
+  a { color: #ea5a1e; font-weight: 600; }
 </style>
-
-<!-- Fanwood Text matches how index.html / talent.html /
-     extension/privacy load type, so the card renders in the same faces as the
-     rest of the site rather than shipping a second copy of the same fonts.
-
-     Space Grotesk 600 is here for the tagline only.
-
-     Bowlby One was dropped: it existed for the tool strip, that strip is gone,
-     and a font in this link with no renderer is a request on the critical path
-     buying nothing.
-
-     The stylesheet is not render-blocking: it loads as print and becomes the page's once it has arrived
-     (display=swap, so text shows in the fallback face meanwhile). A slow or unreachable Google host no
-     longer holds the first paint. -->
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Fanwood+Text:ital@0;1&family=Inter:opsz,wght@14..32,300..700&family=Space+Grotesk:wght@500;600&family=Source+Serif+4:opsz,wght@8..60,400..600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-<noscript><link href="https://fonts.googleapis.com/css2?family=Fanwood+Text:ital@0;1&family=Inter:opsz,wght@14..32,300..700&family=Space+Grotesk:wght@500;600&family=Source+Serif+4:opsz,wght@8..60,400..600&display=swap" rel="stylesheet" /></noscript>
-  <script type="module" crossorigin src="/access/assets/access-DmBzQ8P8.js"></script>
-  <link rel="modulepreload" crossorigin href="/access/assets/access-DdgGs7Sa.js">
-  <link rel="modulepreload" crossorigin href="/access/assets/access-CNLwio-_.js">
-  <link rel="modulepreload" crossorigin href="/access/assets/access-CVqwKbuA.js">
-  <link rel="preload" as="style" crossorigin href="/access/assets/access-DPSyo-un.css" onload="this.onload=null;this.rel='stylesheet'" data-sh-css><noscript><link rel="stylesheet" href="/access/assets/access-DPSyo-un.css"></noscript>
 </head>
 <body>
-<div id="root">
-  <div class="sh-boot" role="status" aria-label="Loading SuperHyre">
-    <span class="sh-boot-l">
-      <svg class="sh-boot-ring" viewBox="0 0 32 32" focusable="false" aria-hidden="true">
-        <circle class="sh-boot-track" cx="16" cy="16" r="14.5" />
-        <circle class="sh-boot-arc" cx="16" cy="16" r="14.5" pathLength="100" />
-      </svg>
-      <svg class="sh-boot-mark" viewBox="0 0 34 35" focusable="false" aria-hidden="true">
-        <path fill="currentColor" stroke="currentColor" stroke-miterlimit="10" d="M16.047 0.496124C16.0223 2.74925 16.6685 4.85749 17.9504 6.64333C19.9314 9.36012 22.9612 10.9359 26.1146 11.8233C28.2333 12.4029 30.3556 12.6674 32.605 12.6855V15.9384C30.3697 15.942 28.2969 16.4962 26.3159 17.4562C20.4611 20.3831 15.9694 26.7367 15.9129 33.4961L12.989 33.0868L12.0426 28.5008C11.3117 25.9579 10.3653 23.9656 7.78397 23.1252C6.90469 22.8427 6.03954 22.7014 5.11789 22.5963L1.34654 22.4551L0.60498 19.0464C2.40944 18.8218 4.13268 18.4378 5.79942 17.7315C12.8336 14.714 13.2221 7.87494 13.2362 0.829384L15.9023 0.496124" />
-      </svg>
-    </span>
-  </div>
-</div>
-  <script>(function(){try{var s=false;for(var i=0;i<localStorage.length;i++){if(/^sb-.+-auth-token$/.test(localStorage.key(i))){s=true;break}}if(!s)return}catch(e){return}
-var b="/access/",f=["assets/access-COFqG52x.js","assets/access-DaQZTaU3.css","assets/access-CCn3X7dj.css","assets/access-DWMyHbH5.js","assets/access-NzTzbExU.js","assets/access-Ccd_O29p.js","assets/access-DuRObp44.js","assets/access-Y-4mImiq.css","assets/access-CyqeI7rt.js","assets/access-BJOvKCef.js","assets/access-C32CEfCj.js","assets/access-Dfj_MGFY.css","assets/access-CAPm8L_K.js","assets/access-CNwlQ_fP.js","assets/access-BFbkPzcT.js","assets/access-DVkp8ua6.js","assets/access-DyNI5Eb8.css","assets/access-CVKubIvc.js","assets/access-CWuyVxfg.js","assets/access-BlTFDI04.css","assets/access-axYjwTJP.js","assets/access-BykWR2pO.js","assets/access-Bxzmeuze.js","assets/access-Byxb1wHy.js","assets/access-BkTGVKUM.js","assets/access-pyoRueeh.css","assets/access-CWXievj4.js","assets/access-B7W-ILcc.css","assets/access-CCn3X7dj.css","assets/access-DkGwbnrG.js","assets/access-CJz2ocGl.js","assets/access-roxKrFuD.js"],p=[["^#?/?(?:\\?.*)?$|^#/home",["assets/access-yz_p4-4D.js","assets/access-CIPEg3Xi.css","assets/access-DeY72aUZ.js","assets/access-BY4ZUOho.js","assets/access-BzFMy3IU.js","assets/access-Bd1JpIep.js","assets/access-CIo9UZ17.css"]],["^#/agent",["assets/access-hVYcIvaf.js","assets/access-NLcHold6.css","assets/access-C0w_Kgk-.css","assets/access-D57yorzi.js","assets/access-BxDdlxNI.js","assets/access-BWxuAPRN.js","assets/access-DuvZz39A.js","assets/access-BSDGa6L8.js","assets/access-B9hkKRit.js","assets/access-AixltnOy.js","assets/access-BDlVGo0m.css","assets/access-x9NVHgLU.js","assets/access-C57NCtG3.css","assets/access-Bzddi820.js","assets/access-Cqx08ceS.js","assets/access-BDjMqtk0.js","assets/access-DfxO-07B.js","assets/access-B_2qSSgQ.js","assets/access-C60_p1v0.js","assets/access-CGGal6gk.js","assets/access-CuGltKXK.js","assets/access-DeY72aUZ.js","assets/access-BLGaHmGy.js","assets/access-CErarDgr.js","assets/access-29eLM9Oc.js","assets/access-CUjU5pXt.js","assets/access-Ccb3kMUC.js","assets/access-CYFdfwLY.js","assets/access-C-VU4d0E.js","assets/access-BpmnSz-C.js","assets/access-DSNtAG6r.js","assets/access-CjJCscue.js","assets/access-BuZ19Bi1.css","assets/access-C0w_Kgk-.css","assets/access-C0kgpnIw.js","assets/access-B7iMJgRY.css","assets/access-D4xPjtrl.js"]],["^#/campaigns",["assets/access-C7EPnCN7.js","assets/access-C0w_Kgk-.css","assets/access-CuGltKXK.js","assets/access-B8YgGjeR.js","assets/access-CjJCscue.js","assets/access-BuZ19Bi1.css","assets/access-C0w_Kgk-.css"]],["^#/campaign/(?:outreach|calls)",["assets/access-CFYonvPI.js","assets/access-BJbra2VX.css","assets/access-C0w_Kgk-.css","assets/access-B9hkKRit.js","assets/access-AixltnOy.js","assets/access-BDlVGo0m.css","assets/access-BSDGa6L8.js","assets/access-DuvZz39A.js","assets/access-x9NVHgLU.js","assets/access-C57NCtG3.css","assets/access-sp_lB1s9.js","assets/access-Bd1JpIep.js","assets/access-CIo9UZ17.css","assets/access-B8YgGjeR.js","assets/access-CuGltKXK.js","assets/access-29eLM9Oc.js","assets/access-D4xPjtrl.js","assets/access-LkNMMVSD.js","assets/access-CErarDgr.js","assets/access-CGGal6gk.js","assets/access-DeY72aUZ.js","assets/access-BzFMy3IU.js","assets/access-CUjU5pXt.js","assets/access-Ccb3kMUC.js","assets/access-DrDxScMT.js","assets/access-CHzwy6jG.css","assets/access-C0w_Kgk-.css","assets/access-VXuiza6-.js","assets/access-BaW81Vil.js","assets/access-CeZ3cuLD.css"]],["^#/campaign/forms",["assets/access-CHx_dCjg.js","assets/access-C0w_Kgk-.css","assets/access-DuvZz39A.js","assets/access-B9hkKRit.js","assets/access-AixltnOy.js","assets/access-BDlVGo0m.css","assets/access-BSDGa6L8.js","assets/access-x9NVHgLU.js","assets/access-C57NCtG3.css","assets/access-sp_lB1s9.js","assets/access-Bd1JpIep.js","assets/access-CIo9UZ17.css","assets/access-B8YgGjeR.js","assets/access-CuGltKXK.js","assets/access-29eLM9Oc.js","assets/access-D4xPjtrl.js","assets/access-LkNMMVSD.js","assets/access-VXuiza6-.js","assets/access-DeY72aUZ.js","assets/access-BzFMy3IU.js","assets/access-C60_p1v0.js","assets/access-BxDdlxNI.js","assets/access-DrDxScMT.js","assets/access-CHzwy6jG.css","assets/access-C0w_Kgk-.css","assets/access-CErarDgr.js","assets/access-CGGal6gk.js","assets/access-Ccb3kMUC.js","assets/access-CYFdfwLY.js","assets/access-BWxuAPRN.js"]],["^#/campaign",["assets/access-DrDxScMT.js","assets/access-CHzwy6jG.css","assets/access-C0w_Kgk-.css","assets/access-BSDGa6L8.js","assets/access-DuvZz39A.js","assets/access-B9hkKRit.js","assets/access-AixltnOy.js","assets/access-BDlVGo0m.css","assets/access-x9NVHgLU.js","assets/access-C57NCtG3.css","assets/access-sp_lB1s9.js","assets/access-Bd1JpIep.js","assets/access-CIo9UZ17.css","assets/access-B8YgGjeR.js","assets/access-CuGltKXK.js","assets/access-D4xPjtrl.js","assets/access-29eLM9Oc.js","assets/access-LkNMMVSD.js","assets/access-CErarDgr.js","assets/access-CGGal6gk.js","assets/access-VXuiza6-.js","assets/access-DeY72aUZ.js","assets/access-BzFMy3IU.js"]],["^#/(?:outreach|calls)",["assets/access-CFYonvPI.js","assets/access-BJbra2VX.css","assets/access-C0w_Kgk-.css","assets/access-B9hkKRit.js","assets/access-AixltnOy.js","assets/access-BDlVGo0m.css","assets/access-BSDGa6L8.js","assets/access-DuvZz39A.js","assets/access-x9NVHgLU.js","assets/access-C57NCtG3.css","assets/access-sp_lB1s9.js","assets/access-Bd1JpIep.js","assets/access-CIo9UZ17.css","assets/access-B8YgGjeR.js","assets/access-CuGltKXK.js","assets/access-29eLM9Oc.js","assets/access-D4xPjtrl.js","assets/access-LkNMMVSD.js","assets/access-CErarDgr.js","assets/access-CGGal6gk.js","assets/access-DeY72aUZ.js","assets/access-BzFMy3IU.js","assets/access-CUjU5pXt.js","assets/access-Ccb3kMUC.js","assets/access-DrDxScMT.js","assets/access-CHzwy6jG.css","assets/access-C0w_Kgk-.css","assets/access-VXuiza6-.js","assets/access-BaW81Vil.js","assets/access-CeZ3cuLD.css"]],["^#/clients",["assets/access-LkNMMVSD.js"]],["^#/settings",["assets/access-DvXiTEN4.js","assets/access-DBAbw1l4.css","assets/access-AixltnOy.js","assets/access-BDlVGo0m.css","assets/access-BLGaHmGy.js"]],["^#/analytics",["assets/access-0wYUN_sS.js","assets/access-BctWMQ3j.css","assets/access-DuvZz39A.js","assets/access-Ccb3kMUC.js","assets/access-BWxuAPRN.js","assets/access-VXuiza6-.js","assets/access-CUjU5pXt.js","assets/access-CErarDgr.js","assets/access-CGGal6gk.js","assets/access-Br8Yek1v.js","assets/access-BaW81Vil.js","assets/access-CeZ3cuLD.css"]]],h=location.hash||"#/";
-for(var j=0;j<p.length;j++){if(new RegExp(p[j][0]).test(h)){f=f.concat(p[j][1]);break}}
-f.forEach(function(n){var l=document.createElement("link");l.rel=/\.css$/.test(n)?"preload":"modulepreload";if(l.rel==="preload")l.as="style";l.crossOrigin="anonymous";l.href=b+n;document.head.appendChild(l)})})();</script>
+<main>
+  <p>Superhyre has moved to app.superhyre.com.</p>
+  <p><a href="https://app.superhyre.com/">Open Superhyre</a></p>
+</main>
 </body>
 </html>
