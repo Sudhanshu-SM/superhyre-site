@@ -1,29 +1,21 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { afterMismatch, landedLine, LIVE, onWorkspaceMismatch, setTabWorkspace } from "./api/client";
 import {
-  activeOrg, displayNameOf, identityApi, inviteTokenFrom, onOtherTabWorkspaceChange, pendingOrgName, readable,
+  activeOrg, displayNameOf, identityApi, inviteTokenFrom, onOtherTabWorkspaceChange, readable,
   rememberInvite, takeInvite, toBootstrap, workspaceChanged, workspaceChangedHere,
 } from "./api/identity";
+import type { Me } from "./api/identity";
 import { hashAfterWorkspaceChange } from "./nav";
 import { BlockedCard, CodeCard, SignInCard } from "./Cards";
 import { Console, hasStoredSession, prefetchConsole } from "./consoleChunk";
 import type { LiveAccount } from "./Console";
-import { attachmentApi } from "./api/agent";
-import { typeOf } from "./attachments";
-import { finishWithRetry, onboardingApi } from "./api/onboarding";
-import type { ResearchView, Setup } from "./api/onboarding";
-import { finishedFrom, landingPlace, needsSetup } from "./setup/lean/gate";
-import { setupLogo } from "./setup/lean/logoDraft";
-import { flight } from "./setup/lean/flight";
-import type { FlightInfo } from "./setup/lean/flight";
-import { finishBody } from "./setup/lean/steps";
+import { flight } from "./screens/flight";
 import { markPending } from "./tour/useTour";
-import type { TeamApi } from "./setup/lean/Team";
 import { clearPersonalCaches } from "./clientCache";
 import { errorKindOf } from "./ErrorStates";
 import { sessionForScope, setSession } from "./roleStore";
 import { describeAuthError } from "./authErrors";
-import { redirectTarget } from "./config";
+import { ONBOARDING_URL, redirectTarget } from "./config";
 import { DEV_BOOTSTRAP, DEV_SKIP_AUTH } from "./devSession";
 import { Loader } from "./components/Loader";
 import { DocTitle } from "./components/DocTitle";
@@ -33,11 +25,29 @@ import { bootstrapSchema, BUSY, IDLE } from "./types";
 import type { Op, View } from "./types";
 import { emailProblem } from "./validate";
 
-/** The set-up and the screens around it (team, invite, account error) share one canvas and Motion, so
- *  they load together and only when one is needed. */
-const LeanSetup = lazy(() => import("./setup/lean/LeanSetup").then((m) => ({ default: m.LeanSetup })));
-const InviteScreen = lazy(() => import("./setup/lean/SideScreens").then((m) => ({ default: m.InviteScreen })));
-const AccountErrorScreen = lazy(() => import("./setup/lean/SideScreens").then((m) => ({ default: m.AccountErrorScreen })));
+/** The screens outside the console (an invite link, an account that would not load) share one canvas and Motion,
+ *  so they load together and only when one is needed. */
+const InviteScreen = lazy(() => import("./screens/SideScreens").then((m) => ({ default: m.InviteScreen })));
+const AccountErrorScreen = lazy(() => import("./screens/SideScreens").then((m) => ({ default: m.AccountErrorScreen })));
+
+/**
+ * An account with no workspace (`core.scope_for_user` says "personal") has nothing to show here: workspaces are
+ * made, and joined, in the Interview Agent's onboarding. One that does belong to an organisation, but was left on
+ * its own space, is taken into the organisation instead.
+ */
+export function noWorkspace(me: Me): boolean {
+  return me.scope.kind === "personal";
+}
+
+/** The organisation to open for an account left outside it, if it has one. */
+export function organisationToOpen(me: Me): string | null {
+  return me.workspaces.find((w) => w.kind === "org" && w.organizationId)?.organizationId ?? null;
+}
+
+/** A full page load, replacing this one, so Back does not land on a page that would only send them on again. */
+function goToOnboarding(): void {
+  window.location.replace(ONBOARDING_URL);
+}
 const WAITING = (
   <div className="boot" style={{ background: "#fff4ec" }}>
     <Loader size="lg" label="Getting things ready" />
@@ -95,19 +105,8 @@ export function App() {
   // the card render, blank, and render again.
   const resolving = useRef(false);
 
-  /* Connected to the API only: an invite link waiting to be accepted, and
-     whether the person chose their personal workspace over onboarding. */
+  /* Connected to the API only: an invite link waiting to be accepted. */
   const [invite, setInvite] = useState<string | null>(null);
-  const [declined, setDeclined] = useState(false);
-  /* The set-up was finished here (the first campaign is made): never put back in it, whatever a slow
-     read of the account says for a moment. */
-  const [setupDone, setSetupDone] = useState(false);
-  /* Between "the set-up ended" and "the account says where they are now": a plain loader, so the console is never
-     started on the workspace they have just left (and never asks for what it would be refused). */
-  const [landing, setLanding] = useState(false);
-  /* Set-up after sign-in, as the server keeps it: undefined until asked, null when there's
-     none (an existing account), otherwise the step and what research there is. */
-  const [setupInfo, setSetupInfo] = useState<{ setup: Setup | null; research: ResearchView | null } | null | undefined>(undefined);
 
   /** The workspace this tab last showed, so a change found while loading drops what belongs to the old one. */
   const shownWorkspace = useRef<string | null | undefined>(undefined);
@@ -116,11 +115,7 @@ export function App() {
 
   /** `/v1/me` -> the role the console shows -> the view. */
   const loadMe = useCallback(async () => {
-    const [me, setup] = await Promise.all([
-      identityApi.me(),
-      // Unreadable is not "none": an account whose set-up could not be read is not walked through it again.
-      onboardingApi.setup().catch(() => null),
-    ]);
+    const me = await identityApi.me();
     // Someone else signed in on this tab: nothing of the last person (chat, drafts, names on screen) may survive.
     if (shownUser.current !== undefined && shownUser.current !== me.user.id) {
       clearPersonalCaches();
@@ -139,7 +134,6 @@ export function App() {
       if (to) window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${to}`);
     }
     shownWorkspace.current = next;
-    setSetupInfo(setup);
     setSession(sessionForScope(me.scope, displayNameOf(me), me.user.id));
     setView({ v: "live", me });
     return me;
@@ -164,11 +158,10 @@ export function App() {
     onWorkspaceMismatch((failure) => {
       const { notice, leaveOrg } = afterMismatch(failure);
       if (!leaveOrg) return follow(notice);
-      /* Removed from the organisation: never straight back to "Ask to join" it. Several
-         requests in flight all hear it; the first one leaves. */
+      /* Removed from the organisation. Several requests in flight all hear it; the first one leaves. With no
+         workspace left, the account goes to onboarding (below). */
       if (leaving.current) return;
       leaving.current = true;
-      setDeclined(true);
       setTabNotice(notice);
       void identityApi
         .setActiveWorkspace(null)
@@ -186,31 +179,6 @@ export function App() {
     return () => window.clearTimeout(t);
   }, [tabNotice]);
 
-  /* They asked to join a team and are carrying on in Personal. An approval can land at any moment, and set-up
-     ends by joining: look again while it is waiting, and open the team when it comes. */
-  const [asked, setAsked] = useState(false);
-  const waitingOnTeam = asked || (view.v === "live" && pendingOrgName(view.me) !== null);
-  useEffect(() => {
-    if (!LIVE || view.v !== "live" || setupDone || !waitingOnTeam) return;
-    if (!needsSetup(view.me, setupInfo, declined)) return;
-    let on = true;
-    const look = async () => {
-      if (document.hidden) return;
-      try {
-        const me = await identityApi.me();
-        const org = me.workspaces.find((w) => w.kind === "org");
-        if (on && org && !needsSetup(me, setupInfo, declined)) {
-          // The approval is the arrival: the scene says "you're in" and lands them in the team.
-          await joinedTeam({ kind: "request", org: org.name, logoUrl: org.logoUrl, person: displayNameOf(me) });
-        }
-      } catch { /* the next look tries again */ }
-    };
-    const timer = window.setInterval(() => void look(), 15_000);
-    window.addEventListener("focus", look);
-    return () => { on = false; window.clearInterval(timer); window.removeEventListener("focus", look); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [waitingOnTeam, view, setupInfo, declined, setupDone]);
-
   const enterLive = useCallback(async () => {
     try {
       const me = await loadMe();
@@ -221,50 +189,6 @@ export function App() {
       setView({ v: "accountError", message: readable(error), kind: (() => { const k = errorKindOf(error); return k && k !== "connector" ? k : "server"; })() });
     }
   }, [loadMe]);
-
-  /* The team question inside set-up (server calls), and what happens when it ends in a team: the
-     set-up is over (remembered, so leaving that team never walks them through it again) and the
-     console opens on the organisation. */
-  const joinedTeam = useCallback(async (how?: FlightInfo) => {
-    // Arriving is a short scene, not a jump: it is already up when they joined here (the set-up puts it up on the
-    // click), and is put up now when the arrival came from somewhere else (a request that was approved).
-    if (how) flight.begin(how);
-    setLanding(true);
-    try {
-      await onboardingApi.done().catch(() => {});
-      // The account first (it says which workspace they are in), then the console: no request goes out for the old one.
-      const me = await loadMe().catch(() => null);
-      window.location.hash = "#/";
-      workspaceChanged();
-      setSetupDone(true);
-      setLanding(false);
-      if (me) {
-        markPending(me.user.id);
-        flight.update({ logoUrl: me.workspaces.find((w) => w.kind === "org")?.logoUrl ?? null });
-      }
-    } finally {
-      // The console is mounted behind the scene now: it fades once its minimum time has passed.
-      flight.ready();
-    }
-  }, [loadMe]);
-  const teamApi = useMemo<TeamApi>(
-    () => ({
-      invitations: onboardingApi.invitations,
-      byDomain: onboardingApi.organisationByDomain,
-      lookup: onboardingApi.lookupOrganisation,
-      accept: async (id, fullName) => {
-        await onboardingApi.acceptInvitation(id, fullName);
-      },
-      join: async (id, fullName) => {
-        const r = await onboardingApi.joinOrganisation(id, fullName);
-        if (r.status === "joined") return "joined";
-        setAsked(true);
-        return "requested";
-      },
-      joined: () => void joinedTeam(),
-    }),
-    [joinedTeam],
-  );
 
   /** Session -> tenancy -> view. `extension_bootstrap()` is the authority on
    *  whether this account may be here at all, so its answer decides the card. */
@@ -530,6 +454,23 @@ export function App() {
     await loadMe();
   }
 
+  /* No workspace: onboarding, in the Interview Agent. An invite link on screen comes first (accepting it is a
+     workspace); "Not now" on it leads here too. An account in an organisation it was left outside of is taken back
+     in once, and sent on only if that does not hold. */
+  const triedOrganisation = useRef(false);
+  const outsideWorkspace = view.v === "live" && noWorkspace(view.me) && !invite;
+  useEffect(() => {
+    if (view.v !== "live" || !outsideWorkspace) return;
+    const org = organisationToOpen(view.me);
+    if (org && !triedOrganisation.current) {
+      triedOrganisation.current = true;
+      void switchWorkspace(org).catch(goToOnboarding);
+      return;
+    }
+    goToOnboarding();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, outsideWorkspace]);
+
   /* Booting: the session check is async, so the very first paint happens
      before we know whether anyone is signed in. Rendering the sign-in shell
      during that window meant a reload flashed the entire marketing split
@@ -555,21 +496,13 @@ export function App() {
      another card inside it. Returning early is the point — once you are in,
      the split brand panel has done its job and the viewport belongs to the
      product, so the shell, the frame and the decorative blocks all go with it. */
-  /* Setting up after sign-in takes the whole screen: a new organisation's first person, or one who
-     started and hasn't finished (the organisation may already exist by then). So do the cases around
-     it: a team that is already here, a request waiting, an invite, a personal address, a load error. */
+  /* The screens around the console take the whole screen too: an invite link, an account that would not load,
+     and the moment before an account with no workspace is sent to onboarding. */
   if (view.v === "accountError") {
     return (
       <Suspense fallback={WAITING}>
         <AccountErrorScreen kind={view.kind} message={view.message} onRetry={enterLive} onSignOut={() => void signOut()} />
       </Suspense>
-    );
-  }
-  if (view.v === "live" && landing) {
-    return (
-      <div className="boot">
-        <Loader size="lg" label="Getting things ready" />
-      </div>
     );
   }
   if (view.v === "live" && invite) {
@@ -599,70 +532,12 @@ export function App() {
       </Suspense>
     );
   }
-  if (view.v === "live" && setupInfo !== undefined && LIVE) {
-    const me = view.me;
-    if (!setupDone && needsSetup(me, setupInfo, declined)) {
-      const kept = (setupInfo?.setup?.answers as Record<string, unknown> | undefined)?.lean;
-      const o = me.onboarding;
-      return (
-        <Suspense fallback={WAITING}>
-          <DocTitle title={SET_UP_TITLE} />
-          <LeanSetup
-            mode="live"
-            account={{
-              name: me.user.fullName?.trim() ?? "",
-              team: { personalEmail: o.personalEmail, domain: o.domain, pending: pendingOrgName(me) },
-            }}
-            resume={kept}
-            team={teamApi}
-            readFile={(file) => attachmentApi.read(file, typeOf(file)).then((r) => r.text)}
-            onSignOut={() => { setupLogo.set(null); void signOut(); }}
-            onSave={(saved) => void onboardingApi.lean(saved).catch(() => {})}
-            onFinish={async (answers) => {
-              const body = finishBody(answers);
-              if (!body) throw new Error("Something is missing from your answers. Go back and check them.");
-              // Quick on the server (the first search starts in the background); safe to repeat, so a slow
-              // or dropped attempt is made again and returns the same ids.
-              // The logo they added, if any, goes with the organisation it is for (never for Personal).
-              const logo = answers.team?.kind === "create" ? setupLogo.get() : null;
-              const made = await finishWithRetry(logo ? { ...body, logo } : body);
-              setupLogo.set(null);
-              // The console opens on the new campaign's chat, so the first search is the first thing seen (or on
-              // Home, when they carried on without a role).
-              return finishedFrom(made);
-            }}
-            onComplete={async (done) => {
-              setLanding(true);
-              try {
-                // The account decides where they are (a new organisation, Personal, or one they were let into
-                // meanwhile); only then does the console start, on a page that exists there.
-                const me = await loadMe().catch(() => null);
-                const there = landingPlace(done, me ? (me.scope.organizationId ?? null) : undefined);
-                window.location.hash = there === "campaign" ? done.hash : "#/";
-                workspaceChanged();
-                setSetupInfo((s) => (s?.setup ? { ...s, setup: { ...s.setup, step: "done", completedAt: new Date().toISOString() } } : s));
-                setSetupDone(true);
-                setLanding(false);
-                if (me) {
-                  // Set-up is over: the console shows them around, once.
-                  markPending(me.user.id);
-                  flight.update({ logoUrl: me.workspaces.find((w) => w.kind === "org")?.logoUrl ?? null });
-                }
-                // After the workspace is the right one: the chat is opened and shows the run.
-                if (there === "campaign" && done.conversationId) {
-                  /* The chat's module is the console's, not the sign-in's: fetched here, where it is first needed. */
-                  const chat = done.conversationId;
-                  void import("./liveChat").then((m) => m.openChat(chat));
-                }
-              } finally {
-                // A new organisation's arrival scene (set-up put it up) fades once the console is drawn behind it.
-                flight.ready();
-              }
-            }}
-          />
-        </Suspense>
-      );
-    }
+  if (outsideWorkspace) {
+    return (
+      <div className="boot">
+        <Loader size="lg" label="Taking you to set up your organisation" />
+      </div>
+    );
   }
 
   if (view.v === "live") {

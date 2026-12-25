@@ -4,8 +4,8 @@ import type { Standing } from "../can";
 import { identityApi } from "../api/identity";
 import { answerInvitation, answerRequest, resetHomeStore } from "../homeStore";
 import {
-  askOf, groupByRole, importedLine, importOfferLine, isolationLine, joinOfferButton, joinOfferLine, joinPolicyLabel,
-  leaveFirstLine, noticeLine, noticeOutcome, ownerLeaveLine, requestSentLine, ROLE_LABEL, ROLE_LINE, settleRequest, withoutNotice, workspaceHint,
+  askOf, groupByRole, isolationLine, joinPolicyLabel,
+  leaveFirstLine, noticeLine, noticeOutcome, ownerLeaveLine, ROLE_LABEL, ROLE_LINE, settleRequest, withoutNotice, workspaceHint,
 } from "../membership";
 
 /**
@@ -146,32 +146,6 @@ describe("answering from the bell", () => {
   });
 });
 
-describe("copying their own space into the organisation", () => {
-  const offer = { candidates: 12, calls: 3, imported: false, organisationName: "Acme" };
-
-  it("offers it once, in one calm line, in their words", () => {
-    expect(importOfferLine(offer, "Acme", false)).toBe(
-      "You have 12 candidates saved in Personal. Copy them into Acme? Personal keeps its own copy.",
-    );
-    expect(importOfferLine({ ...offer, candidates: 1 }, "Acme", false)).toBe(
-      "You have 1 candidate saved in Personal. Copy it into Acme? Personal keeps its own copy.",
-    );
-  });
-
-  it("offers nothing when there is nothing, when they copied, or when they said not now", () => {
-    expect(importOfferLine(null, "Acme", false)).toBeNull();
-    expect(importOfferLine({ ...offer, candidates: 0 }, "Acme", false)).toBeNull();
-    expect(importOfferLine({ ...offer, imported: true }, "Acme", false)).toBeNull();
-    expect(importOfferLine(offer, "Acme", true)).toBeNull();
-  });
-
-  it("says what was copied", () => {
-    expect(importedLine(12, "Acme")).toBe("Copied 12 candidates into Acme.");
-    expect(importedLine(1, "Acme")).toBe("Copied 1 candidate into Acme.");
-    expect(importedLine(0, "Acme")).toBe("Nothing new to copy into Acme.");
-  });
-});
-
 describe("what a bell line says once it has been answered", () => {
   it("tells an answered request in the past, so someone who is in is not described as waiting", () => {
     const text = "t2.gus@gmail.com wants to join T2 Hire.";
@@ -204,28 +178,6 @@ describe("an invitation they cannot take up yet", () => {
     expect(leaveFirstLine("Northwind", "Acme", "owner")).toBe(
       "You own Northwind. Invite someone and make them its owner, then leave it, before joining another organisation.",
     );
-  });
-});
-
-describe("asking to join the organisation on their address, from Settings", () => {
-  it("offers a direct join or a request, by what the server says, and says Personal stays theirs", () => {
-    expect(joinOfferButton("Acme", "direct")).toBe("Join Acme");
-    expect(joinOfferButton("Acme", "request")).toBe("Ask to join Acme");
-    expect(joinOfferLine("Acme", "request")).toMatch(/^Acme is already on SuperHyre\. Ask to join/);
-    expect(joinOfferLine("Acme", "direct")).toMatch(/Join your team there/);
-    expect(joinOfferLine("Acme", "request")).toMatch(/Personal stays yours/);
-    expect(requestSentLine("Acme")).toMatch(/An admin at Acme has to approve it/);
-  });
-});
-
-describe("how many were already there when people are copied in", () => {
-  const offer = { candidates: 12, calls: 3, imported: false, organisationName: "Acme" };
-  it("says so in the same line, with a count and nothing about who", () => {
-    expect(importedLine(9, "Acme", 3)).toBe("Copied 9 candidates into Acme. 3 were already in Acme.");
-    expect(importedLine(1, "Acme", 1)).toBe("Copied 1 candidate into Acme. 1 was already in Acme.");
-    expect(importedLine(0, "Acme", 4)).toBe("Nothing new to copy into Acme. 4 were already in Acme.");
-    expect(importedLine(9, "Acme", 0)).toBe("Copied 9 candidates into Acme.");
-    expect(importOfferLine({ ...offer, skipped: 2 }, "Acme", false)).toMatch(/Personal keeps its own copy\. 2 were already in Acme\.$/);
   });
 });
 

@@ -185,8 +185,8 @@ describe("the stylesheet pass", () => {
     expect(out).not.toContain(`${SCOPE} to`);
   });
 
-  it("leaves the set-up as it is, and themes the candidate's form only inside the form builder", async () => {
-    const out = await run(".x { background: #fff }", "/src/setup/lean/lean.css");
+  it("leaves the screens outside the console as they are, and themes the candidate's form only inside the form builder", async () => {
+    const out = await run(".x { background: #fff }", "/src/screens/lean.css");
     expect(out).toBe(".x { background: #fff }");
     // The page itself, and the preview of it, stay light: the rule only reaches the builder's canvas.
     const form = await run(".ap-input { background: #fff }", "/src/apply.css");

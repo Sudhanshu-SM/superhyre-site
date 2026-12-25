@@ -40,10 +40,10 @@ describe("an invitation's state", () => {
 
 describe("the tag and the tile", () => {
   it("wears its tone, and carries the longer sentence as a title", () => {
-    const html = renderToStaticMarkup(createElement(Tag, { tone: "good", title: "They joined." }, "Accepted"));
+    const html = renderToStaticMarkup(createElement(Tag, { tone: "good", title: "They joined.", children: "Accepted" }));
     expect(html).toContain('class="tag is-good"');
     expect(html).toContain('title="They joined."');
-    expect(renderToStaticMarkup(createElement(Tag, {}, "Recruiter"))).toContain('class="tag is-plain"');
+    expect(renderToStaticMarkup(createElement(Tag, { children: "Recruiter" }))).toContain('class="tag is-plain"');
   });
 
   it("shows the picture when there is one, the initials when there is not, and an envelope for someone only invited", () => {

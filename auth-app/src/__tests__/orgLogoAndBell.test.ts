@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { announce, browserAlertState, dismissBrowserAlerts, enableBrowserAlerts } from "../browserAlerts";
 import { coverRect, dataUrlBytes, isUploadedLogo, LOGO_MAX_BYTES, logoFileProblem } from "../logoImage";
 import { categoriesIn, categoryOf, emptyLine, visibleNotices } from "../notificationsView";
-import { setupLogo } from "../setup/lean/logoDraft";
 
 /** The organisation logo upload's rules, and the bell panel's filters and browser-alert row. */
 
@@ -39,12 +38,6 @@ describe("logo files", () => {
     expect(isUploadedLogo(null)).toBe(false);
   });
 
-  it("keeps the set-up's picture out of the answers, and forgets it when told", () => {
-    setupLogo.set("data:image/png;base64,AAAA");
-    expect(setupLogo.get()).toBe("data:image/png;base64,AAAA");
-    setupLogo.set(null);
-    expect(setupLogo.get()).toBeNull();
-  });
 });
 
 describe("the bell's categories and filters", () => {

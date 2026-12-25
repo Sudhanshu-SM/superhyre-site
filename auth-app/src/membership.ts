@@ -1,5 +1,5 @@
 import type { ApiNotification } from "./api/tasks";
-import type { Invite, InviteState, Member, OrgRole, PersonalImportOffer, Workspace } from "./api/identity";
+import type { Invite, InviteState, Member, OrgRole, Workspace } from "./api/identity";
 
 /**
  * Words and small reducers for the people side of an organisation: who is in it, in what role, and what the bell
@@ -168,44 +168,3 @@ export const ANSWERED = {
   approved: (who: string, role: "admin" | "recruiter") => `${who} joined as ${role === "admin" ? "an admin" : "a recruiter"}.`,
   turnedDown: (who: string) => `Declined ${who}.`,
 } as const;
-
-/* ── copying their own space into the organisation ── */
-
-/**
- * The one line offered in Settings > Organisation: they have candidates saved in Personal that the
- * organisation does not have. Nothing is copied when someone joins; this is them choosing to. Null when there
- * is nothing to offer, they already copied, or they said not now.
- */
-export function importOfferLine(offer: PersonalImportOffer | null, org: string, dismissed: boolean): string | null {
-  if (!offer || offer.imported || dismissed || offer.candidates < 1) return null;
-  const n = offer.candidates;
-  return `You have ${n} ${n === 1 ? "candidate" : "candidates"} saved in Personal. Copy ${n === 1 ? "it" : "them"} into ${org}? Personal keeps its own copy.${alreadyThere(offer.skipped, org, " ")}`;
-}
-
-/** "3 were already in Acme." for the people the organisation held before the copy; nothing for none. */
-function alreadyThere(skipped: number | undefined, org: string, lead: string): string {
-  if (!skipped || skipped < 1) return "";
-  return `${lead}${skipped} ${skipped === 1 ? "was" : "were"} already in ${org}.`;
-}
-
-export const importedLine = (n: number, org: string, skipped?: number): string =>
-  n === 0
-    ? `Nothing new to copy into ${org}.${alreadyThere(skipped, org, " ")}`
-    : `Copied ${n} ${n === 1 ? "candidate" : "candidates"} into ${org}.${alreadyThere(skipped, org, " ")}`;
-
-/* ── asking to join the organisation on their address, from Settings ── */
-
-/** What Settings says about an organisation that is already on SuperHyre for this person. */
-export function joinOfferLine(name: string, joinMode: "direct" | "request"): string {
-  return joinMode === "direct"
-    ? `${name} is already on SuperHyre. Join your team there and you'll see its campaigns, by your role. Personal stays yours.`
-    : `${name} is already on SuperHyre. Ask to join, and an admin there will approve it. Personal stays yours.`;
-}
-
-/** The button: joining at once, or asking. */
-export const joinOfferButton = (name: string, joinMode: "direct" | "request"): string =>
-  joinMode === "direct" ? `Join ${name}` : `Ask to join ${name}`;
-
-/** After a request went. */
-export const requestSentLine = (name: string): string =>
-  `Request sent. An admin at ${name} has to approve it. You'll hear in your notifications, and Personal is yours meanwhile.`;

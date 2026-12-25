@@ -16,11 +16,12 @@ import { darkValue, isLightText, isStateName, roleOf, roleOfCustom } from "./dar
 
 const SCOPE = ':root[data-theme="dark"]';
 /**
- * The set-up screens have a look of their own (peach, light in both themes) and are never themed. Nor is the
+ * The screens outside the console (src/screens: an invite link, an account that would not load) have a look of
+ * their own (peach, light in both themes) and are never themed. Nor is the
  * boot screen in index.html: it already says what it is in each theme (html[data-theme="dark"]), and a dark twin
  * written over that would make it a different grey from the page it hands over to.
  */
-const SKIP_FILES = /[\\/]setup[\\/]|[\\/]index\.html\b/;
+const SKIP_FILES = /[\\/]screens[\\/]|[\\/]index\.html\b/;
 /**
  * The candidate's page is light by design, wherever it is shown: the form builder edits the same components in
  * place, so their dark rules apply only inside the builder, never in the preview or on the page itself. The client's

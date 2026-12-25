@@ -17,15 +17,10 @@ recoverFromMissingChunks();
 const ApplyPage = lazy(() => import("./ApplyPage").then((m) => ({ default: m.ApplyPage })));
 /* So is the client's review page (#/review/<token>): no sign-in, no console. */
 const ReviewPage = lazy(() => import("./ReviewPage").then((m) => ({ default: m.ReviewPage })));
-const LeanSetup = lazy(() => import("./setup/lean/LeanSetup").then((m) => ({ default: m.LeanSetup })));
-const SidePreview = lazy(() => import("./setup/lean/SidePreview").then((m) => ({ default: m.SidePreview })));
 const AgentPreview = lazy(() => import("./agentCards/Preview").then((m) => ({ default: m.AgentPreview })));
 /* The arrival scene (joining a team, opening a new one) sits over whatever the app is showing, so it is mounted
    here, once, where no screen's own render can restart it. It draws nothing until a flight begins. */
-const FlightHost = lazy(() => import("./setup/lean/FlightScene").then((m) => ({ default: m.FlightHost })));
-const SIDES = ["invitation", "domain", "request", "name", "sent", "invited", "expired", "elsewhere", "taken", "error"] as const;
-type Side = (typeof SIDES)[number];
-const sideFrom = (hash: string): Side | null => SIDES.find((s) => s === new URLSearchParams(hash.split("?")[1] ?? "").get("screen")) ?? null;
+const FlightHost = lazy(() => import("./screens/FlightScene").then((m) => ({ default: m.FlightHost })));
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root is missing from index.html");
@@ -50,16 +45,6 @@ function Root() {
     return (
       <Suspense fallback={null}>
         <AgentPreview />
-      </Suspense>
-    );
-  }
-  // The new set-up, on its own with nothing saved, for looking at the flow and the motion.
-  if (window.location.hash.startsWith("#/setup-preview")) {
-    const side = sideFrom(window.location.hash);
-    return (
-      <Suspense fallback={null}>
-        {side ? <SidePreview name={side} /> : <LeanSetup mode="preview" />}
-        <FlightHost settle={false} />
       </Suspense>
     );
   }

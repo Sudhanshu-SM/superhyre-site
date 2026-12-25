@@ -1,7 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { afterNo, clashView, resolveTeam } from "../setup/lean/Team";
 
 const { sent } = vi.hoisted(() => ({ sent: [] as Array<{ method: string; path: string; body: unknown }> }));
 vi.mock("../api/client", () => {
@@ -40,30 +39,6 @@ describe("the one place that says what happened", () => {
     expect(toast).toMatch(/useProblem\(\)/);
     expect(readdirSync(SRC)).not.toContain("Problems.tsx");
     expect(strip(readFileSync(resolve(SRC, "App.tsx"), "utf8"))).not.toMatch(/ProblemHost/);
-  });
-});
-
-describe("\"No, a different one\"", () => {
-  it("is Personal for the organisation on their own address, and the question again for a name they typed", () => {
-    expect(afterNo("domain")).toBe("personal");
-    expect(afterNo("name")).toBe("ask");
-  });
-
-  it("never lands on a form that would make a second organisation of the same name", () => {
-    // The question it returns to is the one a personal address is asked, not the create view with the name filled in.
-    const view = resolveTeam({ invitations: [], domain: null }, 0, { personalEmail: true, domain: null, pending: null }, { team: null });
-    expect(view).toEqual({ v: "ask" });
-  });
-});
-
-describe("an organisation that already exists, found when it was about to be made", () => {
-  it("is shown to join or ask to join, by its name", () => {
-    const org = { id: "o1", name: "Acme Hire", joinMode: "request" as const };
-    expect(clashView(org, "acme hire")).toEqual({ v: "match", org, via: "name", typed: "acme hire" });
-  });
-
-  it("is nothing to show when the lookup finds nothing, so the sentence the server wrote stays", () => {
-    expect(clashView(null, "Acme Hire")).toBeNull();
   });
 });
 

@@ -230,15 +230,6 @@ describe("R4 D4 and D5: busy is the shared loader, never a plain ring", () => {
     expect(form).not.toContain("ap-spin");
     expect(src("apply.css")).not.toMatch(/\.ap-spin|@keyframes ap-spin/);
   });
-
-  it("is the loader on the set-up's working row, at the size of the tick beside it", () => {
-    const list = src("setup/lean/SetupProgress.tsx");
-    expect(list).toContain('import { Loader } from "../../components/Loader";');
-    expect(list).toContain('<Loader size="sm" tone="inherit" />');
-    expect(list).not.toContain("ls-spin");
-    expect(src("setup/lean/parts.css")).not.toMatch(/\.ls-spin\b|ls-turn/);
-    expect(src("setup/lean/parts.css")).toMatch(/\.ls-sp-ldr \.ldr\.is-sm \{\s*width: 22px;/);
-  });
 });
 
 /* ───────────── D12 ───────────── */

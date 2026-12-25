@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "../api/client";
 import {
   approveRequest, changeRole, declineRequest, dropInvite, dropMember, gmailStateOf, googleReturnFrom,
-  handOwnership, inviteTokenFrom, inviteView, maskEmail, missingProductsText, pendingOrgName,
+  handOwnership, inviteTokenFrom, inviteView, maskEmail, missingProductsText,
   readable, toBootstrap,
 } from "../api/identity";
 import type { GoogleConnection, Me, Members } from "../api/identity";
@@ -35,8 +35,6 @@ const inOrg = me({
   ],
 }, { canCreateOrganisation: false, membership: "member" });
 
-const quill = { id: ORG, name: "Quill Hire", logoUrl: null, members: 3, ownerName: "Asha Menon" };
-
 describe("toBootstrap", () => {
   it("reads a personal workspace as solo", () => {
     const b = toBootstrap(me());
@@ -64,13 +62,6 @@ describe("sessionForScope", () => {
     expect(sessionForScope({ kind: "org", role: "admin" }, "A").standing).toBe("admin");
     expect(sessionForScope({ kind: "personal", role: null }, "A").standing).toBe("personal");
     expect(sessionForScope({ kind: "org", role: null }, "A")).toMatchObject({ role: "recruiter", standing: "recruiter" });
-  });
-});
-
-describe("pendingOrgName", () => {
-  it("names the organisation a request is waiting on", () => {
-    expect(pendingOrgName(me({}, { organisation: quill, membership: "pending" }))).toBe("Quill Hire");
-    expect(pendingOrgName(me({}, { organisation: quill }))).toBeNull();
   });
 });
 

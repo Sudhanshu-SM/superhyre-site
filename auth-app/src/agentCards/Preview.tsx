@@ -11,7 +11,7 @@ import "./agentCards.css";
 /**
  * `#/agent-preview`: the chat's narration and cards driven by a scripted run, with no server and no sign-in.
  * Play the whole sourcing run, step through it, or look at an approved action turning into its outcome. A
- * place to look at the motion and the words, as `#/setup-preview` is for the set-up.
+ * place to look at the motion and the words.
  */
 
 const CHAT = "r1";

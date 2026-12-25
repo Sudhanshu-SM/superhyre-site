@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FLIGHT, FlightController, flightWords, holdFor, initialsOf, LINE_AT, TYPE_EVERY, TYPE_FROM, typedLength } from "../setup/lean/flight";
+import { FLIGHT, FlightController, flightWords, holdFor, initialsOf, LINE_AT, TYPE_EVERY, TYPE_FROM, typedLength } from "../screens/flight";
 import { counter, placePopover, presentUpFront, selectorFor, settleStep, stepsFor, TOUR_STEPS, walkLabels, walkSteps, withPagesFound } from "../tour/tourSteps";
 import type { TourStep } from "../tour/tourSteps";
 import { hasSeen, markPending, markSeen, shouldAutoStart } from "../tour/useTour";

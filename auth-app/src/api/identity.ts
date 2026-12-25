@@ -7,6 +7,7 @@ export type OrgRole = "owner" | "admin" | "recruiter";
 
 export type Scope = {
   userId: string;
+  /** "personal" is an account with no workspace (core.scope_for_user): the console sends it to onboarding. */
   kind: "personal" | "org";
   organizationId: string | null;
   schema: string;
@@ -110,16 +111,6 @@ export type InvitePreview = {
 };
 export type Members = { members: Member[]; requests: JoinRequest[]; invites: Invite[] };
 
-/** Their own saved people and calls that are not in the organisation yet, and whether they have already copied them. */
-export type PersonalImportOffer = {
-  candidates: number;
-  calls: number;
-  imported: boolean;
-  organisationName: string | null;
-  /** People the organisation already holds (a count, nothing about them): left out of what would be copied. */
-  skipped?: number;
-};
-
 /** An invitation addressed to this person's verified email, from `GET /v1/invitations`. */
 export type Invitation = {
   id: string;
@@ -212,9 +203,6 @@ export const identityApi = {
   setOrganisationLogo: (image: string) => api<{ logoUrl: string }>("PUT", "/v1/organisation/logo", { image }),
   removeOrganisationLogo: () => api<void>("DELETE", "/v1/organisation/logo"),
   leaveOrganisation: () => api<void>("POST", "/v1/organisation/leave", {}),
-  /** What they could copy from their own space (Personal, the extension) into the organisation. Nothing is copied on joining. */
-  personalImportOffer: () => api<PersonalImportOffer>("GET", "/v1/organisation/import-personal"),
-  importPersonal: () => api<{ candidates: number; calls: number; organisationId: string; skipped?: number }>("POST", "/v1/organisation/import-personal", {}),
   invitations: () => api<{ invitations: Invitation[]; memberOf: string | null; memberOfRole?: OrgRole | null }>("GET", "/v1/invitations"),
   acceptInvitation: (id: string, fullName?: string) =>
     api<{ organisationId: string; role: OrgRole }>("POST", `/v1/invitations/${encodeURIComponent(id)}/accept`, fullName ? { fullName } : {}),
@@ -234,7 +222,6 @@ export const identityApi = {
   previewInvite: (token: string) => api<InvitePreview>("POST", "/v1/invites/preview", { token }),
   acceptInvite: (token: string, fullName?: string) =>
     api<{ organisationId: string; role: string }>("POST", "/v1/invites/accept", { token, ...(fullName ? { fullName } : {}) }),
-  stayPersonal: () => api<void>("POST", "/v1/onboarding/personal"),
   connections: () => api<Connections>("GET", "/v1/connections"),
   startGoogle: (products: GoogleProduct[]) =>
     api<{ url: string }>("POST", "/v1/connections/google/start", { products }),
@@ -284,12 +271,6 @@ export function toBootstrap(me: Me): AllowedBootstrap {
     role: me.scope.role,
     providers: [],
   };
-}
-
-/** The pending join request, if any, for the workspace switcher. */
-export function pendingOrgName(me: Me): string | null {
-  const o = me.onboarding;
-  return o.membership === "pending" && o.organisation ? o.organisation.name : null;
 }
 
 /** An invite link's token: `#/invite/<token>`. */
